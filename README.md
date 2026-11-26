@@ -72,12 +72,26 @@ acceptance of the integration and benchmark package; scientific benchmark result
 
 ### 1. Install ACTINV
 
-For command-line and Python use, one command installs both the Python interface and the `actinv` terminal
-command on Python 3.9 or newer:
+For command-line and Python use, install ACTINV into a virtual environment on Python 3.9 or newer. This gives
+you both the Python interface and the `actinv` terminal command.
+
+Linux and macOS:
 
 ```bash
+python3 -m venv actinv-env
+source actinv-env/bin/activate
 pip install actinv
 ```
+
+Windows (PowerShell or Command Prompt):
+
+```powershell
+py -m venv actinv-env
+actinv-env\Scripts\python -m pip install actinv
+```
+
+On Windows, run the command as `actinv-env\Scripts\actinv`. The
+[install guide](https://actinv.avilalabs.org/docs/install.html#cli-and-python) covers pipx and conda.
 
 Prebuilt wheels are available for supported systems, so this route does not require a Rust compiler. If you already
 use Rust and only want the command-line program, install it directly from crates.io:
