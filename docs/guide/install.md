@@ -19,16 +19,30 @@ For platform launch notices and the optional Linux application-menu shortcut, se
 
 ## CLI and Python
 
-On Python 3.9 or newer, install both `import actinv` and the `actinv` terminal command:
+On Python 3.9 or newer, install ACTINV into a virtual environment. This gives you both `import actinv` and the `actinv` terminal command.
+
+Linux and macOS:
 
 ```bash
+python3 -m venv actinv-env
+source actinv-env/bin/activate
 python -m pip install actinv
 actinv --version
 ```
 
+Windows (PowerShell or Command Prompt):
+
+```powershell
+py -m venv actinv-env
+actinv-env\Scripts\python -m pip install actinv
+actinv-env\Scripts\actinv --version
+```
+
+A virtual environment avoids two common failures. Recent Linux distributions and Homebrew Python refuse `pip install` outside one ("externally-managed-environment"). On Windows, a plain install can leave the `actinv` command off your PATH. In a new terminal, run `source actinv-env/bin/activate` again, or on Windows call `actinv-env\Scripts\actinv`. If you only want the terminal command, `pipx install actinv` puts it on your PATH in one step. In a conda environment, `python -m pip install actinv` works as written.
+
 Supported platforms have prebuilt wheels. If a matching wheel is unavailable, pip may attempt a source build; use a [standalone executable](https://github.com/AvilaLabs/ACTINV/releases/tag/v1.7.2) if you want to avoid setting up a compiler.
 
-For a reproducible installation of this handbook's software version:
+For a reproducible installation of this handbook's software version, run this inside the environment:
 
 ```bash
 python -m pip install actinv==1.7.2

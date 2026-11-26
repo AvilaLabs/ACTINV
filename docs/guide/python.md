@@ -1,6 +1,6 @@
 # Python
 
-Install with `python -m pip install actinv`, then install the data from your working folder with `actinv data fetch`. Python calls the same Rust solver as the CLI.
+Install into a virtual environment as described in [Install ACTINV](install.md#cli-and-python), then install the data from your working folder with `actinv data fetch`. Python calls the same Rust solver as the CLI.
 
 ## Construct a problem
 
