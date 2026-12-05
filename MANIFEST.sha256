@@ -1135,12 +1135,12 @@ ff1eb037cf82a523d76eaa8d918619909dd8e00184c3e9746dbbe6d344c28b1c  ./crates/actin
 e417c48a6a6b694a3c6ead7770f0f8926db489f73ed07065ce81755c135278da  ./crates/actinv-core/src/presets.rs
 92b2fdc3086f8e18792578364e49db93b525cb7204677652f31a9aa3f1a25439  ./crates/actinv-core/src/prune.rs
 ff87d2bcbd3efef668bc9563240e1bcc27072e466d39659dab1a2525950e46d9  ./crates/actinv-core/src/quantity.rs
-18f1054952186e461d2dbab5bfb2ee363ef8bb3af2ae8b9efb34b4a161058bb7  ./crates/actinv-core/src/r2s.rs
+6e9d4b82029aef46ef06c0fc44ae8e3b36a73c3dad77b9b540dd6b82ffad1e9b  ./crates/actinv-core/src/r2s.rs
 225fe06bbd764eb6039e5fa0ea6a00413477375e93f195a23d4c0beb9ced9a0c  ./crates/actinv-core/src/radiological.rs
 a4142ec9565a7ced2478eda446fa5468b0f04275805d37bb83ac3afa59b34a4e  ./crates/actinv-core/src/report.rs
 a33b321098406b4a4ee3e63345ac5e7acd21ed8e4f9f97f8f03293582884bf39  ./crates/actinv-core/src/report_page.rs
 01dbc34053810258d87529e4d15d19388a74f3454ab615377ccf73a614f31401  ./crates/actinv-core/src/reverse.rs
-f6ddabd38d138a88ea5a93f02cf7b112b8d4632e106b57c88a78098855a8b989  ./crates/actinv-core/src/run.rs
+e2a870d52d324c582d54285a249397c8373c0b8797bdc686c241436207663eb3  ./crates/actinv-core/src/run.rs
 7fb58b75d997c84206d224ac9e8ff92f84c10154599ab0570e070615a9711dea  ./crates/actinv-core/src/sample_stats.rs
 e99e9a1adc8e14262ab1bd806b49b4ed1ab7ca32c02b918b0355eb17d0abde46  ./crates/actinv-core/src/shielding.rs
 f5d25dc6e3e471873e5fbc07c267269eb6da6d940587a6c36ca28635f1922e5f  ./crates/actinv-core/src/source_adapter.rs
@@ -1185,8 +1185,8 @@ fa5a5d5a1cd0f73f79aa83fa7f2907ce431b0e1c425075cd86bfe6f8a1361e1b  ./crates/actin
 446faa941069cc65c28a35d331197fc6865b5f0e6e8163c9d7fcf55e57685366  ./crates/actinv-data/src/bin/prepared_data_probe.rs
 be5fa45a0ec8ef82e30b725a45cd2a01b606cee853def45ba4a739d6f2a6c357  ./crates/actinv-data/src/builder.rs
 acf126de9358a7e14919dcfcbce64274f8c7b02e1cfd172f4492961e47c05901  ./crates/actinv-data/src/catalog.rs
-584399c14c25b24db09311622696bd2e5691dd3045cbaec0ce406ba1fefbf024  ./crates/actinv-data/src/composition.rs
-2e9dcd32aa50c3fdbdcfd01935b959d0f26092dcabacdcc5a10ae963c7fbf5a9  ./crates/actinv-data/src/covariance.rs
+1e1db97025139f97246d29592062f8fefee8d035084c5096145d8db8e5691645  ./crates/actinv-data/src/composition.rs
+5277c6384cd8f5d506a5dcd5830fdddcee4580bbe15a762aebf2dbeaa9db236b  ./crates/actinv-data/src/covariance.rs
 25b9ed12998022b3a3f377a0646600da95142963497f5ca2e3942de4215f5b68  ./crates/actinv-data/src/damage_kinematic.rs
 7014c51b72344c4812821d51f80013165b82a2a33abfacaaa400015aa16a3783  ./crates/actinv-data/src/decay.rs
 cc1a2fb17c104ff8f7ddd740ce90a0f606cdd4bace605531d6e64c22a1b5a53f  ./crates/actinv-data/src/displacement.rs

@@ -1502,7 +1502,7 @@ impl CovarianceLibrary {
                 });
             }
         }
-        let mut entries: HashMap<(usize, usize), f64> = HashMap::new();
+        let mut entries: BTreeMap<(usize, usize), f64> = BTreeMap::new();
         if totals.iter().all(|total| *total == 0.0) {
             return Ok(SparseJointCollapse {
                 row_indices,
@@ -1763,11 +1763,12 @@ impl CovarianceLibrary {
 /// Sparse joint collapse: the assembled joint covariance as nonzero entries
 /// over (spectrum, covered-row) parameters, exclusions already removed.
 /// `Jᵀ Σ J` over `entries` equals the dense `covariance_barn2` quadratic form.
+/// `entries` is ordered so that sums over it are the same on every run.
 pub struct SparseJointCollapse {
     pub row_indices: Vec<usize>,
     pub param_spectrum: Vec<usize>,
     pub one_group_barns: Vec<f64>,
-    pub entries: HashMap<(usize, usize), f64>,
+    pub entries: BTreeMap<(usize, usize), f64>,
     pub uncovered_rows: Vec<usize>,
     pub absent_cross_parameter_pairs: usize,
     pub maximum_asymmetry_barn2: f64,

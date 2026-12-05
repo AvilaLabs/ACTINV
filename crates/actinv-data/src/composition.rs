@@ -2,7 +2,7 @@
 //! Mirrors controls/harness/composition.py; the P5-G2 control requires agreement on all 132 FNS compositions.
 use crate::decay::Nuclide;
 use crate::tables::{ISOTOPES, PROVENANCE};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub const NA: f64 = 6.02214076e23;
 /// Atomic mass of a neutron in unified atomic mass units, used to convert ENDF AWR.
@@ -129,8 +129,8 @@ pub fn material_key(raw: &str) -> Result<MaterialKey, String> {
 
 fn checked_keys(elements: &BTreeMap<String, f64>) -> Result<Vec<(MaterialKey, f64)>, String> {
     let mut normalized = HashSet::new();
-    let mut natural_elements = HashSet::new();
-    let mut explicit_elements = HashSet::new();
+    let mut natural_elements = BTreeSet::new();
+    let mut explicit_elements = BTreeSet::new();
     let mut parsed = Vec::with_capacity(elements.len());
     for (raw, value) in elements {
         let key = material_key(raw)?;

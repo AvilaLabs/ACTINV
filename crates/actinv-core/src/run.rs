@@ -4100,7 +4100,7 @@ impl PreparedRun {
         // datum exactly as a decay_scale factor of (datum / new) would, so it rides the same
         // scaled decay view; `half_life_uncertainty` replaces the decay channel's relative sigma.
         let mut override_ledger: Vec<serde_json::Value> = Vec::new();
-        let mut decay_relative_overrides: HashMap<(i32, i32), f64> = HashMap::new();
+        let mut decay_relative_overrides: BTreeMap<(i32, i32), f64> = BTreeMap::new();
         for item in &spec.overrides {
             let key = match item.kind.as_str() {
                 "half_life" | "half_life_uncertainty" => {
@@ -4849,7 +4849,7 @@ impl PreparedRun {
             .iter()
             .map(|step| (step.duration() * step.multiplier()).get())
             .sum();
-        let mut burnup_optical_depth: HashMap<usize, f64> = HashMap::new();
+        let mut burnup_optical_depth: BTreeMap<usize, f64> = BTreeMap::new();
         if has_step_library {
             // Each step depletes under its own library's rates, so the depth is summed step by step instead of
             // scaling the base rates by the whole schedule's flux-weighted time.

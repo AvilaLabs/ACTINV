@@ -1596,7 +1596,7 @@ mod cov_tests {
     fn cov_test_sparse() -> SparseJointCollapse {
         let a = [1.0, 0.5, 0.8, 0.3];
         let d = [0.04, 0.09, 0.01, 0.16];
-        let mut entries = std::collections::HashMap::new();
+        let mut entries = BTreeMap::new();
         for (l, &al) in a.iter().enumerate() {
             for (r, &ar) in a.iter().enumerate() {
                 let v = al * ar + if l == r { d[l] } else { 0.0 };
