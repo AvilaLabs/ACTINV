@@ -1150,7 +1150,13 @@ a237a4122dd84466fab9bbed18823323d0640dde5e07907ac4215121d34608a1  ./crates/actin
 c243424792e2477bd2543c39d139eb8911bd26d38435bf22c4b9fe2c9f9fdc29  ./crates/actinv-core/src/study.rs
 437d8c3de5a5e6962360b18dfeaf37cd266bef3051cd0b2764d8a8dfc0475971  ./crates/actinv-core/src/summary.rs
 482bedb6abc594dca1035e828106443e9c118c4eac20268b6660aa781a2efe47  ./crates/actinv-core/src/uncertainty.rs
-5b66634004e9142fc41997226a890f7fc9c39af0854e5eb247297fe0d9c6a3a8  ./crates/actinv-core/src/unfold.rs
+221e70aac940fa7902d39286b8a3a10890fd31bc4f03352bcce204a74632d3c5  ./crates/actinv-core/src/unfold.rs
+42ffeaf32e512d90f04b79babdcd49b35aedfc55804a1ab2b58fc4ab1cb89a6f  ./crates/actinv-core/src/unfold/bands.rs
+4e2ebb1a28042f083f40b23f84baa0efde6d9207bf715c66b48093f9d6035935  ./crates/actinv-core/src/unfold/input.rs
+db8cdc152607e9d426ad58e26d322cd0fa52c0b98b85c314728ff3687bee11ea  ./crates/actinv-core/src/unfold/linalg.rs
+84f9d68c320ea4b4c43cbd7506566177cbf2befde8a8bfdfa42db6bd316c18f9  ./crates/actinv-core/src/unfold/measurements.rs
+303896f7fdbcb9eb2306bf73ad7b79123b523cc301d9fd144b69acbf6ceb9b7c  ./crates/actinv-core/src/unfold/solver.rs
+660db07c345eb7d047abd5bb3e7d88acdea93f06d297f6e11a653ba673646eb7  ./crates/actinv-core/src/unfold/tests.rs
 3ed8bb1d468cc19b1fb12dfe17d64065e00ddbfa5f47936e2b6cf638a6cbb607  ./crates/actinv-core/src/waste.rs
 be9e39811dd496fc2622c5412beba3f5548f8153723a283f872815e652888d7f  ./crates/actinv-core/src/waste_bounds.rs
 c96a80b324e7afc3979c8003ae36358fa6e1276c817c2f7289a113f4f6067887  ./crates/actinv-core/src/waste_btp.rs
