@@ -1188,7 +1188,16 @@ fa5a5d5a1cd0f73f79aa83fa7f2907ce431b0e1c425075cd86bfe6f8a1361e1b  ./crates/actin
 acf126de9358a7e14919dcfcbce64274f8c7b02e1cfd172f4492961e47c05901  ./crates/actinv-data/src/catalog.rs
 0c02db024ad8564dac1b83b9e7f2fe12b5b93304a6205ba2e4c0df97cbdaf155  ./crates/actinv-data/src/composition.rs
 e17dbe839c2f7388f145fee2cc51b8a66936f26495c8031d94a4530b6f1c0190  ./crates/actinv-data/src/covariance.rs
-e1925ba32447024df1467ceb5e3aa8f1cbb786a01fef226cef1c5eb941993913  ./crates/actinv-data/src/damage_kinematic.rs
+804f7957a469c360b6b73db152a99272f045f0c3d6f625c4bf60a31590bacc0b  ./crates/actinv-data/src/damage_kinematic.rs
+cc53d0d8dc8ef37d1d91466e1701b323904685e14c2e5b9b1fa034b6f9a25442  ./crates/actinv-data/src/damage_kinematic/channel_models.rs
+11219cba2e8ab73461bbd28064d42c4eb4f3dd51312b75c710ef6827adb1d3fd  ./crates/actinv-data/src/damage_kinematic/channels.rs
+267784da733093a02b0c7530c2b607bb986a6ad45710c624f234d2c3e17f3152  ./crates/actinv-data/src/damage_kinematic/kinematics.rs
+e5a930534f0dbff18182f633fed4267704277c291f65b0585e3869aca98a9a76  ./crates/actinv-data/src/damage_kinematic/numerics.rs
+28fe042e0fa8dd60284bcd16bb7de9c15dc7c120dd1b18c370651f0e1a3d93a0  ./crates/actinv-data/src/damage_kinematic/options.rs
+6c56aff372adf9facd3879df6e1e08d4b4f4f7231d0a63e633ce4854ae8d3008  ./crates/actinv-data/src/damage_kinematic/row.rs
+cf5de3cae0fd9b38434ab738d499093b5b4d7d1961f00d7a0b1ea34547b1455f  ./crates/actinv-data/src/damage_kinematic/tabulation.rs
+143ec305edbb57a25b1fdcb5466728ed581e9102b579857dbd944619c9b5b14e  ./crates/actinv-data/src/damage_kinematic/tests.rs
+65361d97ccaff42eefdb44c29745590589505661ba680f1600770b89c1a1c85d  ./crates/actinv-data/src/damage_kinematic/wire_format.rs
 3fa9d448c8e9133170f4f95a96b292c462cb99d640420e84a58a09ed4e47b721  ./crates/actinv-data/src/decay.rs
 cc1a2fb17c104ff8f7ddd740ce90a0f606cdd4bace605531d6e64c22a1b5a53f  ./crates/actinv-data/src/displacement.rs
 8c9a0ef4a16ea5a54f14f087e9c66a258e7f1d9bee51f49b891318b958e89588  ./crates/actinv-data/src/doppler.rs
