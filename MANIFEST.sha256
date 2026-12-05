@@ -3,6 +3,7 @@ a9c2f81362895b5d2988e1c9a0a15ea79c9d1184ba88eff48dd2cc92029a526f  ./.github/work
 8ba8e292fd0afb868e23358bf6a2405c0e396bd0d78fbe4b7bee36ca582f8725  ./.github/workflows/docs.yml
 f05f89bed6f52d32a271c939a34d3711781324fe788f4663f538b5b16191bf60  ./.github/workflows/fns-iron.yml
 4371ef11aaaaaa05e78f67ac065b6ada016dc74b129debec9374af2f6bc62015  ./.github/workflows/fusion-isotope.yml
+1317d392ee5d9c3b340720c7b880aceb5ffc2c1d0cca84eb0aeb0c34184c9af3  ./.github/workflows/golden.yml
 faa1fa28b34846674c968fd05ddf79634cf3dc0f16ce7a517c368db2b01e590b  ./.github/workflows/openmc.yml
 35f32079ded01135a8956b457daaaf1de373be5c652e4d5701db47af21127df5  ./.github/workflows/publish-crates.yml
 a5fdde37c08ded4e5cb97be9c642ae0d170af19f6b1b826792a31f4d5acbcefb  ./.github/workflows/publish-pypi.yml
@@ -6697,7 +6698,7 @@ e5c957e91b944346386d67205bacb500aa8dc7f82417f35f6b7f755d634cfed3  ./scripts/diag
 e3b59683775fe379d73b0b307a145c499ecf21ba8d98e0fdf6bad2b082be7bd9  ./scripts/fetch_ci_data.sh
 be23680249616710739ba26ad3286aa2b68123f3c54e8669ae2ec60c0e016ec7  ./scripts/fetch_ci_seed.py
 c329368582a3289af9201ebe5b764fc7d3e5a847944badb1abadb94162daae0b  ./scripts/git-hooks/pre-commit
-34c8d6c3c90082d8f5ee5196c3fb39c2064af061da4ba65f999c0f40d4b0c265  ./scripts/golden_outputs.py
+a02e7ff9b72c889ee07fda7f13459469b4135e9e5b732c2c831086a766fd4ad1  ./scripts/golden_outputs.py
 da1bd651ac1fc8b85ea279be7a7dae33a4fdc0ed5029b4df3180d9c9ceb05e85  ./scripts/install_verification_tools.py
 8897af2e435668c1f74c2d0144ffd991e7a93910b74cef6853b7e1e18360170b  ./scripts/openmc_ci_decay.py
 9298e13e22a11ab25fecd01e6bbdde78a5d83ce3e46c53e7112aad7b2cce7968  ./scripts/openmc_r2s_smoke.py

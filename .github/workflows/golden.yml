@@ -1,0 +1,84 @@
+name: golden outputs
+
+# Shows that a refactor branch leaves every example's output byte-identical
+# (scripts/golden_outputs.py, docs/maintainers/CODE_STYLE.md section 1): builds the
+# branch and its merge base on one runner, runs the corpus with each, and compares.
+on:
+  push:
+    branches: ["quality/**"]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Commit or branch to compare against (default: the merge base with master)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golden-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      RAYON_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: |
+            . -> target
+            ../golden-base -> target
+
+      - name: Resolve the base commit
+        id: base
+        env:
+          REQUESTED: ${{ inputs.base }}
+        run: |
+          git fetch --no-tags origin master
+          base=${REQUESTED:-$(git merge-base HEAD origin/master)}
+          base=$(git rev-parse "$base")
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+          echo "comparing $(git rev-parse HEAD) against $base"
+
+      - name: Build the branch
+        run: |
+          cargo build --release --locked -p actinv-cli
+          cp target/release/actinv "$RUNNER_TEMP/actinv-head"
+
+      - name: Build the base
+        run: |
+          git worktree add ../golden-base "${{ steps.base.outputs.sha }}"
+          (cd ../golden-base && cargo build --release --locked -p actinv-cli)
+          cp ../golden-base/target/release/actinv "$RUNNER_TEMP/actinv-base"
+
+      - name: Cache nuclear data
+        uses: actions/cache@v4
+        with:
+          path: actinv-data
+          key: golden-data-${{ hashFiles('crates/actinv-cli/data/actinv-data-catalog-*.json') }}
+
+      - name: Fetch nuclear data
+        run: |
+          "$RUNNER_TEMP/actinv-head" data fetch tendl-2025-neutron-covariance
+          "$RUNNER_TEMP/actinv-head" data fetch tendl-2025-neutron-tendl-covariance
+          # The examples name catalog 1.1.0 paths; its neutron, decay and covariance files are
+          # byte-identical to 1.3.0's, and every example pins their SHA-256.
+          [ -e actinv-data/v1.1.0 ] || ln -s v1.3.0 actinv-data/v1.1.0
+
+      - name: Record the base outputs
+        env:
+          ACTINV_BIN: ${{ runner.temp }}/actinv-base
+        run: python3 scripts/golden_outputs.py record --name base
+
+      - name: Compare the branch outputs
+        env:
+          ACTINV_BIN: ${{ runner.temp }}/actinv-head
+        run: python3 scripts/golden_outputs.py check --name base

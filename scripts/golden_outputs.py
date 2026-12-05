@@ -180,6 +180,9 @@ def require_fresh(path: Path, allow_stale: bool) -> None:
 
 
 def require_bounded_cgroup() -> None:
+    """The workstation rule of AGENTS.md; a GitHub runner is disposable and needs no cgroup."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        return
     sys.path.insert(0, str(ROOT / "scripts"))
     from preflight import PreflightError, linux_safety_precheck
 
