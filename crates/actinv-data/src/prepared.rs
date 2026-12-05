@@ -177,10 +177,10 @@ impl PreparedLibrary {
 
     /// Heap storage owned by this materialized selection, excluding allocator bookkeeping.
     pub fn materialized_bytes(&self) -> usize {
-        self.rows.capacity() * std::mem::size_of::<Row>()
-            + self.spans.capacity() * std::mem::size_of::<PreparedSpan>()
-            + self.values.capacity() * std::mem::size_of::<f64>()
-            + self.boundaries_ev.capacity() * std::mem::size_of::<f64>()
+        self.rows.capacity() * size_of::<Row>()
+            + self.spans.capacity() * size_of::<PreparedSpan>()
+            + self.values.capacity() * size_of::<f64>()
+            + self.boundaries_ev.capacity() * size_of::<f64>()
     }
 
     pub fn cross_section(&self, row: usize, group: usize) -> f64 {
@@ -1320,8 +1320,7 @@ fn collapse_window(phi: &[f64]) -> (f64, usize, usize) {
     let last_flux_group = phi
         .iter()
         .rposition(|flux| *flux != 0.0)
-        .map(|group| group + 1)
-        .unwrap_or(first_flux_group);
+        .map_or(first_flux_group, |group| group + 1);
     (flux_denominator, first_flux_group, last_flux_group)
 }
 
@@ -2788,7 +2787,7 @@ mod tests {
         .unwrap();
         let paths = cache_artifact_paths(&cache, &library_sha, &index_sha, &phi).unwrap();
         let original = std::fs::read(&paths.collapsed).unwrap();
-        let mut corrupted = original.clone();
+        let mut corrupted = original;
         let position = COLLAPSED_HEADER_BYTES + 8;
         corrupted[position] ^= 1;
         std::fs::write(&paths.collapsed, &corrupted).unwrap();
@@ -2850,7 +2849,7 @@ mod tests {
         // a zero cached spectrum is named as a cache defect
         let cached_zero = CollapsedLibrary {
             flux: vec![0.0, 0.0, 0.0],
-            ..library.clone()
+            ..library
         };
         let message = cached_zero.validate_flux(&[1.0, 2.0, 3.0]).unwrap_err();
         assert!(message.contains("cache carries"), "{message}");

@@ -45,8 +45,7 @@ pub fn flux_window(phi: &[f64], group_count: usize) -> (f64, usize, usize) {
     let last_flux_group = phi[..group_count]
         .iter()
         .rposition(|flux| *flux != 0.0)
-        .map(|group| group + 1)
-        .unwrap_or(first_flux_group);
+        .map_or(first_flux_group, |group| group + 1);
     (flux_denominator, first_flux_group, last_flux_group)
 }
 
@@ -111,8 +110,7 @@ pub trait ReactionLibrary {
         let last_flux_group = phi[..group_count]
             .iter()
             .rposition(|flux| *flux != 0.0)
-            .map(|group| group + 1)
-            .unwrap_or(first_flux_group);
+            .map_or(first_flux_group, |group| group + 1);
         self.collapse_row(
             row,
             phi,
@@ -473,10 +471,10 @@ fn validate_members<R: Read + Seek>(archive: &mut zip::ZipArchive<R>) -> Result<
             ));
         }
         if !matches!(name.as_str(), "rows.npy" | "sig.npy" | "bounds.npy") {
-            return Err(format!("unexpected activation-library member '{}'", name));
+            return Err(format!("unexpected activation-library member '{name}'"));
         }
         if !names.insert(name.clone()) {
-            return Err(format!("duplicate activation-library member '{}'", name));
+            return Err(format!("duplicate activation-library member '{name}'"));
         }
     }
     for required in ["rows.npy", "sig.npy", "bounds.npy"] {
@@ -591,8 +589,7 @@ fn decode_bounds(reader: impl Read, member_size: u64, ngroups: usize) -> Result<
         .ok_or("activation-library group count overflows")?;
     if header.dtype != NpyDtype::F64 || header.shape != [expected_bounds] {
         return Err(format!(
-            "bounds must have dtype <f8 and shape ({},), got {header:?}",
-            expected_bounds
+            "bounds must have dtype <f8 and shape ({expected_bounds},), got {header:?}"
         ));
     }
     require_payload_size(&header, member_size, "bounds.npy")?;

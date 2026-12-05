@@ -99,7 +99,14 @@ the corpus twice and finds the next one.
 
 The `[workspace.lints]` table turns on only lints the code already passes, because CI runs clippy with
 `-D warnings`. Every crate opts in with `[lints] workspace = true`. To turn on a lint, clean one crate, enable the
-lint in that crate's own `[lints]` table, and move it to the workspace table once every crate passes.
+lint in the crate's library root (`#![warn(...)]` in `lib.rs`), and move it to the workspace table once every
+crate passes. The library root, not the crate's `[lints]` table, because package lints reach every target,
+including the protocol probes under `src/bin/`, whose sources are sealed by hash: never edit those to satisfy a lint.
+
+`actinv-data`'s library also passes: `cast_lossless`, `derive_partial_eq_without_eq`, `elidable_lifetime_names`,
+`explicit_iter_loop`, `if_not_else`, `iter_on_single_items`, `manual_let_else`, `match_wildcard_for_single_variants`,
+`redundant_clone`, `redundant_closure_for_method_calls`, `semicolon_if_nothing_returned`, `single_match_else`,
+`stable_sort_primitive`, `str_to_string`, `uninlined_format_args`, `use_self` and `unused_qualifications`.
 
 On today (zero hits): `todo`, `dbg_macro`, `lossy_float_literal`, `unused_lifetimes`, `trivial_numeric_casts`.
 `unsafe_code` is forbidden in `actinv-data`, `actinv-core` and `actinv-cli` by their crate attributes. It is not in the

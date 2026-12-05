@@ -112,7 +112,7 @@ fn section<'a>(lines: &'a [&'a str], mf: i32, mt: i32) -> Result<Option<Vec<&'a 
 fn list_record(lines: &[&str], index: usize) -> Result<(RawList, usize), String> {
     let line = lines
         .get(index)
-        .ok_or_else(|| "truncated ENDF LIST header".to_string())?;
+        .ok_or_else(|| "truncated ENDF LIST header".to_owned())?;
     if line.len() < 66 {
         return Err("truncated ENDF LIST header".into());
     }
@@ -205,8 +205,7 @@ fn yield_section(lines: &[&str], mt: i32) -> Result<(i32, f64, Vec<YieldTable>),
             .ok_or("fission-yield product field count overflows")?;
         if n_values != expected_values {
             return Err(format!(
-                "MF=8/MT={mt} LIST has NPL={n_values}, expected 4*NFP={}",
-                expected_values
+                "MF=8/MT={mt} LIST has NPL={n_values}, expected 4*NFP={expected_values}"
             ));
         }
         if !seen_energies.insert(energy.to_bits()) {
@@ -273,7 +272,7 @@ pub fn parse_text(text: &str) -> Result<FissionYields, String> {
 
 fn parse_lines(lines: &[&str]) -> Result<FissionYields, String> {
     let independent_lines = section(lines, 8, 454)?
-        .ok_or_else(|| "fission-yield evaluation has no MF=8/MT=454 section".to_string())?;
+        .ok_or_else(|| "fission-yield evaluation has no MF=8/MT=454 section".to_owned())?;
     let (parent_za, awr, independent) = yield_section(&independent_lines, 454)?;
 
     let parent_liso = section(lines, 1, 451)?
@@ -282,7 +281,7 @@ fn parse_lines(lines: &[&str]) -> Result<FissionYields, String> {
         .map(|values| parse_i32(values[3], "LISO"))
         .transpose()?
         .ok_or_else(|| {
-            "fission-yield evaluation has no MF=1/MT=451 target-state record".to_string()
+            "fission-yield evaluation has no MF=1/MT=451 target-state record".to_owned()
         })?;
     if parent_liso < 0 {
         return Err(format!("invalid fission parent LISO {parent_liso}"));
@@ -401,7 +400,7 @@ fn insert_nubar(
                 .values
                 .first()
                 .ok_or_else(|| format!("MAT {mat}: MF=1/MT={mt} polynomial has no coefficients"))?;
-            (c0, "LNU=1 polynomial C0".to_string())
+            (c0, "LNU=1 polynomial C0".to_owned())
         }
         2 => {
             let (table, _) = read_tab1_checked(lines.as_slice(), 1)

@@ -128,7 +128,7 @@ pub struct AngularAt<'a> {
     e: f64,
 }
 
-impl<'a> AngularAt<'a> {
+impl AngularAt<'_> {
     pub fn pdf(&self, mu: f64) -> f64 {
         let low = self.lo.pdf(mu);
         match self.hi {
@@ -584,7 +584,7 @@ mod tests {
         assert_eq!(expand_laws(3, &[(3, 2)], 10).unwrap(), vec![2, 2]);
     }
 
-    fn section<'a>(mf: i32, mt: i32, lines: &'a [String]) -> Section<'a> {
+    fn section(mf: i32, mt: i32, lines: &[String]) -> Section<'_> {
         Section {
             mat: 2631,
             mf,
@@ -631,8 +631,8 @@ mod tests {
         let mut sum = 0.0;
         let n = 2000;
         for i in 0..n {
-            let x = -1.0 + (i as f64 + 0.5) * 2.0 / n as f64;
-            sum += first.pdf(x) * 2.0 / n as f64;
+            let x = -1.0 + (f64::from(i) + 0.5) * 2.0 / f64::from(n);
+            sum += first.pdf(x) * 2.0 / f64::from(n);
         }
         assert!((sum - 1.0).abs() < 1e-6);
     }

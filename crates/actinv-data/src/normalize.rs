@@ -131,7 +131,7 @@ fn ef_str(v: f64) -> String {
     let (mut mant, exp) = {
         let s = format!("{v:.6E}");
         let (m, e) = s.split_once('E').unwrap();
-        (m.to_string(), e.parse::<i32>().unwrap())
+        (m.to_owned(), e.parse::<i32>().unwrap())
     };
     let sign = if exp >= 0 { '+' } else { '-' };
     let mut body = if exp.abs() < 10 {
@@ -206,8 +206,7 @@ fn fix_lrf0_range(lines: &mut [String], entries: &mut Vec<String>) {
         let isotope_cont = i
             .checked_sub(1)
             .and_then(|j| flds(&lines[j]))
-            .map(|p| p[0] > 1000.0)
-            .unwrap_or(false);
+            .is_some_and(|p| p[0] > 1000.0);
         if !isotope_cont {
             continue;
         }
@@ -699,13 +698,13 @@ pub fn normalize_tape(text: &str, profile: NormalizeProfile) -> NormalizedTape {
     // that only rewrites a declared total width to its own component sum.
     if matches!(profile, NormalizeProfile::None) {
         return NormalizedTape {
-            text: text.to_string(),
+            text: text.to_owned(),
             entries: Vec::new(),
         };
     }
     let mut entries = Vec::new();
     // preserve line endings; ENDF tapes are \n-terminated
-    let mut lines: Vec<String> = text.split_inclusive('\n').map(str::to_string).collect();
+    let mut lines: Vec<String> = text.split_inclusive('\n').map(str::to_owned).collect();
     if let Some(last) = lines.last() {
         if last.is_empty() {
             lines.pop();

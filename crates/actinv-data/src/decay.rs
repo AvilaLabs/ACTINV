@@ -248,10 +248,7 @@ pub fn parse_text(text: &str) -> Result<HashMap<(i32, i32), Nuclide>, String> {
     let mut cur: Option<(i32, i32, i32)> = None;
     let mut buf: Vec<&str> = Vec::new();
     for line in text.lines() {
-        let t = match tail(line) {
-            Some(t) => t,
-            None => continue,
-        };
+        let Some(t) = tail(line) else { continue };
         if t.1 == 8 && t.2 == 457 {
             if cur != Some(t) {
                 // endf::parse_sections semantics: a new section without the previous
@@ -327,7 +324,7 @@ pub fn parse_overrides(text: &str) -> Result<Vec<DecayOverride>, String> {
             .map_err(|error| format!("decay overrides: '{name}': {error}"))?
         {
             crate::composition::MaterialKey::Nuclide { za, liso, .. } => (za, liso),
-            _ => {
+            crate::composition::MaterialKey::Element(_) => {
                 return Err(format!(
                     "decay overrides: '{name}' must be an explicit nuclide"
                 ))
@@ -372,14 +369,14 @@ pub fn parse_overrides(text: &str) -> Result<Vec<DecayOverride>, String> {
             .as_str()
             .filter(|s| !s.is_empty())
             .ok_or("decay overrides: entry needs a non-empty 'source'")?
-            .to_string();
+            .to_owned();
         let reason = entry["reason"]
             .as_str()
             .filter(|s| !s.is_empty())
             .ok_or("decay overrides: entry needs a non-empty 'reason'")?
-            .to_string();
+            .to_owned();
         let item = DecayOverride {
-            name: name.to_string(),
+            name: name.to_owned(),
             key,
             half_life_s: opt("half_life_s")?,
             d_half_life_s: opt("d_half_life_s")?,

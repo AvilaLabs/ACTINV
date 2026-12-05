@@ -746,13 +746,12 @@ impl GroupStructure {
                 return base.refined(n);
             }
         }
-        match Self::named(spec)? {
-            Some(named) => Ok(named),
-            None => {
-                let text = std::fs::read_to_string(spec)
-                    .map_err(|e| format!("cannot read group structure {spec}: {e}"))?;
-                Self::from_json(&text)
-            }
+        if let Some(named) = Self::named(spec)? {
+            Ok(named)
+        } else {
+            let text = std::fs::read_to_string(spec)
+                .map_err(|e| format!("cannot read group structure {spec}: {e}"))?;
+            Self::from_json(&text)
         }
     }
 
@@ -764,8 +763,7 @@ impl GroupStructure {
             Some((b, n)) => n
                 .parse::<usize>()
                 .ok()
-                .map(|n| (b, Some(n)))
-                .unwrap_or((spec, None)),
+                .map_or((spec, None), |n| (b, Some(n))),
             None => (spec, None),
         };
         let Some(base) = Self::named(base)? else {

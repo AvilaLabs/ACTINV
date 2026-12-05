@@ -174,7 +174,7 @@ fn sigfig(x: f64, ndig: i32, idig: i32) -> f64 {
         ii /= 10;
         ipwr -= 1;
     }
-    ii += idig as i64;
+    ii += i64::from(idig);
     ii as f64 * ten.powi(-ipwr) * BIAS
 }
 
@@ -516,12 +516,12 @@ fn gnrx(
                     match id {
                         1 => {
                             s += wj * wk * wl * xj * xj
-                                / (galpha * xj + gbeta * xk + gamma + df * xl)
+                                / (galpha * xj + gbeta * xk + gamma + df * xl);
                         }
                         2 => s += wj * wk * wl * xj / (galpha * xj + gbeta * xk + gamma + df * xl),
                         3 => {
                             s += wj * wk * wl * xj * xk
-                                / (galpha * xj + gbeta * xk + gamma + df * xl)
+                                / (galpha * xj + gbeta * xk + gamma + df * xl);
                         }
                         _ => {}
                     }
@@ -721,7 +721,7 @@ fn unresx_at(sections: &[UnresolvedSection<'_>], e: f64, t: f64) -> Result<Unres
             let nu = sequence.neutron_dof;
             let mu = sequence.fission_dof;
             let lu = sequence.competitive_dof;
-            let gnx = point.neutron * vl * e2 * amun / nu.max(1) as f64;
+            let gnx = point.neutron * vl * e2 * amun / f64::from(nu.max(1));
             let mut gfx = point.fission;
             let ggx = point.capture;
             let mut gxx = point.competitive;
@@ -817,14 +817,14 @@ fn ladr2(
         let gg = seq.cgg;
         let ndf = seq.ndfn;
         if ndf > 0 {
-            gn /= ndf as f64;
+            gn /= f64::from(ndf);
         }
         let n = ((1.0 + START * draws[1].draw()) as usize).clamp(1, 20);
         gn *= CHISQ[n - 1][(ndf.clamp(1, 4) - 1) as usize];
         if seq.cgf != 0.0 && seq.ndff != 0 {
             let ndf = seq.ndff;
             if ndf > 0 {
-                gf /= ndf as f64;
+                gf /= f64::from(ndf);
             }
             let n = ((1.0 + START * draws[2].draw()) as usize).clamp(1, 20);
             gf *= CHISQ[n - 1][(ndf.clamp(1, 4) - 1) as usize];
@@ -832,7 +832,7 @@ fn ladr2(
         if seq.cgx != 0.0 && seq.ndfx != 0 {
             let ndf = seq.ndfx;
             if ndf > 0 {
-                gx /= ndf as f64;
+                gx /= f64::from(ndf);
             }
             let dn = 20.0 - 20.0 / 10000.0;
             let n = ((1.0 + dn * draws[3].draw()) as usize).clamp(1, 20);
@@ -1241,10 +1241,10 @@ fn unrest(
     let ladder_sigma = [
         100.0 * argt.sqrt() / tav,
         100.0 * arge.sqrt() / eav,
-        if fav != 0.0 {
-            100.0 * argf.sqrt() / fav
-        } else {
+        if fav == 0.0 {
             0.0
+        } else {
+            100.0 * argf.sqrt() / fav
         },
         100.0 * argc.sqrt() / cav,
     ];
@@ -1558,7 +1558,7 @@ pub(crate) fn unresolved_backgrounds(
     };
     // A competitive reaction exists when some MF=3 section (MT>4 excluding
     // fission/capture) has a threshold below the last node.
-    let elast_node = nodes.last().map(|(e, _)| e.abs()).unwrap_or(0.0);
+    let elast_node = nodes.last().map_or(0.0, |(e, _)| e.abs());
     let mut has_competition = false;
     for (&mt, table) in &eval.mf3 {
         if mt > 4 && mt != 18 && mt != 19 && mt != 102 {
@@ -1642,13 +1642,10 @@ pub(crate) fn shield_evaluation(
         return Ok(Vec::new());
     }
     // PURR's lssf is the flag of the last unresolved section read.
-    let lssf_one = sections
-        .last()
-        .map(|s| match &s.range.data {
-            RangeData::Unresolved(u) => !u.add_to_background,
-            _ => false,
-        })
-        .unwrap_or(false);
+    let lssf_one = sections.last().is_some_and(|s| match &s.range.data {
+        RangeData::Unresolved(u) => !u.add_to_background,
+        _ => false,
+    });
     let backgrounds = unresolved_backgrounds(eval, &nodes, lssf_one)?;
     let tables = build_voigt_tables();
 
@@ -1824,15 +1821,12 @@ fn node_w_and_xw(
     sig0_max: f64,
     t: usize,
 ) -> (f64, f64) {
-    let (prob, tot, xs) = match &node.ptable {
-        Some(pt) => {
-            let (_bounds, vals) = &pt[t];
-            (&vals[0][..], &vals[1][..], &vals[channel + 1][..])
-        }
-        None => {
-            let w = sig0 / (sig0 + node.infinite_dilution_b[0]);
-            return (w, node.infinite_dilution_b[channel] * w);
-        }
+    let (prob, tot, xs) = if let Some(pt) = &node.ptable {
+        let (_bounds, vals) = &pt[t];
+        (&vals[0][..], &vals[1][..], &vals[channel + 1][..])
+    } else {
+        let w = sig0 / (sig0 + node.infinite_dilution_b[0]);
+        return (w, node.infinite_dilution_b[channel] * w);
     };
     // Renorm ratios at the infinite-dilution end of the grid.
     let mut raw_den = 0.0;
@@ -1872,21 +1866,19 @@ fn node_w_and_xw(
 /// D6e: pointwise cross section at `energy` summed over every resolved
 /// range covering it (a multi-isotope evaluation can overlap).
 fn resolved_pointwise(
-    resolved: &[&crate::resonance::ResonanceRange],
+    resolved: &[&ResonanceRange],
     energy: f64,
-) -> Result<crate::resonance::CrossSections, String> {
+) -> Result<resonance::CrossSections, String> {
     use crate::resonance::RangeData;
-    let mut acc = crate::resonance::CrossSections::default();
+    let mut acc = resonance::CrossSections::default();
     for range in resolved {
         if energy < range.energy_min || energy > range.energy_max {
             continue;
         }
         let xs = match &range.data {
-            RangeData::RMatrixLimited(_) => {
-                crate::resonance::reconstruct_rmatrix_limited(range, energy)?
-            }
+            RangeData::RMatrixLimited(_) => resonance::reconstruct_rmatrix_limited(range, energy)?,
             RangeData::BreitWigner(_) | RangeData::ReichMoore(_) => {
-                crate::resonance::reconstruct_legacy(range, energy)?
+                resonance::reconstruct_legacy(range, energy)?
             }
             _ => continue,
         };
@@ -1900,7 +1892,7 @@ fn resolved_pointwise(
 
 /// The isotope's atomic-weight ratio for the SIGMA1 kernel: the L-group
 /// AWRI for legacy formats, the neutron pair's target mass for RML.
-fn range_awri(range: &crate::resonance::ResonanceRange) -> Option<f64> {
+fn range_awri(range: &ResonanceRange) -> Option<f64> {
     use crate::resonance::RangeData;
     let a = match &range.data {
         RangeData::BreitWigner(res) | RangeData::ReichMoore(res) => res
@@ -1932,10 +1924,10 @@ struct Broadened {
 impl Broadened {
     /// Linear-in-E interpolation — the same convention `doppler::broaden`
     /// applies to its input grid.
-    fn xs_at(&self, energy: f64) -> crate::resonance::CrossSections {
+    fn xs_at(&self, energy: f64) -> resonance::CrossSections {
         let n = self.energy.len();
-        let pick = |i: usize, j: usize, w: f64| -> crate::resonance::CrossSections {
-            let mut xs = crate::resonance::CrossSections::default();
+        let pick = |i: usize, j: usize, w: f64| -> resonance::CrossSections {
+            let mut xs = resonance::CrossSections::default();
             for (v, ch) in [
                 &mut xs.elastic,
                 &mut xs.capture,
@@ -1965,7 +1957,7 @@ impl Broadened {
 /// Reconstruction grid for one resolved range: every resonance padded
 /// ±5·width and sampled at ~width/8, plus a Δu=1e-3 lethargy fill so the
 /// smooth valleys between resonances are covered too.
-fn resolved_grid(range: &crate::resonance::ResonanceRange) -> Vec<f64> {
+fn resolved_grid(range: &ResonanceRange) -> Vec<f64> {
     let mut e = Vec::new();
     let knots = resolved_knots(range);
     for [lo, hi] in knots.as_chunks::<2>().0 {
@@ -1994,10 +1986,7 @@ fn resolved_grid(range: &crate::resonance::ResonanceRange) -> Vec<f64> {
 /// Broaden one resolved range to `temperature_k`. Returns `None` for
 /// range kinds the pointwise path cannot reconstruct (they contribute
 /// nothing to the resolved quadrature).
-fn broaden_range(
-    range: &crate::resonance::ResonanceRange,
-    temperature_k: f64,
-) -> Result<Option<Broadened>, String> {
+fn broaden_range(range: &ResonanceRange, temperature_k: f64) -> Result<Option<Broadened>, String> {
     use crate::resonance::RangeData;
     let reconstructable = matches!(
         range.data,
@@ -2040,19 +2029,16 @@ fn broaden_range(
 /// The resolved-range cross-section source for one quadrature pass:
 /// the exact 0 K reconstruction, or a temperature's broadened grids.
 enum ResolvedXs<'a> {
-    Exact(&'a [&'a crate::resonance::ResonanceRange]),
+    Exact(&'a [&'a ResonanceRange]),
     Broadened(&'a [&'a Broadened]),
 }
 
-fn resolved_xs(
-    src: &ResolvedXs<'_>,
-    energy: f64,
-) -> Result<crate::resonance::CrossSections, String> {
+fn resolved_xs(src: &ResolvedXs<'_>, energy: f64) -> Result<resonance::CrossSections, String> {
     match src {
         ResolvedXs::Exact(ranges) => resolved_pointwise(ranges, energy),
         ResolvedXs::Broadened(grids) => {
-            let mut acc = crate::resonance::CrossSections::default();
-            for g in grids.iter() {
+            let mut acc = resonance::CrossSections::default();
+            for g in *grids {
                 if energy < g.energy[0] || energy > g.energy[g.energy.len() - 1] {
                     continue;
                 }
@@ -2069,7 +2055,7 @@ fn resolved_xs(
 
 /// Resonance-centre knots for one resolved range, padded by ±5 total
 /// widths so an adaptive quadrature can never stride over a narrow peak.
-fn resolved_knots(range: &crate::resonance::ResonanceRange) -> Vec<f64> {
+fn resolved_knots(range: &ResonanceRange) -> Vec<f64> {
     use crate::resonance::RangeData;
     let mut out = Vec::new();
     match &range.data {
@@ -2169,7 +2155,7 @@ where
             *a += w * val;
         }
     }
-    for a in acc.iter_mut() {
+    for a in &mut acc {
         *a *= half;
     }
     Ok(acc)
@@ -2234,7 +2220,7 @@ struct ResolvedSeg {
 
 fn resolved_segment_moments(
     source: &ResolvedXs<'_>,
-    knot_ranges: &[&crate::resonance::ResonanceRange],
+    knot_ranges: &[&ResonanceRange],
     a: f64,
     b: f64,
     sig0: &[f64],
@@ -2256,7 +2242,7 @@ fn resolved_segment_moments(
         }
     }
     if let ResolvedXs::Broadened(grids) = source {
-        for g in grids.iter() {
+        for g in *grids {
             for &ev in &g.energy {
                 if ev > a && ev < b {
                     knots.push(ev.ln());
@@ -2297,7 +2283,7 @@ fn resolved_segment_moments(
 pub(crate) fn collapse_to_groups(
     nodes: &[ShieldNode],
     ranges: &[(f64, f64)],
-    resolved: &[&crate::resonance::ResonanceRange],
+    resolved: &[&ResonanceRange],
     groups: &crate::groups::GroupStructure,
     sig0: &[f64],
     temps: &[f64],
@@ -2415,8 +2401,7 @@ pub(crate) fn collapse_to_groups(
                             let xs_c = collapse(&|n| {
                                 n.sigf
                                     .as_ref()
-                                    .map(|s| s[c][i][t])
-                                    .unwrap_or(n.infinite_dilution_b[c])
+                                    .map_or(n.infinite_dilution_b[c], |s| s[c][i][t])
                             });
                             shielded[c][i][t] += weight * xs_c;
                             if sigi_c != 0.0 {
@@ -2450,7 +2435,7 @@ pub(crate) fn collapse_to_groups(
                 if covering_idx.is_empty() {
                     continue;
                 }
-                let covering: Vec<&crate::resonance::ResonanceRange> =
+                let covering: Vec<&ResonanceRange> =
                     covering_idx.iter().map(|&i| resolved[i]).collect();
                 // σ_p keeps the exact 0 K reconstruction — the potential
                 // scatter proxy is a smooth background term, not a
@@ -2738,24 +2723,24 @@ mod tests {
         assert!(node.sigf.is_none());
     }
 
-    fn bw_range(energy: f64, neutron_w: f64, capture_w: f64) -> crate::resonance::ResonanceRange {
-        crate::resonance::ResonanceRange {
+    fn bw_range(energy: f64, neutron_w: f64, capture_w: f64) -> ResonanceRange {
+        ResonanceRange {
             energy_min: energy * 0.5,
             energy_max: energy * 2.0,
             lru: 1,
             lrf: 2,
             naps: 0,
             scattering_radius: None,
-            data: crate::resonance::RangeData::BreitWigner(crate::resonance::LegacyResolved {
+            data: RangeData::BreitWigner(resonance::LegacyResolved {
                 spin: 0.5,
                 ap: 6.0e-15,
-                groups: vec![crate::resonance::LegacyLGroup {
+                groups: vec![resonance::LegacyLGroup {
                     awri: 55.0,
                     apl: 0.0,
                     qx: 0.0,
                     l: 0,
                     lrx: 0,
-                    resonances: vec![crate::resonance::LegacyResonance {
+                    resonances: vec![resonance::LegacyResonance {
                         energy,
                         spin: 1.0,
                         total: neutron_w + capture_w,
@@ -2837,7 +2822,7 @@ mod tests {
         assert!(knots.iter().any(|&k| k < 1000.0));
         assert!(knots.iter().any(|&k| k > 1000.0));
         let mut sorted = knots.clone();
-        sorted.sort_by(|a, b| a.total_cmp(b));
+        sorted.sort_by(f64::total_cmp);
         assert_eq!(knots, sorted);
     }
 }

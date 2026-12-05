@@ -68,7 +68,7 @@ const MAX_GRID_POINTS: usize = 4_000_000;
 // Table-2 wire format (shared by the writer here and the reader in actinv-core)
 // ---------------------------------------------------------------------------------------------------------
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2Source {
     pub citation: String,
@@ -76,7 +76,7 @@ pub struct Table2Source {
     pub url: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2File {
     pub path: String,
@@ -84,7 +84,7 @@ pub struct Table2File {
 }
 
 /// An evaluation whose processing failed under `--continue-on-error`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2Failed {
     pub file: String,
@@ -210,9 +210,9 @@ pub struct Resp {
 }
 
 impl std::ops::Add for Resp {
-    type Output = Resp;
-    fn add(self, other: Resp) -> Resp {
-        Resp {
+    type Output = Self;
+    fn add(self, other: Self) -> Self {
+        Self {
             d: self.d + other.d,
             nrt: self.nrt + other.nrt,
             arc: self.arc + other.arc,
@@ -221,15 +221,15 @@ impl std::ops::Add for Resp {
 }
 
 impl std::ops::AddAssign for Resp {
-    fn add_assign(&mut self, other: Resp) {
+    fn add_assign(&mut self, other: Self) {
         *self = *self + other;
     }
 }
 
 impl std::ops::Mul<f64> for Resp {
-    type Output = Resp;
-    fn mul(self, factor: f64) -> Resp {
-        Resp {
+    type Output = Self;
+    fn mul(self, factor: f64) -> Self {
+        Self {
             d: self.d * factor,
             nrt: self.nrt * factor,
             arc: self.arc * factor,
@@ -1400,7 +1400,9 @@ fn build_model<'a>(
     let q_of = |mt: i32| endf.q.get(&mt).map(|q| q.qi_ev);
     if mt == 102 {
         let q = q_of(102);
-        let photons = if capture_photons != CapturePhotons::OnePhoton {
+        let photons = if capture_photons == CapturePhotons::OnePhoton {
+            None
+        } else {
             endf.mf6
                 .get(&102)
                 .and_then(|data| data.as_ref().ok())
@@ -1416,8 +1418,6 @@ fn build_model<'a>(
                             _ => None,
                         })
                 })
-        } else {
-            None
         };
         let rc = Recoil::new(z, awr + 1.0, z, awr, ctx.ed, ctx.arc);
         // per-photon needs a weighted spectrum in every record; otherwise it is the one-photon treatment
@@ -1646,7 +1646,7 @@ fn compute_row(
     let mut covered_notes = Vec::new();
     let mut uncovered_notes = Vec::new();
     let mut clip_notes = Vec::new();
-    let mut photon_mode = "not_applicable".to_string();
+    let mut photon_mode = "not_applicable".to_owned();
     let mut lab_fallbacks = 0usize;
     let mut unresolved_segments = 0usize;
     let mut evaluated_recoil_channels = 0usize;
@@ -1732,7 +1732,7 @@ fn compute_row(
                         } else {
                             "excitation_energy_one_photon_upper_bound"
                         }
-                        .to_string();
+                        .to_owned();
                         note["photon_recoil"] = photon_mode.clone().into();
                     }
                     Model::TwoBody(two_body) => {
@@ -1760,8 +1760,9 @@ fn compute_row(
             other => {
                 let reason = match other {
                     Some(Err(reason)) => reason,
-                    _ => "multi-particle or unspecified emission, or no distribution data"
-                        .to_string(),
+                    _ => {
+                        "multi-particle or unspecified emission, or no distribution data".to_owned()
+                    }
                 };
                 let q = endf.q.get(&mt).map_or(0.0, |q| q.qi_ev);
                 let emitted = emitted_nucleons(mt);
@@ -2019,7 +2020,7 @@ pub fn build_damage_kinematic(
             .any(|(symbol, ed)| composition::z_of(symbol).is_none() || !defaults_ok(*ed))
     {
         return Err(
-            "displacement energies must be positive and keyed by element symbol".to_string(),
+            "displacement energies must be positive and keyed by element symbol".to_owned(),
         );
     }
     let files = discover_inputs(input, Some(output))?;
@@ -2087,10 +2088,7 @@ pub fn build_damage_kinematic(
     let mut displacement_energy_eV = BTreeMap::new();
     let mut parameters = BTreeMap::new();
     for name in targets.keys() {
-        let symbol: String = name
-            .chars()
-            .take_while(|c| c.is_ascii_alphabetic())
-            .collect();
+        let symbol: String = name.chars().take_while(char::is_ascii_alphabetic).collect();
         displacement_energy_eV.insert(symbol.clone(), displacement_energy_for(options, &symbol));
         if let Some(entry) = arc_dpa_entry(&symbol) {
             parameters.insert(
@@ -2317,8 +2315,8 @@ mod tests {
             let n = 4000;
             let mut sum = 0.0;
             for i in 0..n {
-                let mu = -1.0 + (i as f64 + 0.5) * 2.0 / n as f64;
-                sum += km_pdf(a, r, mu) * 2.0 / n as f64;
+                let mu = -1.0 + (f64::from(i) + 0.5) * 2.0 / f64::from(n);
+                sum += km_pdf(a, r, mu) * 2.0 / f64::from(n);
             }
             assert!((sum - 1.0).abs() < 1e-5, "a={a} r={r}: {sum}");
         }
@@ -2375,14 +2373,15 @@ mod tests {
             (3.0e6, 5.0e6, 1.0e-7, 0.4, 2.5),
         ] {
             for i in 0..n_e {
-                let ep = lo + (i as f64 + 0.5) * (hi - lo) / n_e as f64;
+                let ep = lo + (f64::from(i) + 0.5) * (hi - lo) / f64::from(n_e);
                 let mut inner = 0.0;
                 for k in 0..n_mu {
-                    let mu = -1.0 + (k as f64 + 0.5) * 2.0 / n_mu as f64;
+                    let mu = -1.0 + (f64::from(k) + 0.5) * 2.0 / f64::from(n_mu);
                     let t = (e + ep - 2.0 * (e * ep).sqrt() * mu) / m_res;
-                    inner += km_pdf(a, r, mu) * rc.partition.damage_energy(t) * 2.0 / n_mu as f64;
+                    inner +=
+                        km_pdf(a, r, mu) * rc.partition.damage_energy(t) * 2.0 / f64::from(n_mu);
                 }
-                sum += f * inner * (hi - lo) / n_e as f64;
+                sum += f * inner * (hi - lo) / f64::from(n_e);
             }
         }
         let expected = sum / 0.6;
@@ -2478,11 +2477,11 @@ mod tests {
             uncovered: vec![],
             failed: vec![],
             displacement: Table2Displacement {
-                displacement_energy_eV: BTreeMap::from([("Fe".to_string(), 40.0)]),
+                displacement_energy_eV: BTreeMap::from([("Fe".to_owned(), 40.0)]),
                 arc_dpa: Table2Arc {
                     citation: ARC_DPA_CITATION.into(),
                     parameters: BTreeMap::from([(
-                        "Fe".to_string(),
+                        "Fe".to_owned(),
                         Table2ArcParameter {
                             b: -0.568,
                             c: 0.286,
@@ -2492,7 +2491,7 @@ mod tests {
                 },
             },
             model: serde_json::json!({}),
-            targets: BTreeMap::from([("Fe56".to_string(), row)]),
+            targets: BTreeMap::from([("Fe56".to_owned(), row)]),
         }
     }
 
@@ -2606,7 +2605,7 @@ mod tests {
         };
         let options = KinematicOptions {
             projectile: Some(Projectile::Neutron),
-            groups: groups.clone(),
+            groups,
             temperature_K: 0.0,
             cache: None,
             displacement_energy_eV: BTreeMap::new(),
@@ -2636,8 +2635,8 @@ mod tests {
             let (lo, hi) = (40.0, 2.0 * c);
             let mut sum = 0.0;
             for i in 0..n {
-                let t = lo + (i as f64 + 0.5) * (hi - lo) / n as f64;
-                sum += partition.damage_energy(t) * (hi - lo) / n as f64;
+                let t = lo + (f64::from(i) + 0.5) * (hi - lo) / f64::from(n);
+                sum += partition.damage_energy(t) * (hi - lo) / f64::from(n);
             }
             sum / (2.0 * c)
         };
@@ -2837,10 +2836,10 @@ mod tests {
         let (lo, hi) = (1.0e6, 7.0e6);
         let (mut sum, mut norm) = (0.0, 0.1);
         for i in 0..n {
-            let x = lo + (i as f64 + 0.5) * (hi - lo) / n as f64;
+            let x = lo + (f64::from(i) + 0.5) * (hi - lo) / f64::from(n);
             let f = 0.05 + (0.25 - 0.05) * (x - lo) / (hi - lo);
-            sum += partition.damage_energy(x * x / (2.0 * tm)) * f * (hi - lo) / n as f64;
-            norm += f * (hi - lo) / n as f64;
+            sum += partition.damage_energy(x * x / (2.0 * tm)) * f * (hi - lo) / f64::from(n);
+            norm += f * (hi - lo) / f64::from(n);
         }
         // the 1 MeV line recoils 4.7 eV, below E_d
         let expected = sum / norm;
@@ -2922,8 +2921,8 @@ mod tests {
             for &(lo, hi, f) in bins {
                 let n = 200_000;
                 for i in 0..n {
-                    let t = lo + (i as f64 + 0.5) * (hi - lo) / n as f64;
-                    sum += partition.damage_energy(t) * f * (hi - lo) / n as f64;
+                    let t = lo + (f64::from(i) + 0.5) * (hi - lo) / f64::from(n);
+                    sum += partition.damage_energy(t) * f * (hi - lo) / f64::from(n);
                 }
                 norm += f * (hi - lo);
             }

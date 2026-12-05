@@ -82,10 +82,7 @@ pub fn material_key(raw: &str) -> Result<MaterialKey, String> {
     let symbol = cap(symbol_raw);
     let z =
         z_of(&symbol).ok_or_else(|| format!("unknown element symbol in nuclide key '{raw}'"))?;
-    let mass_len = rest
-        .chars()
-        .take_while(|character| character.is_ascii_digit())
-        .count();
+    let mass_len = rest.chars().take_while(char::is_ascii_digit).count();
     if mass_len == 0 {
         return Err(format!("malformed explicit nuclide key '{raw}'"));
     }
@@ -176,12 +173,9 @@ fn explicit_mass(
     liso: i32,
     nuclides: &HashMap<(i32, i32), Nuclide>,
 ) -> Result<f64, String> {
-    let nuclide = nuclides.get(&(za, liso)).ok_or_else(|| {
-        format!(
-            "explicit nuclide {}_{} is absent from the decay library",
-            za, liso
-        )
-    })?;
+    let nuclide = nuclides
+        .get(&(za, liso))
+        .ok_or_else(|| format!("explicit nuclide {za}_{liso} is absent from the decay library"))?;
     let mass = nuclide.awr * NEUTRON_MASS_AMU;
     if !mass.is_finite() || mass <= 0.0 {
         return Err(format!(

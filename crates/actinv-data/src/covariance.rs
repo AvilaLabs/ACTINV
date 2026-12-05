@@ -273,7 +273,7 @@ fn outer(left: &[f64], right: &[f64]) -> Vec<f64> {
 fn checked_block(rows: usize, columns: usize, context: &str) -> Result<(), String> {
     let bytes = rows
         .checked_mul(columns)
-        .and_then(|cells| cells.checked_mul(std::mem::size_of::<f64>()))
+        .and_then(|cells| cells.checked_mul(size_of::<f64>()))
         .map(|bytes| bytes as u64);
     match bytes {
         Some(bytes) if bytes < MAX_ARRAY_BYTES => Ok(()),
@@ -371,7 +371,7 @@ fn union_grid(left: &[f64], right: &[f64], context: &str) -> Result<Vec<f64>, St
         .map(|value| value.to_bits())
         .collect();
     let mut values: Vec<f64> = bits.iter().map(|bits| f64::from_bits(*bits)).collect();
-    values.sort_by(|a, b| a.total_cmp(b));
+    values.sort_by(f64::total_cmp);
     bits.clear();
     checked_grid(values, context)
 }
@@ -780,11 +780,7 @@ impl CovarianceLibrary {
         Ok(())
     }
 
-    fn append(
-        &mut self,
-        other: CovarianceLibrary,
-        known: &mut BTreeMap<Vec<u64>, usize>,
-    ) -> Result<(), String> {
+    fn append(&mut self, other: Self, known: &mut BTreeMap<Vec<u64>, usize>) -> Result<(), String> {
         other.validate()?;
         let mut remap = Vec::with_capacity(other.grids.len());
         for grid in other.grids {
@@ -1088,8 +1084,7 @@ impl CovarianceLibrary {
                 let last = phi
                     .iter()
                     .rposition(|flux| *flux != 0.0)
-                    .map(|group| group + 1)
-                    .unwrap_or(first);
+                    .map_or(first, |group| group + 1);
                 (first, last)
             })
             .collect();
@@ -1476,8 +1471,7 @@ impl CovarianceLibrary {
                 let last = phi
                     .iter()
                     .rposition(|flux| *flux != 0.0)
-                    .map(|group| group + 1)
-                    .unwrap_or(first);
+                    .map_or(first, |group| group + 1);
                 (first, last)
             })
             .collect();
@@ -2382,10 +2376,10 @@ fn validate_members<R: Read + Seek>(archive: &mut zip::ZipArchive<R>) -> Result<
             ));
         }
         if !required.contains(&name.as_str()) {
-            return Err(format!("unexpected covariance-sidecar member '{}'", name));
+            return Err(format!("unexpected covariance-sidecar member '{name}'"));
         }
         if !names.insert(name.clone()) {
-            return Err(format!("duplicate covariance-sidecar member '{}'", name));
+            return Err(format!("duplicate covariance-sidecar member '{name}'"));
         }
     }
     for name in required {
@@ -2546,7 +2540,7 @@ mod tests {
             .flat_map(|k| [1.0 + k as f64, if k + 1 == np { 0.0 } else { 0.01 }])
             .collect();
         let record = crate::endf::CheckedListRecord {
-            head: crate::endf::ContRecord {
+            head: ContRecord {
                 c1: 0.0,
                 c2: 0.0,
                 l1: 0,

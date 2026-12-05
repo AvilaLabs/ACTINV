@@ -554,7 +554,7 @@ fn parse_rmatrix_limited(lines: &[&str], mut index: usize) -> Result<(RangeData,
         for values in channel_record.values.as_chunks::<6>().0 {
             let pair = integer(values[0], "RML particle-pair index")?;
             let pair = usize::try_from(pair - 1)
-                .map_err(|_| format!("RML particle-pair index {} is not one-based", pair))?;
+                .map_err(|_| format!("RML particle-pair index {pair} is not one-based"))?;
             if pair >= particle_pairs.len() {
                 return Err(format!(
                     "RML particle-pair index {} is out of range",
@@ -1116,7 +1116,7 @@ fn log_gamma(z: Complex64) -> Complex64 {
 fn coulomb_phase(l: i32, eta: f64) -> f64 {
     let mut sigma = log_gamma(Complex64::new(1.0, eta)).im;
     for j in 1..=l.max(0) {
-        sigma += (eta / j as f64).atan();
+        sigma += (eta / f64::from(j)).atan();
     }
     sigma
 }
@@ -1125,8 +1125,8 @@ fn coulomb_phase(l: i32, eta: f64) -> f64 {
 /// F = Σ c_k ρ^{l+1+k}, c_k = (2η c_{k-1} − c_{k−2}) / (k(2l+k+1)).
 /// Returns (F, F') at `rho`.
 fn coulomb_series_f(l: i32, eta: f64, rho: f64) -> (f64, f64) {
-    let lp1 = (l + 1) as f64;
-    let ll = l as f64;
+    let lp1 = f64::from(l + 1);
+    let ll = f64::from(l);
     let mut c = [0.0f64; 256];
     c[0] = 1.0;
     let mut f = rho.powi(l + 1);
@@ -1150,7 +1150,7 @@ fn coulomb_series_f(l: i32, eta: f64, rho: f64) -> (f64, f64) {
 fn coulomb_march(l: i32, eta: f64, r0: f64, y0: f64, y0p: f64, stops: &[f64]) -> Vec<(f64, f64)> {
     let k2 = |r: f64| -> f64 {
         let rf = r.max(1e-8);
-        1.0 - 2.0 * eta / rf - (l * (l + 1)) as f64 / (rf * rf)
+        1.0 - 2.0 * eta / rf - f64::from(l * (l + 1)) / (rf * rf)
     };
     let mut out = Vec::with_capacity(stops.len());
     let mut r = r0;
@@ -1188,7 +1188,7 @@ fn coulomb_fg_steed(l: i32, eta: f64, rho: f64) -> Result<(f64, f64, f64, f64), 
     const MAX_ITER: usize = 50_000;
     // CF1 (33.8.1): u = S_{l+1} + a_1/(b_1 + a_2/(b_2 + ...)) with
     // b_0 = S_{l+1}, a_k = −R²_{l+k}, b_k = T_{l+k}.
-    let lf = l as f64;
+    let lf = f64::from(l);
     let s = |k: f64| k / rho + eta / k;
     let r2 = |k: f64| 1.0 + eta * eta / (k * k);
     let mut f = s(lf + 1.0).max(TINY);
@@ -1288,7 +1288,7 @@ fn coulomb_fg(l: i32, eta: f64, rho: f64) -> Result<(f64, f64, f64, f64), String
     if rho <= 0.0 || eta < 0.0 {
         return Err("Coulomb evaluation needs rho > 0 and eta >= 0".into());
     }
-    let r_turn = eta + (eta * eta + (l * (l + 1)) as f64).sqrt();
+    let r_turn = eta + (eta * eta + f64::from(l * (l + 1))).sqrt();
     if rho >= 0.75 * r_turn {
         if let Ok(result) = coulomb_fg_steed(l, eta, rho) {
             return Ok(result);
@@ -1309,11 +1309,12 @@ fn coulomb_fg(l: i32, eta: f64, rho: f64) -> Result<(f64, f64, f64, f64), String
 /// the asymptotic basis above the outer turning point.
 fn coulomb_fg_march(l: i32, eta: f64, rho: f64) -> Result<(f64, f64, f64, f64), String> {
     // G: inward from WKBJ asymptotic above the outer turning point.
-    let r_turn = eta + (eta * eta + (l * (l + 1)) as f64).sqrt();
+    let r_turn = eta + (eta * eta + f64::from(l * (l + 1))).sqrt();
     let r_far = rho.max(r_turn) + 30.0;
     let sigma = coulomb_phase(l, eta);
-    let theta = r_far - eta * (2.0 * r_far).ln() - (l as f64) * std::f64::consts::FRAC_PI_2 + sigma;
-    let kw = (1.0 - 2.0 * eta / r_far - (l * (l + 1)) as f64 / (r_far * r_far)).max(1e-6);
+    let theta =
+        r_far - eta * (2.0 * r_far).ln() - f64::from(l) * std::f64::consts::FRAC_PI_2 + sigma;
+    let kw = (1.0 - 2.0 * eta / r_far - f64::from(l * (l + 1)) / (r_far * r_far)).max(1e-6);
     // WKBJ basis (F_t ~ sinθ, G_t ~ cosθ) and derivatives; θ'_w = √K.
     let kw4 = kw.powf(0.25);
     let ft = theta.sin() / kw4;
@@ -1372,7 +1373,7 @@ fn coulomb_penetration_shift(l: i32, eta: f64, rho: f64) -> Result<(f64, f64), S
         Err(e) => {
             // Below the outer turning point the irregular solution overflows
             // f64 for deep barriers: the channel is closed.
-            let r_turn = eta + (eta * eta + (l * (l + 1)) as f64).sqrt();
+            let r_turn = eta + (eta * eta + f64::from(l * (l + 1))).sqrt();
             if rho < r_turn {
                 return Ok((0.0, 0.0));
             }
@@ -1530,7 +1531,7 @@ fn coulomb_eta(pair: &ParticlePair, wave: f64) -> Result<f64, String> {
         ));
     }
     let reduced = pair.mass_a * pair.mass_b / (pair.mass_a + pair.mass_b);
-    Ok(COULOMB_ETA * (pair.za as f64) * (pair.zb as f64) * reduced / wave)
+    Ok(COULOMB_ETA * f64::from(pair.za) * f64::from(pair.zb) * reduced / wave)
 }
 
 fn rml_channel_at(
@@ -1658,13 +1659,12 @@ fn rml_background(extension: &RmlExtension, energy: f64) -> Result<Complex64, St
             let (e_down, e_up) = (extension.energy_min, extension.energy_max);
             if !(e_down < energy && energy < e_up) || e_down >= e_up {
                 return Err(format!(
-                    "RML LBK=2 energy {energy} is outside ({} , {})",
-                    e_down, e_up
+                    "RML LBK=2 energy {energy} is outside ({e_down} , {e_up})"
                 ));
             }
             let [r0, r1, r2, s0, s1]: [f64; 5] = extension.parameters[..5]
                 .try_into()
-                .map_err(|_| "RML LBK=2 parameter list is truncated".to_string())?;
+                .map_err(|_| "RML LBK=2 parameter list is truncated".to_owned())?;
             // D.77: Rcon + Rlin E + Rq E² − slin(Eup−Edown)
             //       − (scon + slin E) ln[(Eup−E)/(E−Edown)]
             let value = r0 + r1 * energy + r2 * energy * energy
@@ -2569,10 +2569,10 @@ pub fn reconstruct_legacy(range: &ResonanceRange, energy: f64) -> Result<CrossSe
         }
         let wave = K_WAVE * group.awri / (group.awri + 1.0) * energy.sqrt();
         let calculated = channel_radius(group.awri);
-        let apl = if group.apl != 0.0 {
-            group.apl
-        } else {
+        let apl = if group.apl == 0.0 {
             resolved.ap
+        } else {
+            group.apl
         };
         let tabulated_radius = if reich_moore { apl } else { resolved.ap };
         let penetration_radius = match range.naps {
@@ -3448,7 +3448,7 @@ mod tests {
         let mut previous = f64::NAN;
         let mut worst_step = 0.0f64;
         for i in 0..200 {
-            let energy = 1e-5 * (1e-3f64 / 1e-5).powf(i as f64 / 199.0);
+            let energy = 1e-5 * (1e-3f64 / 1e-5).powf(f64::from(i) / 199.0);
             let sigma = reconstruct_rmatrix_limited(&range, energy).unwrap().capture;
             assert!(sigma.is_finite() && sigma > 0.0);
             let normalized = sigma * energy.sqrt();

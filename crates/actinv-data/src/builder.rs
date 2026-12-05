@@ -327,8 +327,7 @@ fn checkpoint_key(source_sha256: &str, options: &BuildOptions) -> String {
     hash.update(
         options
             .projectile
-            .map(Projectile::name)
-            .unwrap_or("auto")
+            .map_or("auto", Projectile::name)
             .as_bytes(),
     );
     hash.update(options.temperature_K.to_bits().to_le_bytes());
@@ -1698,30 +1697,26 @@ fn map_product_states(
     if let (Some(tables), true) = (decay_states, target.index.liso > 0) {
         let lis = (target.index.lis > 0).then_some(target.index.lis);
         let elis = (target.index.elis_eV > 0.0).then_some(target.index.elis_eV);
-        match decay_resolve(tables, target.index.za, lis, elis) {
-            Some((resolved, via)) => {
-                if resolved != target.index.liso {
-                    target.index.ledger.push(format!(
-                        "target state renumbered: file LISO {} -> decay LISO {} via {} (LIS={} ELIS={:.3e} eV)",
-                        target.index.liso, resolved, via, target.index.lis, target.index.elis_eV
-                    ));
-                    target.index.liso = resolved;
-                }
+        if let Some((resolved, via)) = decay_resolve(tables, target.index.za, lis, elis) {
+            if resolved != target.index.liso {
+                target.index.ledger.push(format!(
+                    "target state renumbered: file LISO {} -> decay LISO {} via {} (LIS={} ELIS={:.3e} eV)",
+                    target.index.liso, resolved, via, target.index.lis, target.index.elis_eV
+                ));
+                target.index.liso = resolved;
             }
-            None => {
-                let occupied = [&tables.primary]
-                    .into_iter()
-                    .chain(tables.fallback.iter())
-                    .filter_map(|table| table.get(&target.index.za))
-                    .any(|states| states.iter().any(|state| state.liso == target.index.liso));
-                if occupied {
-                    target.index.ledger.push(format!(
-                        "target state absent from decay sublibrary and file LISO {} aliases a decay-occupied ordinal; emitted as synthesized LISO {}",
-                        target.index.liso,
-                        SYNTHETIC_LISO_BASE + target.index.liso
-                    ));
-                    target.index.liso += SYNTHETIC_LISO_BASE;
-                }
+        } else {
+            let occupied = std::iter::once(&tables.primary)
+                .chain(tables.fallback.iter())
+                .filter_map(|table| table.get(&target.index.za))
+                .any(|states| states.iter().any(|state| state.liso == target.index.liso));
+            if occupied {
+                target.index.ledger.push(format!(
+                    "target state absent from decay sublibrary and file LISO {} aliases a decay-occupied ordinal; emitted as synthesized LISO {}",
+                    target.index.liso,
+                    SYNTHETIC_LISO_BASE + target.index.liso
+                ));
+                target.index.liso += SYNTHETIC_LISO_BASE;
             }
         }
     }
@@ -1745,8 +1740,7 @@ fn map_product_states(
         declared_lfs
             .get(&(mt, zap))
             .and_then(|set| set.iter().position(|&value| value == lfs))
-            .map(|rank| rank as i32 + 1)
-            .unwrap_or(lfs)
+            .map_or(lfs, |rank| rank as i32 + 1)
     };
     let mut mappings = Vec::new();
     for row in &mut target.rows {
@@ -1924,40 +1918,36 @@ fn map_product_states(
                     (state.representative.elis_eV > 0.0).then_some(state.representative.elis_eV),
                 );
                 decay_liso = resolved.map(|(liso, _)| liso);
-                match resolved {
-                    Some((renumbered, via)) => {
-                        if renumbered != liso {
-                            target.index.ledger.push(format!(
-                                "MT{}->{}: decay sublibrary renumbers emitted isomer LISO {} -> {} via {} (catalog LIS={} ELIS={:.3e} eV)",
-                                row.mt,
-                                original_zap,
-                                liso,
-                                renumbered,
-                                via,
-                                state.representative.lis,
-                                state.representative.elis_eV
-                            ));
-                        }
-                        Some(renumbered)
+                if let Some((renumbered, via)) = resolved {
+                    if renumbered != liso {
+                        target.index.ledger.push(format!(
+                            "MT{}->{}: decay sublibrary renumbers emitted isomer LISO {} -> {} via {} (catalog LIS={} ELIS={:.3e} eV)",
+                            row.mt,
+                            original_zap,
+                            liso,
+                            renumbered,
+                            via,
+                            state.representative.lis,
+                            state.representative.elis_eV
+                        ));
                     }
-                    None => {
-                        let occupied = [&tables.primary]
-                            .into_iter()
-                            .chain(tables.fallback.iter())
-                            .filter_map(|table| table.get(&original_zap))
-                            .any(|states| states.iter().any(|state| state.liso == liso));
-                        if occupied {
-                            target.index.ledger.push(format!(
-                                "MT{}->{}: catalog isomer LISO {} absent from decay sublibrary and aliases a decay-occupied ordinal; emitted as synthesized LISO {}",
-                                row.mt,
-                                original_zap,
-                                liso,
-                                SYNTHETIC_LISO_BASE + liso
-                            ));
-                            Some(SYNTHETIC_LISO_BASE + liso)
-                        } else {
-                            Some(liso)
-                        }
+                    Some(renumbered)
+                } else {
+                    let occupied = std::iter::once(&tables.primary)
+                        .chain(tables.fallback.iter())
+                        .filter_map(|table| table.get(&original_zap))
+                        .any(|states| states.iter().any(|state| state.liso == liso));
+                    if occupied {
+                        target.index.ledger.push(format!(
+                            "MT{}->{}: catalog isomer LISO {} absent from decay sublibrary and aliases a decay-occupied ordinal; emitted as synthesized LISO {}",
+                            row.mt,
+                            original_zap,
+                            liso,
+                            SYNTHETIC_LISO_BASE + liso
+                        ));
+                        Some(SYNTHETIC_LISO_BASE + liso)
+                    } else {
+                        Some(liso)
                     }
                 }
             }
@@ -1973,9 +1963,10 @@ fn map_product_states(
                 row.mt,
                 original_zap,
                 raw.raw_lfs,
-                excitation
-                    .map(|value| format!("{value:.3e} eV unmatched"))
-                    .unwrap_or_else(|| "missing".into()),
+                excitation.map_or_else(
+                    || "missing".into(),
+                    |value| format!("{value:.3e} eV unmatched")
+                ),
                 raw.raw_lfs
             ));
         }
@@ -2013,9 +2004,7 @@ fn map_product_states(
                 row.mt,
                 original_zap,
                 raw.raw_lfs,
-                excitation
-                    .map(|value| format!("{value:.3e} eV"))
-                    .unwrap_or_else(|| "missing".into())
+                excitation.map_or_else(|| "missing".into(), |value| format!("{value:.3e} eV"))
             ));
         }
         if let Some(canonical_liso) = canonical {
@@ -2060,9 +2049,7 @@ fn map_product_states(
             tolerance_eV: excitation.map(|value| {
                 excitation_tolerance(
                     value,
-                    catalog_state
-                        .map(|state| state.representative.elis_eV)
-                        .unwrap_or(value),
+                    catalog_state.map_or(value, |state| state.representative.elis_eV),
                 )
             }),
             excitation_delta_eV: excitation
@@ -2188,9 +2175,7 @@ fn map_product_states(
         target.rows[row_idx].lmf = -3;
         target.index.ledger.push(format!(
             "MT{mt}->{zap}: raw LFS {raw_lfs} excitation {} collides with canonical LISO {conflicting_liso} rank-mapped without decay data; production retained as explicit leakage (use --decay to resolve the isomer)",
-            excitation
-                .map(|value| format!("{value:.3e} eV"))
-                .unwrap_or_else(|| "missing".into()),
+            excitation.map_or_else(|| "missing".into(), |value| format!("{value:.3e} eV")),
         ));
         let mapping = &mut mappings[map_idx];
         mapping.canonical_liso = None;
@@ -2771,7 +2756,7 @@ fn build_evaluation(
                 _ => BTreeSet::new(),
             };
             let mut vectors: BTreeMap<i32, Vec<&mut Vec<f64>>> = BTreeMap::new();
-            for (product, sigma) in collapsed_mf10.iter_mut() {
+            for (product, sigma) in &mut collapsed_mf10 {
                 if product.zap >= 0 {
                     vectors.entry(product.zap).or_default().push(sigma);
                 }
@@ -2891,7 +2876,7 @@ fn build_evaluation(
                 collapsed_mf9.push((product, sigma));
             }
             let mut vectors: BTreeMap<i32, Vec<&mut Vec<f64>>> = BTreeMap::new();
-            for (product, sigma) in collapsed_mf9.iter_mut() {
+            for (product, sigma) in &mut collapsed_mf9 {
                 vectors.entry(product.zap).or_default().push(sigma);
             }
             for (zap, mut states) in vectors {
@@ -3618,10 +3603,7 @@ struct DamageCacheEntry {
 /// (zap, lfs); targets carry (za, liso). When a decay sublibrary was
 /// supplied the emitted lfs is the decay-ordinal LISO, so isomeric
 /// targets only match when their metadata liso aligns with it.
-fn product_coverage_audit(
-    rows: &[crate::library::Row],
-    targets: &[TargetIndex],
-) -> serde_json::Value {
+fn product_coverage_audit(rows: &[Row], targets: &[TargetIndex]) -> serde_json::Value {
     let target_keys: BTreeSet<(i32, i32)> = targets.iter().map(|t| (t.za, t.liso)).collect();
     let mut emitted: BTreeSet<(i32, i32)> = BTreeSet::new();
     for row in rows {
@@ -3851,7 +3833,7 @@ pub fn build_damage(
     write_json_atomic(output, &table)?;
     let sha256 = sha256_file(output)?;
     Ok(DamageBuildSummary {
-        targets: table["targets"].as_object().map(|m| m.len()).unwrap_or(0),
+        targets: table["targets"].as_object().map_or(0, serde_json::Map::len),
         uncovered_evaluations: uncovered.len(),
         cache_hits,
         projectile,
@@ -3938,7 +3920,7 @@ fn shielding_cache_key(
 }
 
 fn shielding_nuclide_entry(
-    evaluation: &crate::activation::Evaluation,
+    evaluation: &Evaluation,
     groups: &GroupStructure,
 ) -> Result<Option<serde_json::Value>, String> {
     let Some(resonance) = &evaluation.resonance else {
@@ -3949,15 +3931,15 @@ fn shielding_nuclide_entry(
     for isotope in &resonance.isotopes {
         for range in &isotope.ranges {
             match &range.data {
-                crate::resonance::RangeData::Unresolved(_) => {
+                RangeData::Unresolved(_) => {
                     ranges.push((range.energy_min, range.energy_max));
                 }
-                crate::resonance::RangeData::BreitWigner(_)
-                | crate::resonance::RangeData::ReichMoore(_)
-                | crate::resonance::RangeData::RMatrixLimited(_) => {
+                RangeData::BreitWigner(_)
+                | RangeData::ReichMoore(_)
+                | RangeData::RMatrixLimited(_) => {
                     resolved.push(range);
                 }
-                _ => {}
+                RangeData::ScatteringOnly { .. } => {}
             }
         }
     }
@@ -4303,8 +4285,10 @@ pub fn build_shielding(
     write_json_atomic(output, &table)?;
     let sha256 = sha256_file(output)?;
     Ok(ShieldingBuildSummary {
-        targets: table["nuclides"].as_object().map(|m| m.len()).unwrap_or(0),
-        uncovered_evaluations: table["uncovered"].as_array().map(|v| v.len()).unwrap_or(0),
+        targets: table["nuclides"]
+            .as_object()
+            .map_or(0, serde_json::Map::len),
+        uncovered_evaluations: table["uncovered"].as_array().map_or(0, Vec::len),
         cache_hits,
         projectile,
         output: output.to_path_buf(),
@@ -5485,9 +5469,8 @@ mod tests {
             ("MF=3 MT18 present", with_mf3),
             ("LFS=1", isomer),
         ] {
-            let error = match result {
-                Ok(_) => panic!("{name}: the IZAP=0 reading must not apply"),
-                Err(error) => error,
+            let Err(error) = result else {
+                panic!("{name}: the IZAP=0 reading must not apply")
             };
             assert!(error.contains("photofission"), "{name}: {error}");
         }
@@ -5790,14 +5773,14 @@ mod tests {
         input.mf10.insert(
             4,
             vec![
-                crate::activation::ProductTable {
+                ProductTable {
                     zap: 26056,
                     qm_ev: 1_000_000.0,
                     qi_ev: 1_000_000.0,
                     lfs: 0,
                     table: table([3.0, 3.0]),
                 },
-                crate::activation::ProductTable {
+                ProductTable {
                     zap: 26056,
                     qm_ev: 1_000_000.0,
                     qi_ev: 750_000.0,
@@ -6960,7 +6943,7 @@ mod tests {
             name: "custom".into(),
             boundaries_ev: vec![1.0, 4.0],
         };
-        fn settings<'a>(groups: &'a GroupStructure) -> EvaluationBuildSettings<'a> {
+        fn settings(groups: &GroupStructure) -> EvaluationBuildSettings<'_> {
             EvaluationBuildSettings {
                 groups,
                 temperature_K: 0.0,
@@ -7372,7 +7355,7 @@ mod tests {
             state_mappings: vec![],
             ledger: vec![],
         };
-        let mk_row = |zap: i32, lfs: i32| crate::library::Row {
+        let mk_row = |zap: i32, lfs: i32| Row {
             target: 0,
             mt: 102,
             zap,

@@ -83,7 +83,7 @@ impl Rows {
         groups: usize,
         allow_negative: bool,
     ) -> Result<Self, String> {
-        let mut rows = Rows::default();
+        let mut rows = Self::default();
         let mut canonical_keys = BTreeSet::new();
         for (name, values) in raw {
             let (canonical, nuclide, element) = match composition::material_key(name)

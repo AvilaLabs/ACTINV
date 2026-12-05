@@ -410,7 +410,7 @@ impl SpallationTable {
 }
 
 /// What a splice changed in one library target.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SplicedTarget {
     pub target: usize,
     pub za: i32,
@@ -433,7 +433,7 @@ pub struct SpliceReport {
 }
 
 /// A library row the splice did not replace that still carries cross section above the splice.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UntouchedRow {
     pub za: i32,
     pub liso: i32,
@@ -576,7 +576,7 @@ mod tests {
         let mut sig = Vec::new();
         for row in 0..rows.len() {
             for group in 0..6 {
-                sig.push(1.0 + row as f64 + 0.1 * group as f64);
+                sig.push(1.0 + row as f64 + 0.1 * f64::from(group));
             }
         }
         let library = Library {
@@ -675,7 +675,7 @@ mod tests {
 
     #[test]
     fn splice_rejects_a_mismatched_grid_or_projectile() {
-        let (library, keys) = library();
+        let (mut library, keys) = library();
         // The table must be on the library grid from the effective splice up.
         let mut off_grid = table_json();
         off_grid["boundaries_eV"] = serde_json::json!([1e3, 5e3, 1e5, 1e6]);
@@ -695,7 +695,7 @@ mod tests {
         proton["projectile"] = serde_json::json!("proton");
         let error = parse(&proton)
             .unwrap()
-            .apply(&mut library.clone(), &keys, Projectile::Neutron, 1e3)
+            .apply(&mut library, &keys, Projectile::Neutron, 1e3)
             .unwrap_err();
         assert!(error.contains("projectile"), "{error}");
     }
@@ -808,14 +808,14 @@ mod tests {
         reject(
             &|v| {
                 v["targets"][0]["channels"][0]["products"][0]["sigma_barns"] =
-                    serde_json::json!([1.0, 2.0])
+                    serde_json::json!([1.0, 2.0]);
             },
             "has 2 values",
         );
         reject(
             &|v| {
                 v["targets"][0]["channels"][0]["products"][0]["sigma_barns"] =
-                    serde_json::json!([1.0, -2.0, 3.0])
+                    serde_json::json!([1.0, -2.0, 3.0]);
             },
             "nonnegative",
         );

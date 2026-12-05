@@ -1003,7 +1003,7 @@ fn evaluate_zero_k(
         if value.is_finite() && value < 0.0 {
             clipped
                 .lock()
-                .map_err(|_| "zero-K clip record lock poisoned".to_string())?
+                .map_err(|_| "zero-K clip record lock poisoned".to_owned())?
                 .push((energy, value));
             return Ok(0.0);
         }
@@ -1309,7 +1309,7 @@ pub fn process_reaction_clipped(
     )?;
     let clipped = clipped
         .into_inner()
-        .map_err(|_| "zero-K clip record lock poisoned".to_string())?;
+        .map_err(|_| "zero-K clip record lock poisoned".to_owned())?;
     Ok((processed, summarize_clips(mt, clipped)))
 }
 
