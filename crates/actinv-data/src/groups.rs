@@ -1144,7 +1144,7 @@ mod tests {
                 groups.boundaries_ev.windows(2).all(|w| w[1] > w[0]),
                 "{name} boundaries are not strictly increasing"
             );
-            let mut published = groups.boundaries_ev.clone();
+            let mut published = groups.boundaries_ev;
             published.reverse();
             assert_eq!(published[0], first, "{name} top");
             assert_eq!(published[1], second, "{name} second");

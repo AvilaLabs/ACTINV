@@ -4155,7 +4155,7 @@ fn shielding_file_entry(
                         path.display()
                     ));
                 }
-                entry.nuclides.insert(name.clone(), row);
+                entry.nuclides.insert(name, row);
             }
             None => entry.uncovered.push(name),
         }
