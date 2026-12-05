@@ -1047,8 +1047,15 @@ dbf392019a03d8816597bcf8ec3bbd04ab167e559c7ddd2bc030f58cc0ea1637  ./crates/actin
 dd9d19b9f71194417bc089ecb995d73cc631970c02305340999beb5fec8db59c  ./crates/actinv-cli/src/evalspread.rs
 785188378697b1e52c005cb238e751815f65a05d396febf9e2034e0b9886d6d5  ./crates/actinv-cli/src/fispact_import.rs
 b19df0ccd13213b13f903cd9f591b36b630d2fd4cbce420d907c3d1086b1ebe7  ./crates/actinv-cli/src/help.rs
-c8350699b79eb6c4049bbd5c3ccacea2777ceee205a04164f090c7a231a2352a  ./crates/actinv-cli/src/impurities.rs
+194ee9f62fd6bf5512b9f229a5efaa17726b44a74da8469b72683d66bcbcbec6  ./crates/actinv-cli/src/impurities.rs
+3c5d216f51aa2011fd3e1fdca1d1d9ccd615f8076c194b54c2ccc7f8260e4017  ./crates/actinv-cli/src/impurities/algebra.rs
+09036a7469a4e40e00cc1ac585f6117543b5e6c371691e7f7cf4bf85ca5ed63d  ./crates/actinv-cli/src/impurities/classes.rs
+42d02a82cf0cded2e26032115538ed3ae41f09af4350b1c0b0e0b36eef4a1a8e  ./crates/actinv-cli/src/impurities/element_runs.rs
+b4dc09aba520334c8cfe223494facdbdeeeaefbf3099b3927590ea6ec33c8070  ./crates/actinv-cli/src/impurities/input.rs
+356c883e2a0f8ba525ec5af440fc21d670a11bb003719fbafc8a92012072fec5  ./crates/actinv-cli/src/impurities/output.rs
+04959ed1fe321128cf7daf49cd4073accf04c27032535e96e1046b351b06972d  ./crates/actinv-cli/src/impurities/tests.rs
 0b165f4ed67d247d1ea6093a3365397836a2b9c0085c0bee23f4b42726a3ac91  ./crates/actinv-cli/src/impurities/uncertainty.rs
+b5c59880d96b244b1dcb1a1c4d28614f0706c8adc53744834b893f62c5ce25dc  ./crates/actinv-cli/src/impurities/verify.rs
 14666ebeea2b004865f134dbbdacb997d0017699990e6498ab86b716277fb22b  ./crates/actinv-cli/src/inspect.rs
 0d18558eb5419a3d33ad8090f535b6fb0e9c696d5765bbddcf1c7e30120ce8f5  ./crates/actinv-cli/src/lib.rs
 77c53fb8e8fb6f9f4aa56edd826e4247e5a12fce0fa3da2bb3d96b56b55c7f2c  ./crates/actinv-cli/src/maintenance.rs
