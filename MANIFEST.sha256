@@ -1073,7 +1073,13 @@ c61789f3cb97e2d02babb7fc758b1a9bb5a6e0d2da3237084596efb0d828f050  ./crates/actin
 42140a7e5469f3a3cf57adca42ceb8ee506b12d71f2c0ce40ab50b49e0155bbd  ./crates/actinv-cli/src/waste_composition_solve.rs
 34d079b9f66c2910e1406fedfb32c1d8b43d4245588da68ef4cf1446368be3fe  ./crates/actinv-cli/src/waste_composition_verify.rs
 172d7465bd7f9ebc4cd2a473afe9bb7aabd0a5b45d40f74a7fba51e9a82f1dd9  ./crates/actinv-cli/src/waste_intrusion.rs
-2b4045c4bfcf9aff7f47459898065c0086d4bb25e563ec7b2142c3a0084a48da  ./crates/actinv-cli/src/waste_package.rs
+379cc0c6b9fc12af398ee4c49b6063399c51dece0e74df4aac42738209cb4d6c  ./crates/actinv-cli/src/waste_package.rs
+0b0f78dca999a1aba683681f66a04cc33830eca6b1ba5457c602b6091c3e47da  ./crates/actinv-cli/src/waste_package/groups.rs
+9a2a2e4507cf98e2d45a4fb4d7d789b778769441b8c5edac8fcd9e179cf3c22d  ./crates/actinv-cli/src/waste_package/items.rs
+f251c68df987edc00af5cf1b877ed5132a6ebdd8101eb1bce87c3fa4069e1d94  ./crates/actinv-cli/src/waste_package/load.rs
+ef6260ab7114e12b4e92511b10c03cda6752b6582502dd46bf225879a6eebc28  ./crates/actinv-cli/src/waste_package/spec.rs
+a181b6c94a46f7776a3426c92c1e9cc0e6192bebf3f285b012608826f857c174  ./crates/actinv-cli/src/waste_package/steps.rs
+ed918e508b890236a1671db59b745ea4e5666fa9421a869a56e66f41a3e0feae  ./crates/actinv-cli/src/waste_package/tests.rs
 5dc6bf3f069ea5528da0b1ce5158048f7326457f3762a8a3506b12d646f8641d  ./crates/actinv-cli/src/waste_uncertainty.rs
 1e99fbd1109027fbb2587686c9fcbbee1c8805bfe45134888181f40e252f4d51  ./crates/actinv-cli/src/worker.rs
 921e750ec6a9b3e6eccb81746f4ef86376bf0438f99868d597fc93198ccb275d  ./crates/actinv-cli/src/workflow.rs
