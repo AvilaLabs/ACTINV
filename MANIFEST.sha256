@@ -1060,7 +1060,12 @@ cdb96c8c157b5882e79f0568d93ffb0c5a2f881c2f6cb246b97f2657c6d2849f  ./crates/actin
 452b32700719a28b2c1a36bdedbd571b44e2758769a1c417e425cf9f6e2e787e  ./crates/actinv-cli/src/inspect/yields_query.rs
 0d18558eb5419a3d33ad8090f535b6fb0e9c696d5765bbddcf1c7e30120ce8f5  ./crates/actinv-cli/src/lib.rs
 77c53fb8e8fb6f9f4aa56edd826e4247e5a12fce0fa3da2bb3d96b56b55c7f2c  ./crates/actinv-cli/src/maintenance.rs
-1a4142d70e6780fbec3517bfbe28a1ac77b3fa5399ba1148b377ec0911fc5413  ./crates/actinv-cli/src/optimize.rs
+76ac3359841ac3987191386a221910d8a0284c87e58fad29e003b4b0fdc35b19  ./crates/actinv-cli/src/optimize.rs
+34c55d931d6fc060c69ef69dcc75c2cb46a21960cba22bcc832827f307319bff  ./crates/actinv-cli/src/optimize/candidate.rs
+3d3fdfd5e0f064e248385e3d722b5846843db366651db01ac95e7745c0e6fed4  ./crates/actinv-cli/src/optimize/response.rs
+5caf9921cd9c644d98f12282db36138d186e34f5b63313e1683c8b2062061fd4  ./crates/actinv-cli/src/optimize/search.rs
+5d3030d66570d208fd97c4cdb478453345ea20d0907c3978e10d5c9803444cfc  ./crates/actinv-cli/src/optimize/spec.rs
+2324bf52175d190c0ae972a14a383c243b5d50aded5498cceec506973a290654  ./crates/actinv-cli/src/optimize/tests.rs
 7d4cdc7b620ed7782c97066c9c01bb180817449639e45bc0a97519015400b779  ./crates/actinv-cli/src/output_guard.rs
 f876819e426dc94626f8c1e14dc535be809b2ca9ff9caedb8785ed5a92fbba46  ./crates/actinv-cli/src/report.rs
 bc93706914c1760efb0227ffd249bac82e2a43c017c4b2db7b705e547448510c  ./crates/actinv-cli/src/surrogate.rs
