@@ -1131,7 +1131,14 @@ ff1eb037cf82a523d76eaa8d918619909dd8e00184c3e9746dbbe6d344c28b1c  ./crates/actin
 8e2cc0d64d78207d86626f25fe560a6e8fd907bbe29b5ffeb262ad61383c1c1f  ./crates/actinv-core/src/overrides.rs
 159354e80962b62cec267e0dede855890c3d631983a232e067e6b60aeef0ba6a  ./crates/actinv-core/src/pack.rs
 2d195a4d3ce8800d437c4b971a97b01b01f29198085a5005007fc0b3d719e8ab  ./crates/actinv-core/src/pathways.rs
-2edf88dc595f247a8fa844025a2f3c32154fd60a370a95e396472177102d551e  ./crates/actinv-core/src/photon.rs
+c19af76dc6b2365b61cda7ffe157a06748ec0628195fc0e8d0db200e0e8624e0  ./crates/actinv-core/src/photon.rs
+25772f8893d7978db746883db428894bb3519fcd7b87cb092ea084afee705380  ./crates/actinv-core/src/photon/bremsstrahlung.rs
+ada89b10c4af51b1d2248eba35ed6a636e748671a6d8edcfb8a1e902aa4c4aa5  ./crates/actinv-core/src/photon/dose_response.rs
+dc8c7c35d7297fbf6c2b68797791a83c1275cd3528871ef6cc47097b0a8adab4  ./crates/actinv-core/src/photon/export.rs
+e0810adaa9929a265937cf653b8f4e819c18d3a384faf0db6cf50defea407941  ./crates/actinv-core/src/photon/output.rs
+ff5e0232aa428bcd418f170745906c73aeae3cd908612742cc2b7380627fb150  ./crates/actinv-core/src/photon/point_source.rs
+fbc3da41b2d9bfd351dd15fe44827d1bbde5d0fda283f4b3e56b82d67e8d4e0e  ./crates/actinv-core/src/photon/spectrum.rs
+305ebdff8644e4ee7c2ffbba70f1f1722f1773defb1dccbb7b04586d3fb2be18  ./crates/actinv-core/src/photon/tests.rs
 7457c7d29ec7cb786ff6c28b037f2b0127e03cbbf02ff6a8ec89e4bcd8bbfafb  ./crates/actinv-core/src/power.rs
 e417c48a6a6b694a3c6ead7770f0f8926db489f73ed07065ce81755c135278da  ./crates/actinv-core/src/presets.rs
 92b2fdc3086f8e18792578364e49db93b525cb7204677652f31a9aa3f1a25439  ./crates/actinv-core/src/prune.rs
