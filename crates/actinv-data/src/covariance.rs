@@ -861,30 +861,27 @@ impl CovarianceLibrary {
             .collect()
     }
 
-    #[allow(clippy::too_many_arguments)]
+    /// The response of one side on the energy bins of `grid`: its flux density times the row's
+    /// cross section (`relative`) or the row's share of its reaction (absolute components).
     fn vector_for_grid(
         library: &Library,
-        phi: &[f64],
-        total_flux: f64,
-        row_index: usize,
-        base_index: usize,
+        side: &Side<'_>,
         grid: &[f64],
         relative: bool,
-        scale: &dyn Fn(usize) -> f64,
     ) -> Result<Vec<f64>, String> {
-        let row_sigma = library.sigma(row_index);
-        let base_sigma = library.sigma(base_index);
+        let row_sigma = library.sigma(side.row);
+        let base_sigma = library.sigma(side.base);
         let mut vector = vec![0.0; grid.len() - 1];
-        for (group, &group_flux) in phi.iter().enumerate() {
+        for (group, &group_flux) in side.flux.iter().enumerate() {
             if group_flux == 0.0 {
                 continue;
             }
             let low = library.bounds[group];
             let high = library.bounds[group + 1];
-            let density = group_flux * scale(group) / (high - low) / total_flux;
+            let density = group_flux * (side.scale)(group) / (high - low) / side.total;
             let multiplier = if relative {
                 row_sigma[group]
-            } else if row_index == base_index {
+            } else if side.row == side.base {
                 1.0
             } else if base_sigma[group] > 0.0 {
                 row_sigma[group] / base_sigma[group]
@@ -906,6 +903,68 @@ impl CovarianceLibrary {
         Ok(vector)
     }
 
+    /// The response vector of one side on a component grid; a zero-total spectrum gives a zero
+    /// vector rather than a NaN.
+    fn response_vector(
+        &self,
+        library: &Library,
+        side: &Side<'_>,
+        grid: usize,
+        relative: bool,
+    ) -> Result<Vec<f64>, String> {
+        if side.total == 0.0 {
+            return Ok(vec![0.0; self.grids[grid].len() - 1]);
+        }
+        Self::vector_for_grid(library, side, &self.grids[grid], relative)
+    }
+
+    /// The value of one MF=33 component between two sides, reusing response vectors already
+    /// collapsed for an earlier pair.
+    fn component_value(
+        &self,
+        component: &StoredComponent,
+        library: &Library,
+        left: &Side<'_>,
+        right: &Side<'_>,
+        vector_cache: &mut VectorCache,
+    ) -> Result<f64, String> {
+        match component.kind {
+            ComponentKind::Relative | ComponentKind::Absolute => {
+                let relative = component.kind == ComponentKind::Relative;
+                let left_key = (left.row, component.row_grid, relative, left.spectrum);
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    vector_cache.entry(left_key)
+                {
+                    entry.insert(self.response_vector(
+                        library,
+                        left,
+                        component.row_grid,
+                        relative,
+                    )?);
+                }
+                let right_key = (right.row, component.column_grid, relative, right.spectrum);
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    vector_cache.entry(right_key)
+                {
+                    entry.insert(self.response_vector(
+                        library,
+                        right,
+                        component.column_grid,
+                        relative,
+                    )?);
+                }
+                Ok(self.matrix_component(
+                    component,
+                    vector_cache.get(&left_key).expect("inserted vector"),
+                    vector_cache.get(&right_key).expect("inserted vector"),
+                ))
+            }
+            ComponentKind::ShortRange8 | ComponentKind::ShortRange9 => {
+                self.short_component(component, library, left, right)
+            }
+        }
+    }
+
     fn matrix_component(&self, component: &StoredComponent, left: &[f64], right: &[f64]) -> f64 {
         let matrix = self.component_values(component);
         let columns = right.len();
@@ -918,35 +977,25 @@ impl CovarianceLibrary {
         sum
     }
 
-    /// `left_flux`/`left_total` and `right_flux`/`right_total` are separate so
-    /// the joint multi-spectrum collapse can evaluate cross-spectrum terms
-    /// phi_left^T C phi_right; the single-spectrum collapse passes the same
-    /// spectrum for both.
-    #[allow(clippy::too_many_arguments)]
+    /// A short-range (LB=8/9) component between two sides. The sides carry separate spectra so the
+    /// joint multi-spectrum collapse can evaluate cross-spectrum terms phi_left^T C phi_right; the
+    /// single-spectrum collapse passes the same spectrum for both.
     fn short_component(
         &self,
         component: &StoredComponent,
         library: &Library,
-        left_flux: &[f64],
-        left_total: f64,
-        right_flux: &[f64],
-        right_total: f64,
-        left_row: usize,
-        left_base: usize,
-        right_row: usize,
-        right_base: usize,
-        left_scale: &dyn Fn(usize) -> f64,
-        right_scale: &dyn Fn(usize) -> f64,
+        left: &Side<'_>,
+        right: &Side<'_>,
     ) -> Result<f64, String> {
-        if left_total == 0.0 || right_total == 0.0 {
+        if left.total == 0.0 || right.total == 0.0 {
             return Ok(0.0);
         }
         let grid = &self.grids[component.row_grid];
         let factors = self.component_values(component);
-        let left_sigma = library.sigma(left_row);
-        let left_base_sigma = library.sigma(left_base);
-        let right_sigma = library.sigma(right_row);
-        let right_base_sigma = library.sigma(right_base);
+        let left_sigma = library.sigma(left.row);
+        let left_base_sigma = library.sigma(left.base);
+        let right_sigma = library.sigma(right.row);
+        let right_base_sigma = library.sigma(right.base);
         // As in `vector_for_grid`: a row nonzero where its reaction total is zero takes no share there.
         let ratio = |row: usize, base: usize, sigma: &[f64], base_sigma: &[f64], group: usize| {
             if row == base {
@@ -959,27 +1008,28 @@ impl CovarianceLibrary {
         };
         let mut sum = 0.0;
         for group in 0..library.ngroups {
-            let left_group_flux = left_flux[group];
-            let right_group_flux = right_flux[group];
+            let left_group_flux = left.flux[group];
+            let right_group_flux = right.flux[group];
             if left_group_flux == 0.0 || right_group_flux == 0.0 {
                 continue;
             }
             let low = library.bounds[group];
             let high = library.bounds[group + 1];
             let group_width = high - low;
-            let left_ratio = ratio(left_row, left_base, left_sigma, left_base_sigma, group);
-            let right_ratio = ratio(right_row, right_base, right_sigma, right_base_sigma, group);
+            let left_ratio = ratio(left.row, left.base, left_sigma, left_base_sigma, group);
+            let right_ratio = ratio(right.row, right.base, right_sigma, right_base_sigma, group);
             for bin in 0..grid.len() - 1 {
                 let segment_width = (high.min(grid[bin + 1]) - low.max(grid[bin])).max(0.0);
                 if segment_width == 0.0 {
                     continue;
                 }
                 let covariance_width = grid[bin + 1] - grid[bin];
-                let left_weight =
-                    left_group_flux * left_scale(group) * segment_width / group_width / left_total;
-                let right_weight = right_group_flux * right_scale(group) * segment_width
+                let left_weight = left_group_flux * (left.scale)(group) * segment_width
                     / group_width
-                    / right_total;
+                    / left.total;
+                let right_weight = right_group_flux * (right.scale)(group) * segment_width
+                    / group_width
+                    / right.total;
                 let variance = match component.kind {
                     ComponentKind::ShortRange8 => factors[bin] * covariance_width / segment_width,
                     ComponentKind::ShortRange9 => {
@@ -1172,9 +1222,7 @@ impl CovarianceLibrary {
                 )
             })
             .collect();
-        // (row, grid, relative, spectrum) -> collapsed response vector; a
-        // zero-total spectrum yields a zero vector rather than a NaN.
-        let mut vector_cache: HashMap<(usize, usize, bool, usize), Vec<f64>> = HashMap::new();
+        let mut vector_cache = VectorCache::new();
         for component in &self.components {
             let Some(left_parameters) = by_key.get(&(component.target, component.mt)) else {
                 continue;
@@ -1204,72 +1252,24 @@ impl CovarianceLibrary {
                                 component.target, component.mt1
                             )
                         })?;
-                    let value = match component.kind {
-                        ComponentKind::Relative | ComponentKind::Absolute => {
-                            let relative = component.kind == ComponentKind::Relative;
-                            let left_key = (left_row, component.row_grid, relative, left_spectrum);
-                            if let std::collections::hash_map::Entry::Vacant(entry) =
-                                vector_cache.entry(left_key)
-                            {
-                                let vector = if totals[left_spectrum] == 0.0 {
-                                    vec![0.0; self.grids[component.row_grid].len() - 1]
-                                } else {
-                                    Self::vector_for_grid(
-                                        library,
-                                        phis[left_spectrum],
-                                        totals[left_spectrum],
-                                        left_row,
-                                        left_base,
-                                        &self.grids[component.row_grid],
-                                        relative,
-                                        &|group| row_scale(left_row, group),
-                                    )?
-                                };
-                                entry.insert(vector);
-                            }
-                            let right_key =
-                                (right_row, component.column_grid, relative, right_spectrum);
-                            if let std::collections::hash_map::Entry::Vacant(entry) =
-                                vector_cache.entry(right_key)
-                            {
-                                let vector = if totals[right_spectrum] == 0.0 {
-                                    vec![0.0; self.grids[component.column_grid].len() - 1]
-                                } else {
-                                    Self::vector_for_grid(
-                                        library,
-                                        phis[right_spectrum],
-                                        totals[right_spectrum],
-                                        right_row,
-                                        right_base,
-                                        &self.grids[component.column_grid],
-                                        relative,
-                                        &|group| row_scale(right_row, group),
-                                    )?
-                                };
-                                entry.insert(vector);
-                            }
-                            self.matrix_component(
-                                component,
-                                vector_cache.get(&left_key).expect("inserted vector"),
-                                vector_cache.get(&right_key).expect("inserted vector"),
-                            )
-                        }
-                        ComponentKind::ShortRange8 | ComponentKind::ShortRange9 => self
-                            .short_component(
-                                component,
-                                library,
-                                phis[left_spectrum],
-                                totals[left_spectrum],
-                                phis[right_spectrum],
-                                totals[right_spectrum],
-                                left_row,
-                                left_base,
-                                right_row,
-                                right_base,
-                                &|group| row_scale(left_row, group),
-                                &|group| row_scale(right_row, group),
-                            )?,
+                    let left = Side {
+                        spectrum: left_spectrum,
+                        flux: phis[left_spectrum],
+                        total: totals[left_spectrum],
+                        row: left_row,
+                        base: left_base,
+                        scale: &|group| row_scale(left_row, group),
                     };
+                    let right = Side {
+                        spectrum: right_spectrum,
+                        flux: phis[right_spectrum],
+                        total: totals[right_spectrum],
+                        row: right_row,
+                        base: right_base,
+                        scale: &|group| row_scale(right_row, group),
+                    };
+                    let value =
+                        self.component_value(component, library, &left, &right, &mut vector_cache)?;
                     covariance_barn2[left_parameter * size + right_parameter] += value;
                     if component.mt != component.mt1 {
                         covariance_barn2[right_parameter * size + left_parameter] += value;
@@ -1529,7 +1529,7 @@ impl CovarianceLibrary {
                 )
             })
             .collect();
-        let mut vector_cache: HashMap<(usize, usize, bool, usize), Vec<f64>> = HashMap::new();
+        let mut vector_cache = VectorCache::new();
         for component in &self.components {
             let Some(left_parameters) = by_key.get(&(component.target, component.mt)) else {
                 continue;
@@ -1559,72 +1559,24 @@ impl CovarianceLibrary {
                                 component.target, component.mt1
                             )
                         })?;
-                    let value = match component.kind {
-                        ComponentKind::Relative | ComponentKind::Absolute => {
-                            let relative = component.kind == ComponentKind::Relative;
-                            let left_key = (left_row, component.row_grid, relative, left_spectrum);
-                            if let std::collections::hash_map::Entry::Vacant(entry) =
-                                vector_cache.entry(left_key)
-                            {
-                                let vector = if totals[left_spectrum] == 0.0 {
-                                    vec![0.0; self.grids[component.row_grid].len() - 1]
-                                } else {
-                                    Self::vector_for_grid(
-                                        library,
-                                        phis[left_spectrum],
-                                        totals[left_spectrum],
-                                        left_row,
-                                        left_base,
-                                        &self.grids[component.row_grid],
-                                        relative,
-                                        &|group| row_scale(left_row, group),
-                                    )?
-                                };
-                                entry.insert(vector);
-                            }
-                            let right_key =
-                                (right_row, component.column_grid, relative, right_spectrum);
-                            if let std::collections::hash_map::Entry::Vacant(entry) =
-                                vector_cache.entry(right_key)
-                            {
-                                let vector = if totals[right_spectrum] == 0.0 {
-                                    vec![0.0; self.grids[component.column_grid].len() - 1]
-                                } else {
-                                    Self::vector_for_grid(
-                                        library,
-                                        phis[right_spectrum],
-                                        totals[right_spectrum],
-                                        right_row,
-                                        right_base,
-                                        &self.grids[component.column_grid],
-                                        relative,
-                                        &|group| row_scale(right_row, group),
-                                    )?
-                                };
-                                entry.insert(vector);
-                            }
-                            self.matrix_component(
-                                component,
-                                vector_cache.get(&left_key).expect("inserted vector"),
-                                vector_cache.get(&right_key).expect("inserted vector"),
-                            )
-                        }
-                        ComponentKind::ShortRange8 | ComponentKind::ShortRange9 => self
-                            .short_component(
-                                component,
-                                library,
-                                phis[left_spectrum],
-                                totals[left_spectrum],
-                                phis[right_spectrum],
-                                totals[right_spectrum],
-                                left_row,
-                                left_base,
-                                right_row,
-                                right_base,
-                                &|group| row_scale(left_row, group),
-                                &|group| row_scale(right_row, group),
-                            )?,
+                    let left = Side {
+                        spectrum: left_spectrum,
+                        flux: phis[left_spectrum],
+                        total: totals[left_spectrum],
+                        row: left_row,
+                        base: left_base,
+                        scale: &|group| row_scale(left_row, group),
                     };
+                    let right = Side {
+                        spectrum: right_spectrum,
+                        flux: phis[right_spectrum],
+                        total: totals[right_spectrum],
+                        row: right_row,
+                        base: right_base,
+                        scale: &|group| row_scale(right_row, group),
+                    };
+                    let value =
+                        self.component_value(component, library, &left, &right, &mut vector_cache)?;
                     if value != 0.0 {
                         *entries
                             .entry((left_parameter, right_parameter))
@@ -1753,6 +1705,23 @@ impl CovarianceLibrary {
         })
     }
 }
+
+/// One side of a covariance term: a library row under one spectrum.
+struct Side<'a> {
+    /// Index of the spectrum in a joint collapse (part of the response-vector cache key).
+    spectrum: usize,
+    /// Group-integrated flux of that spectrum, and its total.
+    flux: &'a [f64],
+    total: f64,
+    /// The library row, and the row of its reaction's total (the same row for a total).
+    row: usize,
+    base: usize,
+    /// Per-group weight folded into the flux: the self-shielding factor, 1.0 when unshielded.
+    scale: &'a dyn Fn(usize) -> f64,
+}
+
+/// (row, grid, relative, spectrum) -> collapsed response vector.
+type VectorCache = HashMap<(usize, usize, bool, usize), Vec<f64>>;
 
 /// Sparse joint collapse: the assembled joint covariance as nonzero entries
 /// over (spectrum, covered-row) parameters, exclusions already removed.

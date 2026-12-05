@@ -874,7 +874,10 @@ pub(crate) struct BondarenkoResult {
     pub(crate) ptable: Vec<([f64; 20], [[f64; 20]; 5])>,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors the argument list of NJOY2016 unresr so the port can be read against it"
+)]
 fn unrest(
     seqs: &[SeqParams],
     bkg: [f64; 4],
