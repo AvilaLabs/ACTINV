@@ -258,7 +258,10 @@ fn gl_integral<F: Fn(f64) -> Resp>(a: f64, b: f64, n: usize, f: F) -> Resp {
 
 /// `integral pdf(mu) * response(c0 - c1 mu) dmu` over the cosines with `T >= threshold`. `kinks` are recoil
 /// energies at which the response is not smooth; `extra` are cosines at which the density is not smooth.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "each argument is an independent piece of one quadrature: integrand, limits, breaks, nodes"
+)]
 fn linear_response<R, P>(
     response: &R,
     threshold: f64,

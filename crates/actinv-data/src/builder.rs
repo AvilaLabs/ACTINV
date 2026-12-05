@@ -1100,7 +1100,10 @@ struct RuntimeReconciliation {
 /// `strict_states`) replaces fail-closed rejection with per-group scaling to
 /// the runtime total for any further excess; each such group is counted as
 /// `state_sum_normalized` so the ledger records the declared inconsistency.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "reaction identity, flags and source identity; a context struct is a planned cleanup"
+)]
 fn reconcile_emitted_states(
     mt: i32,
     lmf: i32,

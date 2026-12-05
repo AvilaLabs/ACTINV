@@ -59,8 +59,10 @@ impl PreparedLibrary {
     /// [`flux_window`]: for every (row, cell) the same products are added in the same increasing
     /// group order from `+0.0` and divided by the same denominator. Only the independent sums of
     /// different cells are interleaved, which changes no bit of any of them.
-    // Indexed loops keep the per-cell windows and the interleave explicit.
-    #[allow(clippy::needless_range_loop)]
+    #[allow(
+        clippy::needless_range_loop,
+        reason = "indexed loops keep the per-cell windows and the interleave explicit"
+    )]
     pub fn collapse_rows_batched(
         &self,
         phis: &[&[f64]],
