@@ -312,6 +312,16 @@ def run_quality() -> dict[str, object]:
     return output
 
 
+def module_source(path: Path) -> str:
+    """The text of a Rust module: its root file and, when the module is split into a
+    directory of submodules (`run.rs` beside `run/`), every file under that directory."""
+    parts = [path.read_text(encoding="utf-8")]
+    directory = path.with_suffix("")
+    if directory.is_dir():
+        parts += [child.read_text(encoding="utf-8") for child in sorted(directory.rglob("*.rs"))]
+    return "\n".join(parts)
+
+
 def derive_g5(full: bool) -> dict[str, object]:
     quality = run_quality() if full else load(QUALITY)
     source_files = [
@@ -322,7 +332,7 @@ def derive_g5(full: bool) -> dict[str, object]:
         ROOT / "crates/actinv-data/src/endf.rs",
         ROOT / "crates/actinv-data/src/library.rs",
     ]
-    source = "\n".join(path.read_text(encoding="utf-8") for path in source_files)
+    source = "\n".join(module_source(path) for path in source_files)
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     session = (ROOT / "docs/history/sessions/P14.md").read_text(encoding="utf-8")
     quality_commands = quality.get("commands", []) if quality else []

@@ -788,6 +788,16 @@ def run_quality() -> dict[str, object]:
     return result
 
 
+def module_source(path: Path) -> str:
+    """The text of a Rust module: its root file and, when the module is split into a
+    directory of submodules (`run.rs` beside `run/`), every file under that directory."""
+    parts = [path.read_text(encoding="utf-8")]
+    directory = path.with_suffix("")
+    if directory.is_dir():
+        parts += [child.read_text(encoding="utf-8") for child in sorted(directory.rglob("*.rs"))]
+    return "\n".join(parts)
+
+
 def source_contract() -> dict[str, object]:
     paths = [
         ROOT / "crates/actinv-data/src/prepared.rs",
@@ -795,7 +805,7 @@ def source_contract() -> dict[str, object]:
         ROOT / "crates/actinv-core/src/chain.rs",
         ROOT / "crates/actinv-core/src/run.rs",
     ]
-    source = "\n".join(path.read_text(encoding="utf-8") for path in paths)
+    source = "\n".join(module_source(path) for path in paths)
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     data_doc = (ROOT / "docs/DATA.md").read_text(encoding="utf-8")

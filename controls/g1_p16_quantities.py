@@ -70,6 +70,16 @@ WIRING = {
 }
 
 
+def module_source(path: Path) -> str:
+    """The text of a Rust module: its root file and, when the module is split into a
+    directory of submodules (`run.rs` beside `run/`), every file under that directory."""
+    parts = [path.read_text(encoding="utf-8")]
+    directory = path.with_suffix("")
+    if directory.is_dir():
+        parts += [child.read_text(encoding="utf-8") for child in sorted(directory.rglob("*.rs"))]
+    return "\n".join(parts)
+
+
 def sha256_bytes(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
@@ -145,7 +155,7 @@ def source_contract() -> dict[str, object]:
                     {"path": path.relative_to(ROOT).as_posix(), "line": line_number}
                 )
     wiring = {
-        name: fragment in path.read_text(encoding="utf-8")
+        name: fragment in module_source(path)
         for name, (path, fragment) in WIRING.items()
     }
     unsafe_blocks = []
