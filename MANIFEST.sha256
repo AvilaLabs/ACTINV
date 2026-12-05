@@ -1268,7 +1268,15 @@ f546e380cf7de286d8af29289a43de8964a0f51b0bd22fad6aa88d7a9c86823c  ./crates/actin
 d13f3b152b8b5bef4d07a61b3a6683493dfc43317d8aa3738316c61489d6278c  ./crates/actinv-gui/src/views/mesh.rs
 8d09586952d7e88e4e5eb9888d6200824a17ed13908a8e63b31e85a3490dea35  ./crates/actinv-gui/src/views/mod.rs
 ec457b4d6e2a01d606941fcb65da6d64e405062bde733860741d2d704d13e615  ./crates/actinv-gui/src/views/optimize.rs
-f1aef2f1d2b0080f3420e33962379ec2cc62286c798fd1499b5446655a72dda6  ./crates/actinv-gui/src/views/outputs.rs
+0f0efeff01ce137f8eb09488de58b3bcb1fe815361e8243e6f1a528f6f2f5bbd  ./crates/actinv-gui/src/views/outputs.rs
+0c2b875f4fc6b59890f3f2b5cca740b012115a24dba9d32dd7229d97fb4bcbc6  ./crates/actinv-gui/src/views/outputs/cards.rs
+b5b5aa65a551780bd26f876d3dc998665c4c7cf56dcc9894f91db60c2e9830c4  ./crates/actinv-gui/src/views/outputs/geometry.rs
+9833012d3042d208bfe7c6a808f14887e60bdb132814f026bda634e92c9cd665  ./crates/actinv-gui/src/views/outputs/regulatory.rs
+5862338bc8a73f88b5d357f17f8248c600cd3d557b227d3eab0dddd0d534d9d0  ./crates/actinv-gui/src/views/outputs/settings.rs
+092865e59bbe1cc21c13c2866c9247dbbeea4a53e04c91e63605f0dd44bfce66  ./crates/actinv-gui/src/views/outputs/spec_edit.rs
+cf8b26bed0699438a5fa9b610e6542190774927b122419413f0febaf0e2eb403  ./crates/actinv-gui/src/views/outputs/tests.rs
+02526a819a661bd4495d290933589011dd1868574dd2144c0529628a2d7a237d  ./crates/actinv-gui/src/views/outputs/uncertainty.rs
+4fcb55ace8e0f31ca4017f0ae8a1a60a2bb2596bebad10c0ff29078dc2fb8884  ./crates/actinv-gui/src/views/outputs/widgets.rs
 3752fe972ae24211672bd205b9b1151b43a3489a74d9c102934840e06375e138  ./crates/actinv-gui/src/views/pathways.rs
 cd17abdd0d5114aa5ecf73b22e7fffa6e02e4007b42f88c0e865613f220aa382  ./crates/actinv-gui/src/views/photons.rs
 034eed9aa0207faa9084e5dd1ac398b1dbcd8eb0ec9565e90243212221315534  ./crates/actinv-gui/src/views/questions.rs
