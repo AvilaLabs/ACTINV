@@ -1424,14 +1424,14 @@ b3357e9c04a7d15632b732f35f8dc8a5b885e87fa30df5929c331fda6d1c0671  ./crates/actin
 5e8768f86fbdbe4f782debaf6392036d255f986343f111cb384db5dbfd693166  ./crates/actinv-gui/src/views/compare.rs
 21b33fe6c6aef347b2662b9524e79391bd1aa0f447f70c2f9830281ac3997d71  ./crates/actinv-gui/src/views/export.rs
 5dd1f30a5584324d93c846a27640b09c556fedc54fb04dab8991094914d3a6e0  ./crates/actinv-gui/src/views/import.rs
-d9bba409cd41832857c4be429a076f8f0b8d99f5e419a9e6c329a06476ed5b30  ./crates/actinv-gui/src/views/impurities.rs
+bbc701ced5aaa7f953ba5810e63f36a8061251901b81f272862aac3b5d7a7367  ./crates/actinv-gui/src/views/impurities.rs
 443dfed86706afde877d6eee5488d0a4ef33d999d6306623e9913c0e3f6c15ef  ./crates/actinv-gui/src/views/impurities/endpoints.rs
 d6b863c200ad43fc040423cd3145018cfb6f992cba21077b55cd974f9514c87d  ./crates/actinv-gui/src/views/impurities/readout.rs
 9d8554be2cd434dede8d64073fea6d61f8d295b9826a3aaf88a521661384db82  ./crates/actinv-gui/src/views/impurities/result.rs
 bd96009f68156951fef1dd6cd86ee70b4f5c01e8d46a24ddf95c5fb225afe4e4  ./crates/actinv-gui/src/views/impurities/screen.rs
 99a652fe5fb423ad16acbf347cf04bcd672b53e9dc995483d5605a2e295f6349  ./crates/actinv-gui/src/views/impurities/setup.rs
 acc726fe141b11ef9f3535742be3a3ca494f5f03ba7287c2ab72a6f9b6a202c0  ./crates/actinv-gui/src/views/impurities/state.rs
-ab61eaa6d04bb54d8c7ae113180c7c4537a1c3fe47c9a565b45e8d088a4ae130  ./crates/actinv-gui/src/views/impurities/tests.rs
+e5d373ac070427f97a32c35cd5cf43811b2d6e76c1af1f79f33d14cd6aa338a0  ./crates/actinv-gui/src/views/impurities/tests.rs
 27b5ebd875e4d560e4345705d8b95fbfdbcb2de885eaf0d1b124dacaba8e50fd  ./crates/actinv-gui/src/views/impurities/widgets.rs
 98884581fdfcafa13e048ea4a859a6400bc5f437cce7febd89024ef7f9775c1f  ./crates/actinv-gui/src/views/maintenance.rs
 05495c249444f8ab97fb714a5e8f0f4a0fb719c354bb1de810ed59d401f113b0  ./crates/actinv-gui/src/views/material.rs

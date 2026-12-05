@@ -13,8 +13,8 @@ mod state;
 mod tests;
 mod widgets;
 
-pub use self::screen::{check_result, problems, screen_document, without_nulls};
-pub use self::state::{ImpuritiesState, Role, Row};
+pub use self::screen::{check_result, screen_document, without_nulls};
+pub use self::state::ImpuritiesState;
 
 use self::result::result_view;
 use self::screen::sync;
