@@ -289,6 +289,13 @@ pub fn builder_fingerprint() -> String {
             hash.update(include_bytes!("groups.rs"));
             hash.update(include_bytes!("doppler.rs"));
             hash.update(include_bytes!("resonance.rs"));
+            hash.update(include_bytes!("resonance/legacy.rs"));
+            hash.update(include_bytes!("resonance/model.rs"));
+            hash.update(include_bytes!("resonance/parse.rs"));
+            hash.update(include_bytes!("resonance/rml.rs"));
+            hash.update(include_bytes!("resonance/special_functions.rs"));
+            hash.update(include_bytes!("resonance/tests.rs"));
+            hash.update(include_bytes!("resonance/unresolved.rs"));
             hash.update(include_bytes!("processing.rs"));
             hash.update(include_bytes!("library.rs"));
             hash.update(include_bytes!("normalize.rs"));

@@ -1184,7 +1184,7 @@ a69ee5083a48b6512c77cdffbb1eb0fa6d7e0a65ea00930ed4a808aaf33c2888  ./crates/actin
 570eaa5c84956e3aa0c96d0c7fb684ba3fa8174c18b7a1ec392497fa1927bf56  ./crates/actinv-data/src/bin/p20_collapse_probe.rs
 fa5a5d5a1cd0f73f79aa83fa7f2907ce431b0e1c425075cd86bfe6f8a1361e1b  ./crates/actinv-data/src/bin/p20_corpus_probe.rs
 446faa941069cc65c28a35d331197fc6865b5f0e6e8163c9d7fcf55e57685366  ./crates/actinv-data/src/bin/prepared_data_probe.rs
-754754c7f57ae6a981b06adce545f58c0eb6ed6ca70517c349afce536bf527e8  ./crates/actinv-data/src/builder.rs
+5ddaf2a056f4a8d49e139285e8cf7763580207ce31fbd7913df1d6e993933c66  ./crates/actinv-data/src/builder.rs
 acf126de9358a7e14919dcfcbce64274f8c7b02e1cfd172f4492961e47c05901  ./crates/actinv-data/src/catalog.rs
 0c02db024ad8564dac1b83b9e7f2fe12b5b93304a6205ba2e4c0df97cbdaf155  ./crates/actinv-data/src/composition.rs
 e17dbe839c2f7388f145fee2cc51b8a66936f26495c8031d94a4530b6f1c0190  ./crates/actinv-data/src/covariance.rs
@@ -1202,7 +1202,14 @@ aa35fe4a2047f777b2d26bf1fe56238d4ad4c145c1665acb7468c8d9d35ba02f  ./crates/actin
 7053c94ea8982dc9aa2bc06951f40c9e363faa1f29a28fc6c1ca96aa84c36c24  ./crates/actinv-data/src/normalize.rs
 3b727af370ab5f4c9229809892f1c47f599ea28bf91d7b3539bc777329dc9487  ./crates/actinv-data/src/prepared.rs
 8f03a435494d00b2bb477ba8b4061b48c485800f35a00595d9df1ce29114676e  ./crates/actinv-data/src/processing.rs
-8c52c4a1f46a0e9646630deb8921971e8c4886f26249ac97ef1c1b227924a9bf  ./crates/actinv-data/src/resonance.rs
+8359d7f8307a4c508af9eae3dbe962aadaa29ff9e8e0d3357a727acfbd58a0d7  ./crates/actinv-data/src/resonance.rs
+693313a0e59d324ae1605255edce848ec8e7894e0408d0d5c081be1f95f7faf2  ./crates/actinv-data/src/resonance/legacy.rs
+95041a24ceb6c5f4cc7d387a1b082b283249e45096432def481f1ceadc0a3f8b  ./crates/actinv-data/src/resonance/model.rs
+ae24378a08e311410e44f4fd669b83acda2e9bcfa4e47ae69365ba38e7412b10  ./crates/actinv-data/src/resonance/parse.rs
+a73921c894505870c766a6f9b19fd0cbe8a4857598a7b024c88896f2cbacf25a  ./crates/actinv-data/src/resonance/rml.rs
+4278e6f1ecc5553df9f8df5911124cffd55372c8f14b2459b8cb8118dff2eedc  ./crates/actinv-data/src/resonance/special_functions.rs
+3f7ec4e14135b9a46ae9d731972055894e10470a1326b8cd423b79ff40f48463  ./crates/actinv-data/src/resonance/tests.rs
+c5edde6710664416fd6ffaefc270329075965de4bde6bbc1655b2b7eacf9d3fd  ./crates/actinv-data/src/resonance/unresolved.rs
 07a10e5dd3fa9b6cdc7dee97fc838c21a97528bae0db58d6c5971ec8c81adb02  ./crates/actinv-data/src/shielding.rs
 2ca68a6fcafa508e9d2a92b48984982e1fddfd4f1687c5c45edf4b523daac14d  ./crates/actinv-data/src/spallation.rs
 888923a68d6a7841c75883615f7cc738fc4a06ca5ec4f1e13ce3ea9146146d2f  ./crates/actinv-data/src/tables.rs
