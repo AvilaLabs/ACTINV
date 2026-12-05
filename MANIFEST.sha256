@@ -1137,7 +1137,12 @@ b5df928a0dc4ade085d8d3c8d5a03cadb61c9aebd6f2befef1f6214228723582  ./crates/actin
 d212b5c5604b3e90f7c11e87ca4fe1ddff0a267616d8869592ec8dbc6184f132  ./crates/actinv-core/src/bin/prune_probe.rs
 a95e9328bfe93b23db3134930b2a0a8cedfcd0e076f6784bd5bc403151b93798  ./crates/actinv-core/src/bin/uncertainty_probe.rs
 81eba337cb1d0e7c2ae060de43b21b989936dd2106a17db5ef5af8d6526e1a0f  ./crates/actinv-core/src/bin/unit_probe.rs
-03973e43548711e5e71b0667db4d74925dce77a333325598f62a912505367d3d  ./crates/actinv-core/src/chain.rs
+23d17205eea202bed4336a3881621f0bf9f0f9945d388b29b58f0edd7d6b9cc2  ./crates/actinv-core/src/chain.rs
+91901604fee549032def1f427973c3d08dacc58e6e41d3ec32045e6bf9e379d0  ./crates/actinv-core/src/chain/decay.rs
+c6e3b3db74e87c689a0021e23c981ace636c3b92b8f799281044f3cf72ebe126  ./crates/actinv-core/src/chain/ledger.rs
+35373e24fa802f443ebb5a4c3e5b68ec1f7459e13bcf94f601cd073158bca164  ./crates/actinv-core/src/chain/light_states.rs
+494f6f310f4a83199423f5d4ef7cba6ab0474e2bbd62913bfa465174f2e65494  ./crates/actinv-core/src/chain/reactions.rs
+f2176d5141a07dfc9a2dae84dc86810d9626ca3aadd780b084551cc63d0402d5  ./crates/actinv-core/src/chain/tests.rs
 f68986dffec264941061418dfb879f06d230ed8876776e096b6cb403c453ea9e  ./crates/actinv-core/src/clearance.rs
 587feba913f15590115b8a6a23f536a82985ed41c6ec34893a2612ad3626de86  ./crates/actinv-core/src/clock.rs
 79f13e05c2111f1dae06f5069bcc569939f0d3c55d6456b4d6cba5fb5e474cba  ./crates/actinv-core/src/cram.rs
