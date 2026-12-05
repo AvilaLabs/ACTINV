@@ -33,6 +33,7 @@ class PackageStaging(unittest.TestCase):
                 (path / "fresh.AppImage").write_bytes(b"fresh")
 
             with patch.object(packaging, "ROOT", root), patch.object(packaging.platform, "system", return_value="Linux"), \
+                    patch.object(packaging, "seed_apprun"), \
                     patch.object(packaging.subprocess, "run", side_effect=package), \
                     patch.object(packaging.subprocess, "check_output", side_effect=["commit\n", "", "cargo-packager 0.11.8\n"]), \
                     patch("sys.argv", ["package_desktop.py", "--label", "linux-x86_64"]):
@@ -47,6 +48,36 @@ class PackageStaging(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     packaging.main()
                 self.assertEqual(output.read_bytes(), b"fresh")
+
+
+
+class AppRunSeed(unittest.TestCase):
+    """The launcher cargo-packager copies into the AppImage must be executable by every user."""
+
+    def test_downloaded_launcher_is_executable_by_everyone(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / ".cargo-packager/AppImage"
+            urls = []
+            path = packaging.seed_apprun(cache, "x86_64", lambda url: urls.append(url) or b"\x7fELFlauncher")
+            self.assertEqual(path.read_bytes(), b"\x7fELFlauncher")
+            self.assertEqual(path.stat().st_mode & 0o777, 0o755)
+            self.assertEqual(urls, [packaging.APPRUN_URL.format(arch="x86_64")])
+
+    def test_cached_launcher_with_packager_mode_is_repaired_without_download(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            (cache / "AppRun-x86_64").write_bytes(b"\x7fELFcached")
+            (cache / "AppRun-x86_64").chmod(0o764)
+            path = packaging.seed_apprun(cache, "x86_64", lambda url: self.fail("downloaded again"))
+            self.assertEqual(path.stat().st_mode & 0o777, 0o755)
+            self.assertEqual(path.read_bytes(), b"\x7fELFcached")
+
+    def test_non_executable_download_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory)
+            with self.assertRaises(SystemExit):
+                packaging.seed_apprun(cache, "x86_64", lambda url: b"<html>Not Found</html>")
+            self.assertFalse((cache / "AppRun-x86_64").exists())
 
 
 if __name__ == "__main__":

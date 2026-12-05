@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +20,37 @@ def workspace_version():
     """The solver version actually compiled into this build: the workspace package version."""
     with (ROOT / "Cargo.toml").open("rb") as stream:
         return tomllib.load(stream)["workspace"]["package"]["version"]
+
+
+# cargo-packager 0.11.8 downloads the AppImage launcher (AppRun) into its cache with mode 0764
+# and copies it into the AppDir, where it lands as 0744. appimagetool refuses an AppRun that other
+# users cannot execute (continuous builds since November 2026), and such an AppImage would fail for
+# them. cargo-packager reuses a cached file, so the cache is seeded with an executable one first.
+APPRUN_URL = "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-{arch}"
+
+
+def appimage_tool_cache():
+    """Where cargo-packager keeps its AppImage tools: the user cache directory."""
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / ".cargo-packager/AppImage"
+
+
+def download(url):
+    with urllib.request.urlopen(url, timeout=120) as response:
+        return response.read()
+
+
+def seed_apprun(cache, arch, fetch=download):
+    """Put AppRun-<arch> in the cache, executable by everyone; return its path."""
+    path = cache / f"AppRun-{arch}"
+    if not path.exists():
+        data = fetch(APPRUN_URL.format(arch=arch))
+        if not data.startswith(b"\x7fELF"):
+            raise SystemExit(f"AppRun download from {APPRUN_URL.format(arch=arch)} is not an ELF executable")
+        cache.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    path.chmod(0o755)
+    return path
 
 
 def main():
@@ -38,6 +70,8 @@ def main():
     suffix = "-setup" if system == "Windows" else ""
     # Rust's cache can restore target/desktop-packages from an older run.
     # Build in fresh staging outside that cache, retaining the final-output guard.
+    if system == "Linux":
+        seed_apprun(appimage_tool_cache(), platform.machine())
     with tempfile.TemporaryDirectory(prefix="actinv-packaging-") as directory:
         raw = Path(directory)
         subprocess.run([args.packager, "--config", "packaging/desktop.json", "--formats", formats,
