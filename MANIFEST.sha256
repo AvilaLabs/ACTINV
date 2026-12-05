@@ -1138,7 +1138,15 @@ e417c48a6a6b694a3c6ead7770f0f8926db489f73ed07065ce81755c135278da  ./crates/actin
 ff87d2bcbd3efef668bc9563240e1bcc27072e466d39659dab1a2525950e46d9  ./crates/actinv-core/src/quantity.rs
 6e9d4b82029aef46ef06c0fc44ae8e3b36a73c3dad77b9b540dd6b82ffad1e9b  ./crates/actinv-core/src/r2s.rs
 225fe06bbd764eb6039e5fa0ea6a00413477375e93f195a23d4c0beb9ced9a0c  ./crates/actinv-core/src/radiological.rs
-a4142ec9565a7ced2478eda446fa5468b0f04275805d37bb83ac3afa59b34a4e  ./crates/actinv-core/src/report.rs
+ff37a5e331a84afae23e68338c3d579c1fe360a4eb37ca31488af06fe76818a3  ./crates/actinv-core/src/report.rs
+c5ce65e0c854eedc8ee0bd579cab0459a08afcfe20303fb084218faef80ebcf1  ./crates/actinv-core/src/report/common.rs
+5f869c0f69c3cada66fa3565478b29f9e752f8c7eefa16cd12a817d788335770  ./crates/actinv-core/src/report/depletion.rs
+a690f78cedef6512c3f3ce94a083c7a46844a1a6e31b7fdf723207372c75fe53  ./crates/actinv-core/src/report/dominant.rs
+dadeefe7dee52c8372a90153557b20cb8f4b02144ea2797c67b0ecbdf6b8d586  ./crates/actinv-core/src/report/inventory.rs
+8647cd7845327f2f256edf4658a79da5022a40b886b174d0d2dacc54f0252a77  ./crates/actinv-core/src/report/per_step.rs
+407fd6a3afb9d95d7a19fdaa3221b42a5e412e57c013c38e90e2862a843935a1  ./crates/actinv-core/src/report/regulatory.rs
+e427a882589c580bbeeb928c3fee5185cba2d72bd8c78135ff10318a1526f097  ./crates/actinv-core/src/report/render.rs
+56e75187e233f703d8a09bf75b25345e14bab48ebca79b1a6c4e886420e35d54  ./crates/actinv-core/src/report/tests.rs
 a33b321098406b4a4ee3e63345ac5e7acd21ed8e4f9f97f8f03293582884bf39  ./crates/actinv-core/src/report_page.rs
 01dbc34053810258d87529e4d15d19388a74f3454ab615377ccf73a614f31401  ./crates/actinv-core/src/reverse.rs
 e2a870d52d324c582d54285a249397c8373c0b8797bdc686c241436207663eb3  ./crates/actinv-core/src/run.rs
