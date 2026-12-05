@@ -3,7 +3,7 @@ a9c2f81362895b5d2988e1c9a0a15ea79c9d1184ba88eff48dd2cc92029a526f  ./.github/work
 8ba8e292fd0afb868e23358bf6a2405c0e396bd0d78fbe4b7bee36ca582f8725  ./.github/workflows/docs.yml
 f05f89bed6f52d32a271c939a34d3711781324fe788f4663f538b5b16191bf60  ./.github/workflows/fns-iron.yml
 4371ef11aaaaaa05e78f67ac065b6ada016dc74b129debec9374af2f6bc62015  ./.github/workflows/fusion-isotope.yml
-1317d392ee5d9c3b340720c7b880aceb5ffc2c1d0cca84eb0aeb0c34184c9af3  ./.github/workflows/golden.yml
+12e28720292fe35ecb8e57abb8b43c24231075ba4164bb8f1b069a2ebc7cc77f  ./.github/workflows/golden.yml
 faa1fa28b34846674c968fd05ddf79634cf3dc0f16ce7a517c368db2b01e590b  ./.github/workflows/openmc.yml
 35f32079ded01135a8956b457daaaf1de373be5c652e4d5701db47af21127df5  ./.github/workflows/publish-crates.yml
 a5fdde37c08ded4e5cb97be9c642ae0d170af19f6b1b826792a31f4d5acbcefb  ./.github/workflows/publish-pypi.yml

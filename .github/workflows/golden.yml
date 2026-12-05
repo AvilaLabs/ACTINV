@@ -55,7 +55,12 @@ jobs:
 
       - name: Build the base
         run: |
+          # rust-cache restores ../golden-base/target before the checkout exists; set it aside so
+          # the worktree can be created, then put the cached build back.
+          if [ -d ../golden-base/target ]; then mv ../golden-base/target ../golden-base-target; fi
+          rm -rf ../golden-base
           git worktree add ../golden-base "${{ steps.base.outputs.sha }}"
+          if [ -d ../golden-base-target ]; then mv ../golden-base-target ../golden-base/target; fi
           (cd ../golden-base && cargo build --release --locked -p actinv-cli)
           cp ../golden-base/target/release/actinv "$RUNNER_TEMP/actinv-base"
 
