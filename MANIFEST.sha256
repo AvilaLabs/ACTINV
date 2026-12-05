@@ -1143,7 +1143,12 @@ a33b321098406b4a4ee3e63345ac5e7acd21ed8e4f9f97f8f03293582884bf39  ./crates/actin
 01dbc34053810258d87529e4d15d19388a74f3454ab615377ccf73a614f31401  ./crates/actinv-core/src/reverse.rs
 e2a870d52d324c582d54285a249397c8373c0b8797bdc686c241436207663eb3  ./crates/actinv-core/src/run.rs
 7fb58b75d997c84206d224ac9e8ff92f84c10154599ab0570e070615a9711dea  ./crates/actinv-core/src/sample_stats.rs
-e99e9a1adc8e14262ab1bd806b49b4ed1ab7ca32c02b918b0355eb17d0abde46  ./crates/actinv-core/src/shielding.rs
+d3f45468b9933658e067adbc4ceaa8e6fc2af92346daf9dcdc5505cabb9d43f6  ./crates/actinv-core/src/shielding.rs
+0142b66cf6d31a4cbe4686ac3d5851db4e4fccef01d90b8b1d3f3fdea9db099a  ./crates/actinv-core/src/shielding/geometry.rs
+b8258a55b4d75ef3e356918898359bcfd579c16020b5adcbf8567f9920334d44  ./crates/actinv-core/src/shielding/mixture.rs
+9f411628ffe40fa2f40983abf0c8894686f23a478c95f3790351e77230f170de  ./crates/actinv-core/src/shielding/pointwise.rs
+57fa14dc917ca95c2a599b355ec158fe4aaa7467a3d97337f82a4eca4a2c6585  ./crates/actinv-core/src/shielding/table.rs
+7cf99aa61e2c1f374a57a0b63b90c04f2634533537e84cc8a3dc4b101f41c417  ./crates/actinv-core/src/shielding/tests.rs
 f5d25dc6e3e471873e5fbc07c267269eb6da6d940587a6c36ca28635f1922e5f  ./crates/actinv-core/src/source_adapter.rs
 0ab2864aacdfb87a2522132df003c00388ce2cd0e49a445ed4c87f67c99f0fbc  ./crates/actinv-core/src/sparse.rs
 a237a4122dd84466fab9bbed18823323d0640dde5e07907ac4215121d34608a1  ./crates/actinv-core/src/spec.rs
