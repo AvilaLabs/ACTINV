@@ -1243,7 +1243,11 @@ fca73b56415eed0dbdd827e4e692ca5e3602c5b32ef38cb2afeaa73dbc553c03  ./crates/actin
 190705fe158345ad3f142254b92e90b1872ed81c861632fc83cb509767697922  ./crates/actinv-gui/src/app/pages/summary.rs
 7e40bcd35ad35af9b48da340b08c153e5c9f94971dd36a769da74f5970f617b5  ./crates/actinv-gui/src/app/pages/sweep.rs
 56dd4ea366af5324d89907450df1dc94c7cbed905e9a5ab8f9b4802996af4a25  ./crates/actinv-gui/src/app/pages/tables.rs
-9812cdecd43da5eb7a74629356e0e816424d22a3974a1ea4c2644dfe7a91490c  ./crates/actinv-gui/src/app/pages/waste.rs
+6bcf69c1622aa2c232fbaf05e13fce56702b278c9ca4a008f1f8355378a675d6  ./crates/actinv-gui/src/app/pages/waste.rs
+7589f6cc1e3388db249fde575c6784cabae2b0e5ad4b70438e4849eb91371c7a  ./crates/actinv-gui/src/app/pages/waste/cards.rs
+26c5146291f23edf7e80c765ea9657e3bf74b074d2a9093e31627fba9e705139  ./crates/actinv-gui/src/app/pages/waste/evaluate.rs
+20f181d78e18906880a49a21a02891780591023f1581a116c6e6de5a94f70ca1  ./crates/actinv-gui/src/app/pages/waste/state.rs
+269dff26b42611a8a15f3a7c64f72d4b887c7de91d8e59801a9136d777e8a35d  ./crates/actinv-gui/src/app/pages/waste/tests.rs
 664f772fdac3797920685fd702e60dbb2286cad7288c22d9c11a544719fb880b  ./crates/actinv-gui/src/capture.rs
 43eb35ef6a381065a7e31e2774b35217aa82df8b9c92e9d15863298549ff082b  ./crates/actinv-gui/src/jobs.rs
 83c540fd256c8c15709dc7485ee4a1d1b2818665b0d972a9bb92a57cccf8f7b4  ./crates/actinv-gui/src/lib.rs
