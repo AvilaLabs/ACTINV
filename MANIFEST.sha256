@@ -1,4 +1,4 @@
-d87709331a43ecb2f86a108f6f7948e064fa8d22e97602f1685dbf548ebd21e4  ./.github/workflows/ci.yml
+a9c2f81362895b5d2988e1c9a0a15ea79c9d1184ba88eff48dd2cc92029a526f  ./.github/workflows/ci.yml
 74da6c9fde3024ffbe951a643cbb5ef7dfcf2aa4fb162f15376d3659ee1f5b5d  ./.github/workflows/desktop.yml
 8ba8e292fd0afb868e23358bf6a2405c0e396bd0d78fbe4b7bee36ca582f8725  ./.github/workflows/docs.yml
 f05f89bed6f52d32a271c939a34d3711781324fe788f4663f538b5b16191bf60  ./.github/workflows/fns-iron.yml
@@ -14,9 +14,9 @@ a5fdde37c08ded4e5cb97be9c642ae0d170af19f6b1b826792a31f4d5acbcefb  ./.github/work
 8ccd7b7b17eaeef02fa8ebc3bfd8d2e910657af0ebe39fcbf742e1f2bc7ded37  ./AGENTS.md
 a79dd05b597d9a4015fa60dde06e5ddaf07f05f7152e16d6172dd00eca1475ca  ./CHANGELOG.md
 fcf4c9f02aef7a3e784a2927d571f78b52e98ddc644748d4b57235e424e8ac89  ./COMPETITIVE_BENCHMARK.md
-06debfb88cbe4179817b24708768586cc46b4ef0a9c94a4d6de3007a2f1fe8a1  ./CONTRIBUTING.md
+fd594656f3c0c0947caee6bac6c6b39b89a200c98fb6037472081cfbcf10ce56  ./CONTRIBUTING.md
 f3057c106c643e725934b1e611fca0a2c43689b4c38b6b892ddd8389718180bd  ./Cargo.lock
-ee1273ad14e0d9547b836897a2e845840635a7adfb00f4ac65d751677d007c96  ./Cargo.toml
+58c42efebce96a0a0f49c1d59c8541f316b1e2bb49f7efd5ddc5a37bbf84eb2b  ./Cargo.toml
 69bb1d4c16fc5fb2832a33b1b9902022dc18d250a8af98e199e8b9f4d69f7575  ./EXTERNAL_EVIDENCE.md
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  ./LICENSE-APACHE
 4f722528d1cb3662dcc69ff215f00088cd74706a21ad5c8fd35b167ce804e5e9  ./LICENSE-MIT
@@ -1028,7 +1028,7 @@ c5b404a543e73a4c07c7165f135ba44ecb811118565b4005f80a4af5c27942c5  ./controls/tes
 120f4400b11ec32ae6a950cebc08954ea27446aeff55204bbd18c0cfb88eb0c0  ./controls/test_p121.py
 b1566cb59da3d7e7dbf646c23e0ac6106d89518a66e2b8c23223b44a7d736527  ./controls/test_p16_dependency_history.py
 dc45ea84f2fc0f6ab9d34909f2b0f02e2bfd0c27d795424b8a6e716305081556  ./controls/test_p178_ce_rates.py
-41ae411a7b44d69d4b986562b77da804498bce75b9cb2a3c83eea3e8b9c5e77b  ./crates/actinv-cli/Cargo.toml
+d7223228c3dfd89e6776195f22abc458715aed09ea71d0971a3eba58099f4249  ./crates/actinv-cli/Cargo.toml
 191117ff8aaff8d9981a93c9bb59b418cfe54505dc7363128d2bc5e728a6a62c  ./crates/actinv-cli/data/ACTINV-DATA-NOTICE-v1.0.0.md
 132bacccc3fe16703455cc69efc68feaf811eea4415dc653336638c70f903136  ./crates/actinv-cli/data/ACTINV-DATA-NOTICE-v1.1.0.md
 417e15cf9043ad9ecbdc56980042ab539afe04a017ffc6965919ee24213ac169  ./crates/actinv-cli/data/ACTINV-DATA-NOTICE-v1.2.0.md
@@ -1073,7 +1073,7 @@ c61789f3cb97e2d02babb7fc758b1a9bb5a6e0d2da3237084596efb0d828f050  ./crates/actin
 66f9f67a1808fefd75f008f54e2e17135e6082d4a4eed8ae3aa99e11e6e57a4e  ./crates/actinv-cli/tests/help.rs
 4a131ab7123b103f1f6f8bd3daa8b090a9b6e5f5eafd10ca326bcb3336199bbb  ./crates/actinv-cli/tests/validation.rs
 8f31364270c42855766e312b1eed82dbc1b943f3c69342299fcc79451719a267  ./crates/actinv-cli/tests/version.rs
-b405909b3bf41d5646895433f3a98f1cbe660bf723b54a42af744bef0eca4fab  ./crates/actinv-core/Cargo.toml
+35c6ffc5300984ff129d77f51193dd387abfd927c3d0ce0245c6a01eee547cdb  ./crates/actinv-core/Cargo.toml
 3b2e1bde3099de437f81a76a2c0ac9315803a83ecc81c005dc69de11305c1016  ./crates/actinv-core/data/clearance_iaea_2004.json
 76d54b359cd8b7182dcd0d3461ee4766266eebe8d8195d6e097202d3d9ced552  ./crates/actinv-core/data/materials-v1.json
 555366db3bc2aa6536aefb43123e752434e83e83bed776d7772e6c115048c968  ./crates/actinv-core/data/regulatory/ca-nsrdr-2000-207-schedule-2.json
@@ -1157,7 +1157,7 @@ de783f5d4eb301e8846839d9e54c9ba3da68824c1e85f7e020cef64bcace2f3c  ./crates/actin
 efd2a4aa216652e627f70f854b9bff400228c4dd8cdfeb1070d11ab9841aaed6  ./crates/actinv-core/src/waste_intrusion.rs
 4aa35c5d8e7f82e2d9db8fd34d66b25be3ca714e66732ca1b666450f1a23499e  ./crates/actinv-core/src/waste_verification_tests.rs
 2dbe923c44b14456b26908d602f91a8b5cba93251fff97c53db0e72b4dfb4d13  ./crates/actinv-core/tests/spectrum_normalization.rs
-0d11a8fbe5d1e6b7e2c15e100772245a0e3bc9dab1e96b447516441bb45cbcbb  ./crates/actinv-data/Cargo.toml
+8adbd18c52fb2ca9f1fcdf435e3b89797238a9362085773c5edc23515457e22a  ./crates/actinv-data/Cargo.toml
 951534baf043e5416932d2890843c5d5a10fdbdb8c16a8ebff699945b8e0496e  ./crates/actinv-data/data/actinv-data-catalog-v1.1.0.json
 4d113dfe325d0b933589d666ef2ff1b369a82c8adee98bb161151e970727d8a7  ./crates/actinv-data/data/actinv-data-catalog-v1.2.0.json
 9171f78f59e025cd13dd71cb09bba92391ff7704e395581e252573b6ff95f2d7  ./crates/actinv-data/data/actinv-data-catalog-v1.3.0.json
@@ -1205,7 +1205,7 @@ e50ad46f3275a0f98baee2a9203fbccf46034f6c65618cad85e9ccda21d2aa2a  ./crates/actin
 84b5a2efa4156eca9e1774502ae0417f3c8f117f62401a269ca94785e9148955  ./crates/actinv-data/src/shielding.rs
 6f4bc9ad4a5fb098cc07d4e35bbeefa544cf95e0551b392dee694bb72ef2ecdd  ./crates/actinv-data/src/spallation.rs
 888923a68d6a7841c75883615f7cc738fc4a06ca5ec4f1e13ce3ea9146146d2f  ./crates/actinv-data/src/tables.rs
-8da6a1587d17ca51bded295f7a1e00d8454c66dd372328966e3689e631b64a86  ./crates/actinv-gui/Cargo.toml
+2bc648f25d1ec9d5a4f629e601367852ec4dd16b28d522d91ac3c88bcf00f14c  ./crates/actinv-gui/Cargo.toml
 ab6f98523724e676918ecd18b628d24583eb4c21a36b5ce486e717a582a69a2f  ./crates/actinv-gui/Trunk.toml
 9897482011f194d9495fc80965177f0632ae4166917a7f240d80c0fc3c8fb83e  ./crates/actinv-gui/assets/actinv-icon.png
 6f2f3bc33cd1a5966848f22442052e635cf87c4c8c8b7a9a50ae14d4d316f429  ./crates/actinv-gui/assets/actinv-mark.png
@@ -1286,7 +1286,7 @@ c69b558a7a3a41bfedd8414ac2956f3008a550fd07c17f1bf4688b6482295e92  ./crates/actin
 1584f3abd8d5ed5b44ceac80669453c51e17ea9e942aa57a52efdd6f4e48a95e  ./crates/actinv-gui/src/web_app.rs
 d15e51f1d4ba5980fb3744810fbdd397a22328148c41ea5296149d8a339e5be3  ./crates/actinv-gui/src/worker.rs
 6206733dd3d738cd083da09412d4a9d53d133bf765507e2941e2d7c749c09864  ./crates/actinv-gui/src/worker_wait.rs
-8fbae1766c4b3b7cc1c48c112f5720eea7215ed4bb974f1ea64b0530ad853179  ./crates/actinv-web-engine/Cargo.toml
+e6e307d0c78891a701e7123c36bd2d3086cb4aa8ce859c18f9d73905cc54e8f3  ./crates/actinv-web-engine/Cargo.toml
 a326285a1456fd8a7e1b238c12d4a2e8b3a58eab3dddc7aa8e3ba1efd6db0482  ./crates/actinv-web-engine/src/lib.rs
 3b2e1bde3099de437f81a76a2c0ac9315803a83ecc81c005dc69de11305c1016  ./data/clearance_iaea_2004.json
 df5b6970c892117944416a67e40072227cafd7ec677917f71b1b2e7bce1cae23  ./data/cram_coefficients.json
@@ -1445,6 +1445,7 @@ d0a980eaa3928f2d3c65f1410ae0a0781c59aafce9adf3695d212f27bc475b6b  ./docs/images/
 36f6c78abb28afab9e9adda801f5a2901755c52e42206e55bf4d6ef39ae25e10  ./docs/maintainers/BROWSER_DATA.md
 8521498862326e55426f442d7805f58c76630eb05f2b96c8a318590ac1db5557  ./docs/maintainers/CI_DATA_CACHE_NOTICE.md
 ee09626af6c747dccb4630c53851469ba9fead0aea5414b3409e995bd0221eda  ./docs/maintainers/CI_DATA_RECOVERY.md
+800828f6edcbadcc5e12b7fecd5130a6842ccb24c685d72ad7fcaeae543ceb62  ./docs/maintainers/CODE_STYLE.md
 0b283f9b568abbc1371aa836bd4934411097fcd3dd9eee6472f3745415139a03  ./docs/maintainers/CORRECTNESS_AUDIT.md
 ea83f46c2f23d8ad2550ccfbf2ab7ab5d5e3160afd3874b7830bea512f9213ff  ./docs/maintainers/DOCUMENTATION.md
 57508903af7b17826b47a27a59ee9fb5f78bb035ab2f710933c4d52ae9f3aaba  ./docs/maintainers/E2_AUDIT_PLAN.md
@@ -6696,6 +6697,7 @@ e5c957e91b944346386d67205bacb500aa8dc7f82417f35f6b7f755d634cfed3  ./scripts/diag
 e3b59683775fe379d73b0b307a145c499ecf21ba8d98e0fdf6bad2b082be7bd9  ./scripts/fetch_ci_data.sh
 be23680249616710739ba26ad3286aa2b68123f3c54e8669ae2ec60c0e016ec7  ./scripts/fetch_ci_seed.py
 c329368582a3289af9201ebe5b764fc7d3e5a847944badb1abadb94162daae0b  ./scripts/git-hooks/pre-commit
+34c8d6c3c90082d8f5ee5196c3fb39c2064af061da4ba65f999c0f40d4b0c265  ./scripts/golden_outputs.py
 da1bd651ac1fc8b85ea279be7a7dae33a4fdc0ed5029b4df3180d9c9ceb05e85  ./scripts/install_verification_tools.py
 8897af2e435668c1f74c2d0144ffd991e7a93910b74cef6853b7e1e18360170b  ./scripts/openmc_ci_decay.py
 9298e13e22a11ab25fecd01e6bbdde78a5d83ce3e46c53e7112aad7b2cce7968  ./scripts/openmc_r2s_smoke.py
@@ -6723,6 +6725,7 @@ e6623f6e87e25466ed7ce09306d325bb891d673e4f3ccc42644a4cf34ebb82b9  ./scripts/smok
 59f3f779d2bbd4da4d03d91106ae5ac44e91edfbf5a45bc3b58b76565b6e0274  ./scripts/test_build_kerma_table.py
 78d937755f0a0910ba0c528276d143857b0ff9f03803d25a2a968c5e08dcff4c  ./scripts/test_check_python_release_set.py
 30ae894d33d552ed16a9470a31a755f9c2578b50abd5bd2946bda5a6020bf52f  ./scripts/test_fetch_ci_seed.py
+be2cb281d0cc198f07c5f3727e0e3ed30aad48901084b1a340fe0726116903dd  ./scripts/test_golden_outputs.py
 d8fd5dbf96e759a7d245fae6949aa69186cda1fa51e038adda406684df8f21c6  ./scripts/test_package_desktop.py
 16e412fe8990ead31b6f251a5b0394c617f7fd111cfc4dd21ccc6a21e67154c9  ./scripts/test_preflight.py
 c3aae3f9903a2b0519a99d7fb8621ce598c972e5315bafbacb61dc569848e9b9  ./scripts/test_prepare_web.py

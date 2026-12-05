@@ -16,6 +16,10 @@ Maintainer and coding-agent conventions are kept in
 
 ## Rust quality and ownership
 
+[`docs/maintainers/CODE_STYLE.md`](docs/maintainers/CODE_STYLE.md) is the code standard: units, determinism, error
+messages, module size, and how `scripts/golden_outputs.py` shows that a refactor leaves every example's output
+byte-identical.
+
 Keep changes narrow and add regression tests for changed behavior. Do not introduce `unsafe` without maintainer
 approval, and do not use unnecessary cloning, shared locking or interior mutability merely to bypass an ownership
 problem. Explain the ownership constraint before proposing a structural architecture or concurrency change.

@@ -23,3 +23,6 @@ zip = { version = "=9.0.4", default-features = false, features = ["deflate-flate
 [[bin]]
 name = "actinv"
 path = "src/bin/actinv.rs"
+
+[lints]
+workspace = true

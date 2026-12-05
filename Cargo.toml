@@ -13,3 +13,14 @@ readme = "README.md"
 keywords = ["nuclear", "activation", "inventory", "decay-heat", "neutronics"]
 categories = ["science", "simulation"]
 repository = "https://github.com/AvilaLabs/ACTINV"
+
+# Lints every crate already passes; CI's clippy -D warnings keeps them passing.
+# docs/maintainers/CODE_STYLE.md lists the ones to turn on next, with counts.
+[workspace.lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+
+[workspace.lints.clippy]
+todo = "warn"
+dbg_macro = "warn"
+lossy_float_literal = "warn"
