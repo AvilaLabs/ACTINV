@@ -13,7 +13,10 @@ mod state;
 mod tests;
 mod widgets;
 
-pub use self::screen::{check_result, screen_document, without_nulls};
+pub use self::screen::{check_result, screen_document};
+// Only the desktop page strips nulls; the browser build re-exports it unused.
+#[cfg_attr(target_arch = "wasm32", allow(unused_imports))]
+pub use self::screen::without_nulls;
 pub use self::state::ImpuritiesState;
 
 use self::result::result_view;

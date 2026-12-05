@@ -37,7 +37,7 @@ impl Picker for BrowserPicker {
 
 /// The field each picker title writes. The shared views name the dialog, not the field, so this
 /// list follows the `picker.pick(...)` calls in `views/outputs.rs` and `views/steps.rs`.
-fn pin_field_for(title: &str) -> Option<PinField> {
+pub(super) fn pin_field_for(title: &str) -> Option<PinField> {
     Some(match title {
         "Kerma table" => PinField::Set("kerma.table"),
         "Photon response data" => PinField::Set("photon.response"),
@@ -67,7 +67,7 @@ fn set_dotted(doc: &mut Value, path: &str, value: Value) {
 }
 
 /// Record a chosen file in the document: its name (the browser has no folder) and SHA-256.
-fn apply_pin(doc: &mut Value, field: PinField, name: &str, sha256: &str) {
+pub(super) fn apply_pin(doc: &mut Value, field: PinField, name: &str, sha256: &str) {
     let pinned = json!({"path": name, "sha256": sha256});
     match field {
         PinField::Set(path) => set_dotted(doc, path, pinned),

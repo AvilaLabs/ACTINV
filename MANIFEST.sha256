@@ -1424,7 +1424,7 @@ b3357e9c04a7d15632b732f35f8dc8a5b885e87fa30df5929c331fda6d1c0671  ./crates/actin
 5e8768f86fbdbe4f782debaf6392036d255f986343f111cb384db5dbfd693166  ./crates/actinv-gui/src/views/compare.rs
 21b33fe6c6aef347b2662b9524e79391bd1aa0f447f70c2f9830281ac3997d71  ./crates/actinv-gui/src/views/export.rs
 5dd1f30a5584324d93c846a27640b09c556fedc54fb04dab8991094914d3a6e0  ./crates/actinv-gui/src/views/import.rs
-bbc701ced5aaa7f953ba5810e63f36a8061251901b81f272862aac3b5d7a7367  ./crates/actinv-gui/src/views/impurities.rs
+8e9d5058d3f42f78d54b58ab0757833cd238c3d27bd7a9d2ee333e834e97c5c2  ./crates/actinv-gui/src/views/impurities.rs
 443dfed86706afde877d6eee5488d0a4ef33d999d6306623e9913c0e3f6c15ef  ./crates/actinv-gui/src/views/impurities/endpoints.rs
 d6b863c200ad43fc040423cd3145018cfb6f992cba21077b55cd974f9514c87d  ./crates/actinv-gui/src/views/impurities/readout.rs
 9d8554be2cd434dede8d64073fea6d61f8d295b9826a3aaf88a521661384db82  ./crates/actinv-gui/src/views/impurities/result.rs
@@ -1463,9 +1463,9 @@ a39b5155e624e5540f1c2d88868b22b1f5be1765d872a1e17e70e00dd98821ac  ./crates/actin
 570b4bf325e4982a417ee4671c21ebcff9696455aac804dc988b03291e092205  ./crates/actinv-gui/src/views/waste_uncertainty.rs
 60263898d33d04a0d3c0d99887718ce7a4e4b65df36188bad7d6dcc976e0c43e  ./crates/actinv-gui/src/visuals.rs
 c69b558a7a3a41bfedd8414ac2956f3008a550fd07c17f1bf4688b6482295e92  ./crates/actinv-gui/src/web.rs
-2bfc564221b44306b5dc0ccc5aef437d53df6d853cfb1b6460fd9d8141631c9d  ./crates/actinv-gui/src/web_app.rs
+e589e17b419b09646a45bceccbf788d546442821a0db39bb56dd62211efbe447  ./crates/actinv-gui/src/web_app.rs
 9e9dba4b87d3926f20f58081027d07b14921d51306106e9ce0b370f5018aaf52  ./crates/actinv-gui/src/web_app/files.rs
-6954de8bb977e8460e7e466501b3e8ba494cc641828ce0bd2ae02aa355775d13  ./crates/actinv-gui/src/web_app/pins.rs
+aa529e84b36caad6cd2309f86e036a1cbe0615b82ed184db9012268c5d00349c  ./crates/actinv-gui/src/web_app/pins.rs
 fcf2cba5fd9049008b5fe434d0b32d349c58a9d67bab38b5704d918e2e6e30a2  ./crates/actinv-gui/src/web_app/result_pages.rs
 bc746cdd29b0247027064b018539351f7e2c9b5049ef8d476309114a446c3f53  ./crates/actinv-gui/src/web_app/run.rs
 cd90e1ea4703b0d7f95e6854e1914c396bd51962a7bc6dc47fc02b327340cd51  ./crates/actinv-gui/src/web_app/setup_pages.rs

@@ -41,7 +41,6 @@ mod widgets;
 
 use self::files::*;
 use self::pins::*;
-use self::run::*;
 use self::shell::*;
 use self::waste_pages::*;
 use self::widgets::*;
