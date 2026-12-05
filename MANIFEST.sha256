@@ -1043,7 +1043,12 @@ ed55ed00f6c00fc4a2351e18332e98e7feb33d9b7ca65e7ba861e0e5e8feef39  ./crates/actin
 b0f78a7666b9752c35948029d02cd52cd03a8b9596566a425b5512f30bd72237  ./crates/actinv-cli/src/assimilate.rs
 1b47334f832ba5a39dfb16cd01f108c1ddc7926c89506cdadd13c9d75b16b78e  ./crates/actinv-cli/src/bin/actinv.rs
 b8f0bd217bcabfa5774f96dae89880f3148dab77befdf368b80a24dfa8909802  ./crates/actinv-cli/src/budget.rs
-ee1878b808d3723e77744cfb3a1d1e33893a3baa5727dca10cef9187a6989ad2  ./crates/actinv-cli/src/command.rs
+75cdfc92e698f290a403bcdee05bf2677cea16ef20df7f2291d14f8216220e31  ./crates/actinv-cli/src/command.rs
+d6d2528d4b91e46d52cd3d377a05471852bc48f83a5e39097df9892a185d4eb2  ./crates/actinv-cli/src/command/build.rs
+276d5c67fcf06d2ed4f0e9be1057390d97f5e759683ae1f6f509c20fdebd020b  ./crates/actinv-cli/src/command/data.rs
+036a6d77225ff824b245f4f234b5f1986064b306991e10a377c81fe777231274  ./crates/actinv-cli/src/command/doctor.rs
+9bb165ce5819fc459e1042d032daef586a286681ce30b98f75b66364a92d3a74  ./crates/actinv-cli/src/command/helpers.rs
+d45bdce9e75d498adce3d49f0e4f06084a87fd5ca4c300902f20cbb6a80610a1  ./crates/actinv-cli/src/command/photon_export.rs
 dbf392019a03d8816597bcf8ec3bbd04ab167e559c7ddd2bc030f58cc0ea1637  ./crates/actinv-cli/src/decide.rs
 dd9d19b9f71194417bc089ecb995d73cc631970c02305340999beb5fec8db59c  ./crates/actinv-cli/src/evalspread.rs
 785188378697b1e52c005cb238e751815f65a05d396febf9e2034e0b9886d6d5  ./crates/actinv-cli/src/fispact_import.rs
