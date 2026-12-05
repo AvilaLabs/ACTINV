@@ -235,6 +235,10 @@ pub(crate) struct StepContext<'a> {
 }
 
 /// Parse a duration like "5 min" (also "5min", "300", "1 y"). Seconds when no unit is given.
+fn bad_duration(s: &str) -> String {
+    format!("bad duration '{s}': expected a number and a time unit, such as '30 d' or '1.5 y'")
+}
+
 pub fn parse_duration(s: &str) -> Result<f64, String> {
     let t = s.trim();
     // The split search below is quadratic in the length; no real duration is long.
@@ -254,19 +258,20 @@ pub fn parse_duration(s: &str) -> Result<f64, String> {
                     .chars()
                     .all(|character| character.is_ascii_alphabetic())
         })
-        .ok_or_else(|| format!("bad duration '{s}'"))?;
+        .ok_or_else(|| bad_duration(s))?;
     let (num, unit) = t.split_at(split);
-    let v: f64 = num
-        .trim()
-        .parse()
-        .map_err(|_| format!("bad duration '{s}'"))?;
+    let v: f64 = num.trim().parse().map_err(|_| bad_duration(s))?;
     let f = match unit.trim().to_lowercase().as_str() {
         "" | "s" | "sec" | "secs" | "second" | "seconds" => 1.0,
         "m" | "min" | "mins" | "minute" | "minutes" => 60.0,
         "h" | "hr" | "hrs" | "hour" | "hours" => 3600.0,
         "d" | "day" | "days" => 86400.0,
         "y" | "yr" | "yrs" | "year" | "years" => 365.25 * 86400.0,
-        u => return Err(format!("unknown time unit '{u}' in '{s}'")),
+        u => {
+            return Err(format!(
+                "unknown time unit '{u}' in '{s}'; use s, min, h, d or y (for example '30 d')"
+            ))
+        }
     };
     Ok(v * f)
 }

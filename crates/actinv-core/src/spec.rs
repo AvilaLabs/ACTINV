@@ -111,13 +111,17 @@ fn scale_nuclide_key(raw: &str, field: &str) -> Result<(i32, i32), String> {
 
 impl Spec {
     pub fn from_json(text: &str) -> Result<Spec, String> {
-        let s: Spec = serde_json::from_str(text).map_err(|e| format!("spec: {e}"))?;
+        let s: Spec = serde_json::from_str(text)
+            .map_err(|e| format!("spec: {}", with_suggestion(&e.to_string())))?;
         s.validate()?;
         Ok(s)
     }
     pub fn validate(&self) -> Result<(), String> {
         if self.spec != "actinv-spec-1" {
-            return Err(format!("unsupported spec version '{}'", self.spec));
+            return Err(format!(
+                "unsupported spec version '{}'; this ACTINV reads \"spec\": \"actinv-spec-1\"",
+                self.spec
+            ));
         }
         if self.material.composition.is_empty() {
             return Err("material.composition is empty".into());
@@ -449,137 +453,146 @@ impl Spec {
         actinv_data::composition::validate_material_keys(&self.material.composition)?;
         match self.material.basis.as_str() {
             "wt_percent" | "atom_fraction" | "atoms_per_g" => {}
-            b => return Err(format!("unknown material.basis '{b}'")),
+            b => {
+                return Err(format!(
+                    "unknown material.basis '{b}'; use wt_percent, atom_fraction or atoms_per_g"
+                ))
+            }
         }
         if self.schedule.is_empty() {
             return Err("schedule is empty".into());
         }
-        for st in &self.schedule {
-            let d = parse_duration(&st.dt)?;
-            if !d.is_finite() || d < 0.0 {
-                return Err(format!("negative duration '{}'", st.dt));
-            }
-            if !st.flux.is_finite() || st.flux < 0.0 {
-                return Err("flux multiplier must be finite and nonnegative".into());
-            }
-            if st.power_W_cm3.is_some() && st.power_W_per_g.is_some() {
-                return Err(
+        for (index, st) in self.schedule.iter().enumerate() {
+            // Every message below names the step it is about.
+            let check_step = || -> Result<(), String> {
+                let d = parse_duration(&st.dt).map_err(|e| format!("dt: {e}"))?;
+                if !d.is_finite() || d < 0.0 {
+                    return Err(format!("dt: negative duration '{}'", st.dt));
+                }
+                if !st.flux.is_finite() || st.flux < 0.0 {
+                    return Err("flux multiplier must be finite and nonnegative".into());
+                }
+                if st.power_W_cm3.is_some() && st.power_W_per_g.is_some() {
+                    return Err(
                     "schedule step declares both power_W_cm3 and power_W_per_g; they are mutually exclusive"
                         .into(),
                 );
-            }
-            if st.is_power_driven() && st.flux != 0.0 {
-                return Err(
+                }
+                if st.is_power_driven() && st.flux != 0.0 {
+                    return Err(
                     "schedule step declares both flux and a power target (power_W_cm3 / power_W_per_g); they are mutually exclusive"
                         .into(),
                 );
-            }
-            for (name, power) in [
-                ("power_W_cm3", st.power_W_cm3),
-                ("power_W_per_g", st.power_W_per_g),
-            ] {
-                if power.is_some_and(|value| !value.is_finite() || value <= 0.0) {
-                    return Err(format!(
-                        "schedule step {name} must be finite and positive; cool with flux 0"
-                    ));
                 }
-            }
-            if st.power_W_cm3.is_some() && self.material.density_g_cm3.is_none() {
-                return Err(
-                    "schedule step power_W_cm3 requires material.density_g_cm3 (or use power_W_per_g)"
-                        .into(),
-                );
-            }
-            if let Some(wall) = st.wall_loading_MW_m2 {
-                if st.is_power_driven() {
-                    return Err(
-                        "schedule step declares both wall_loading_MW_m2 and a power target (power_W_cm3 / power_W_per_g); they are mutually exclusive"
-                            .into(),
-                    );
-                }
-                if st.flux != 0.0 {
-                    return Err(
-                        "a schedule step declares both flux and wall_loading_MW_m2; give exactly one"
-                            .into(),
-                    );
-                }
-                if !wall.is_finite() || wall < 0.0 {
-                    return Err("wall_loading_MW_m2 must be finite and nonnegative".into());
-                }
-            }
-            if let Some(step_spectrum) = &st.spectrum {
-                step_spectrum.check_rebin("schedule step spectrum")?;
-            }
-            if let Some(partition) = st
-                .partition
-                .as_ref()
-                .filter(|partition| !partition.is_empty())
-            {
-                let mut elements = std::collections::HashSet::new();
-                for (key, kept) in partition {
-                    match actinv_data::composition::material_key(key) {
-                        Ok(actinv_data::composition::MaterialKey::Element(symbol)) => {
-                            if !elements.insert(symbol) {
-                                return Err(format!(
-                                    "schedule partition names element '{key}' more than once"
-                                ));
-                            }
-                        }
-                        Ok(actinv_data::composition::MaterialKey::Nuclide { .. }) => {
-                            return Err(format!(
-                                "schedule partition key '{key}' must name an element"
-                            ));
-                        }
-                        Err(error) => {
-                            return Err(format!("schedule partition key '{key}': {error}"));
-                        }
-                    }
-                    if !kept.is_finite() || !(0.0..=1.0).contains(kept) {
+                for (name, power) in [
+                    ("power_W_cm3", st.power_W_cm3),
+                    ("power_W_per_g", st.power_W_per_g),
+                ] {
+                    if power.is_some_and(|value| !value.is_finite() || value <= 0.0) {
                         return Err(format!(
-                            "schedule partition fraction for '{key}' must lie in [0, 1]"
+                            "schedule step {name} must be finite and positive; cool with flux 0"
                         ));
                     }
                 }
-                if self.options.mode == "trace" {
+                if st.power_W_cm3.is_some() && self.material.density_g_cm3.is_none() {
                     return Err(
+                    "schedule step power_W_cm3 requires material.density_g_cm3 (or use power_W_per_g)"
+                        .into(),
+                );
+                }
+                if let Some(wall) = st.wall_loading_MW_m2 {
+                    if st.is_power_driven() {
+                        return Err(
+                        "schedule step declares both wall_loading_MW_m2 and a power target (power_W_cm3 / power_W_per_g); they are mutually exclusive"
+                            .into(),
+                    );
+                    }
+                    if st.flux != 0.0 {
+                        return Err(
+                        "a schedule step declares both flux and wall_loading_MW_m2; give exactly one"
+                            .into(),
+                    );
+                    }
+                    if !wall.is_finite() || wall < 0.0 {
+                        return Err("wall_loading_MW_m2 must be finite and nonnegative".into());
+                    }
+                }
+                if let Some(step_spectrum) = &st.spectrum {
+                    step_spectrum.check_rebin("schedule step spectrum")?;
+                }
+                if let Some(partition) = st
+                    .partition
+                    .as_ref()
+                    .filter(|partition| !partition.is_empty())
+                {
+                    let mut elements = std::collections::HashSet::new();
+                    for (key, kept) in partition {
+                        match actinv_data::composition::material_key(key) {
+                            Ok(actinv_data::composition::MaterialKey::Element(symbol)) => {
+                                if !elements.insert(symbol) {
+                                    return Err(format!(
+                                        "schedule partition names element '{key}' more than once"
+                                    ));
+                                }
+                            }
+                            Ok(actinv_data::composition::MaterialKey::Nuclide { .. }) => {
+                                return Err(format!(
+                                    "schedule partition key '{key}' must name an element"
+                                ));
+                            }
+                            Err(error) => {
+                                return Err(format!("schedule partition key '{key}': {error}"));
+                            }
+                        }
+                        if !kept.is_finite() || !(0.0..=1.0).contains(kept) {
+                            return Err(format!(
+                                "schedule partition fraction for '{key}' must lie in [0, 1]"
+                            ));
+                        }
+                    }
+                    if self.options.mode == "trace" {
+                        return Err(
                         "schedule partition is not supported with options.mode 'trace': the trace \
                          formulation holds the bulk material undepleted; use 'coupled' or 'auto'"
                             .into(),
                     );
+                    }
                 }
-            }
-            if let Some(feed) = &st.feed {
-                for (key, rate) in feed {
-                    match actinv_data::composition::material_key(key) {
-                        Ok(actinv_data::composition::MaterialKey::Nuclide { .. }) => {}
-                        Ok(actinv_data::composition::MaterialKey::Element(_)) => {
+                if let Some(feed) = &st.feed {
+                    for (key, rate) in feed {
+                        match actinv_data::composition::material_key(key) {
+                            Ok(actinv_data::composition::MaterialKey::Nuclide { .. }) => {}
+                            Ok(actinv_data::composition::MaterialKey::Element(_)) => {
+                                return Err(format!(
+                                    "schedule feed key '{key}' must name an explicit nuclide"
+                                ));
+                            }
+                            Err(error) => {
+                                return Err(format!("schedule feed key '{key}': {error}"));
+                            }
+                        }
+                        if !rate.is_finite() || *rate < 0.0 {
                             return Err(format!(
-                                "schedule feed key '{key}' must name an explicit nuclide"
+                                "schedule feed rate for '{key}' must be finite and nonnegative"
                             ));
                         }
-                        Err(error) => {
-                            return Err(format!("schedule feed key '{key}': {error}"));
+                    }
+                }
+                if let Some(removal) = &st.removal {
+                    for (key, rate) in removal {
+                        if let Err(error) = actinv_data::composition::material_key(key) {
+                            return Err(format!("schedule removal key '{key}': {error}"));
+                        }
+                        if !rate.is_finite() || *rate < 0.0 {
+                            return Err(format!(
+                                "schedule removal rate for '{key}' must be finite and nonnegative"
+                            ));
                         }
                     }
-                    if !rate.is_finite() || *rate < 0.0 {
-                        return Err(format!(
-                            "schedule feed rate for '{key}' must be finite and nonnegative"
-                        ));
-                    }
                 }
-            }
-            if let Some(removal) = &st.removal {
-                for (key, rate) in removal {
-                    if let Err(error) = actinv_data::composition::material_key(key) {
-                        return Err(format!("schedule removal key '{key}': {error}"));
-                    }
-                    if !rate.is_finite() || *rate < 0.0 {
-                        return Err(format!(
-                            "schedule removal rate for '{key}' must be finite and nonnegative"
-                        ));
-                    }
-                }
-            }
+                Ok(())
+            };
+            check_step().map_err(|e| format!("schedule[{index}]: {e}"))?;
         }
         self.resolve_step_libraries()?;
         if let Some(feature) = self.step_library_conflict() {
@@ -1271,6 +1284,55 @@ impl Spec {
         }
         Ok(())
     }
+}
+
+/// A serde "unknown field `x`, expected one of ..." (or "unknown variant") message with the list
+/// replaced by the nearest allowed name when one is a likely typo; other messages pass unchanged.
+fn with_suggestion(message: &str) -> String {
+    for kind in ["unknown field `", "unknown variant `"] {
+        let Some(rest) = message.strip_prefix(kind) else {
+            continue;
+        };
+        let Some((typed, rest)) = rest.split_once('`') else {
+            continue;
+        };
+        let Some(list) = rest.strip_prefix(", expected one of ") else {
+            continue;
+        };
+        let (list, location) = match list.rfind(" at line ") {
+            Some(at) => (&list[..at], &list[at..]),
+            None => (list, ""),
+        };
+        let nearest = list
+            .split(", ")
+            .map(|name| name.trim_matches('`'))
+            .map(|name| (edit_distance(typed, name), name))
+            .min();
+        if let Some((distance, name)) = nearest {
+            if distance <= (typed.chars().count() / 3).max(1) {
+                return format!("{kind}{typed}`{location}; did you mean `{name}`?");
+            }
+        }
+    }
+    message.to_string()
+}
+
+/// Levenshtein distance by characters.
+fn edit_distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let above = row[j + 1];
+            row[j + 1] = (above + 1)
+                .min(row[j] + 1)
+                .min(diagonal + usize::from(ca != *cb));
+            diagonal = above;
+        }
+    }
+    row[b.len()]
 }
 
 #[cfg(test)]

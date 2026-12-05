@@ -752,10 +752,19 @@ pub fn main_from(a: Vec<String>) {
             let profile = std::env::var_os("ACTINV_P14_PROFILE").is_some();
             let command_started = profile.then(std::time::Instant::now);
             let spec_started = profile.then(std::time::Instant::now);
+            // Problem-file errors name the file, so the user knows where to look.
+            let source = if a[2] == "-" {
+                "<stdin>"
+            } else {
+                a[2].as_str()
+            };
+            let in_problem =
+                |e: String| format!("{source}: {}", e.strip_prefix("spec: ").unwrap_or(&e));
             let spec = Spec::from_json(
-                &crate::resolve_catalog_json(&read(&a[2])).unwrap_or_else(|e| die(e, 2)),
+                &crate::resolve_catalog_json(&read(&a[2]))
+                    .unwrap_or_else(|e| die(in_problem(e), 2)),
             )
-            .unwrap_or_else(|e| die(e, 2));
+            .unwrap_or_else(|e| die(in_problem(e), 2));
             let spec_read_parse_ms = spec_started
                 .map(|started| started.elapsed().as_secs_f64() * 1e3)
                 .unwrap_or(0.0);
@@ -897,7 +906,7 @@ pub fn main_from(a: Vec<String>) {
                 die("STEP is one-based and must be positive", 2);
             }
             let bytes = std::fs::read(&a[2])
-                .unwrap_or_else(|e| die(format!("cannot read {}: {e}", a[2]), 2));
+                .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[2], io_reason(&e)), 2));
             let (doc, summary) =
                 actinv_core::r2s::emit_r2s_source(&bytes, step).unwrap_or_else(|e| die(e, 1));
             std::fs::write(&a[4], doc)
@@ -918,7 +927,7 @@ pub fn main_from(a: Vec<String>) {
                 die("STEP is one-based and must be positive", 2);
             }
             let mesh_bytes = std::fs::read(&a[2])
-                .unwrap_or_else(|e| die(format!("cannot read {}: {e}", a[2]), 2));
+                .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[2], io_reason(&e)), 2));
             let spec_bytes =
                 crate::resolve_catalog_json(&read(&a[3])).unwrap_or_else(|e| die(e, 2));
             let (doc, summary) =
@@ -942,7 +951,7 @@ pub fn main_from(a: Vec<String>) {
                 die("STEP is one-based and must be positive", 2);
             }
             let mesh_bytes = std::fs::read(&a[2])
-                .unwrap_or_else(|e| die(format!("cannot read {}: {e}", a[2]), 2));
+                .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[2], io_reason(&e)), 2));
             let spec_bytes =
                 crate::resolve_catalog_json(&read(&a[3])).unwrap_or_else(|e| die(e, 2));
             let (doc, summary) =
@@ -992,7 +1001,7 @@ pub fn main_from(a: Vec<String>) {
                 }
             }
             let bytes = std::fs::read(&a[3])
-                .unwrap_or_else(|e| die(format!("cannot read {}: {e}", a[3]), 2));
+                .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[3], io_reason(&e)), 2));
             let line = write_alara_export(&bytes, shutdown_t_s, out_path)
                 .unwrap_or_else(|(code, message)| die(message, code));
             eprintln!("{line}");
@@ -1002,7 +1011,7 @@ pub fn main_from(a: Vec<String>) {
                 die(crate::help::usage(&a[1]), 2);
             }
             let bytes = std::fs::read(&a[3])
-                .unwrap_or_else(|e| die(format!("cannot read {}: {e}", a[3]), 2));
+                .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[3], io_reason(&e)), 2));
             let (doc, summary) = actinv_core::source_adapter::export_source(&a[2], &bytes)
                 .unwrap_or_else(|e| die(e, 1));
             std::fs::write(&a[4], doc)
@@ -1088,7 +1097,7 @@ pub fn main_from(a: Vec<String>) {
             }
             let out = out_path.unwrap_or_else(|| die(crate::help::usage(&a[1]), 2));
             let bytes = std::fs::read(&a[2])
-                .unwrap_or_else(|e| die(format!("cannot read {}: {e}", a[2]), 2));
+                .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[2], io_reason(&e)), 2));
             // "iaea" is the default table, as without the flag.
             let national = match jurisdiction.as_deref() {
                 None | Some("iaea") => {

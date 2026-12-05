@@ -15,16 +15,26 @@ pub(super) fn guard_out(out: Option<&str>, inputs: &[&str]) {
 }
 
 /// The text of an input file, or of stdin when the path is `-`.
+/// An I/O error as a reader wants it: the system's sentence without the "(os error 2)" code.
+pub(super) fn io_reason(e: &std::io::Error) -> String {
+    let text = e.to_string();
+    match text.rfind(" (os error ") {
+        Some(at) if text.ends_with(')') => text[..at].to_string(),
+        _ => text,
+    }
+}
+
 pub(super) fn read(path: &str) -> String {
     if path == "-" {
         let mut text = String::new();
         use std::io::Read;
         std::io::stdin()
             .read_to_string(&mut text)
-            .unwrap_or_else(|e| die(format!("cannot read stdin: {e}"), 2));
+            .unwrap_or_else(|e| die(format!("cannot read stdin: {}", io_reason(&e)), 2));
         return text;
     }
-    std::fs::read_to_string(path).unwrap_or_else(|e| die(format!("cannot read {path}: {e}"), 2))
+    std::fs::read_to_string(path)
+        .unwrap_or_else(|e| die(format!("cannot read {path}: {}", io_reason(&e)), 2))
 }
 
 /// A command failure: the message for stderr and the process exit status.

@@ -23,7 +23,7 @@ fn scientific_notation_is_not_a_unit_suffix() {
     assert_eq!(parse_duration("1e-8 s").unwrap(), 1e-8);
     assert_eq!(
         parse_duration("2.5E+3ms").unwrap_err(),
-        "unknown time unit 'ms' in '2.5E+3ms'"
+        "unknown time unit 'ms' in '2.5E+3ms'; use s, min, h, d or y (for example '30 d')"
     );
     assert_eq!(parse_duration("3e2").unwrap(), 300.0);
 }
@@ -1592,4 +1592,24 @@ fn power_steps_and_partitions_refuse_the_per_step_matrix_analyses() {
     value["schedule"] = serde_json::json!([{"dt": "1 s", "flux": 1.0, "partition": {"Fe": 0.5}}]);
     value["options"] = serde_json::json!({"mode": "coupled", "fission": {}});
     assert!(Spec::from_json(&value.to_string()).is_ok());
+}
+
+#[test]
+fn a_misspelled_field_or_variant_names_the_nearest_allowed_one() {
+    let field = super::with_suggestion(
+        "unknown field `scheduel`, expected one of `spec`, `schedule`, `material` at line 1 column 9",
+    );
+    assert_eq!(
+        field,
+        "unknown field `scheduel` at line 1 column 9; did you mean `schedule`?"
+    );
+    let variant =
+        super::with_suggestion("unknown variant `nuetron`, expected one of `neutron`, `proton`");
+    assert_eq!(
+        variant,
+        "unknown variant `nuetron`; did you mean `neutron`?"
+    );
+    // Nothing near: the full list is kept, so the reader still sees what is allowed.
+    let far = "unknown field `zzz`, expected one of `spec`, `schedule` at line 1 column 4";
+    assert_eq!(super::with_suggestion(far), far);
 }
