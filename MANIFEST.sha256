@@ -1426,7 +1426,13 @@ fca73b56415eed0dbdd827e4e692ca5e3602c5b32ef38cb2afeaa73dbc553c03  ./crates/actin
 20f181d78e18906880a49a21a02891780591023f1581a116c6e6de5a94f70ca1  ./crates/actinv-gui/src/app/pages/waste/state.rs
 269dff26b42611a8a15f3a7c64f72d4b887c7de91d8e59801a9136d777e8a35d  ./crates/actinv-gui/src/app/pages/waste/tests.rs
 664f772fdac3797920685fd702e60dbb2286cad7288c22d9c11a544719fb880b  ./crates/actinv-gui/src/capture.rs
-43eb35ef6a381065a7e31e2774b35217aa82df8b9c92e9d15863298549ff082b  ./crates/actinv-gui/src/jobs.rs
+5de9b8015a7823162450c95cb390566ef9aedcc258002f4f70ff31ee58aa5415  ./crates/actinv-gui/src/jobs.rs
+1e5f96c399e8860e2a37c09bed10e5d76df28e3abf9305fc92038f98da0f991b  ./crates/actinv-gui/src/jobs/args.rs
+b89ba8662b80f8caea8850aab7b56bf7b08b52dd550ce24cd8c2ac51d0d6fb39  ./crates/actinv-gui/src/jobs/command.rs
+1adcc215edc00961d5ef6459921aeb5502db0ce9925025161a750f4212d128cb  ./crates/actinv-gui/src/jobs/commands.rs
+460cc254fb6c555fa48490d46e9eeaf24f11fc268fa1fd7fd8e204e465464b0a  ./crates/actinv-gui/src/jobs/files.rs
+1b32549d9672902f3c2de710165e6372443ed6752b74132cb575360849fbbb9c  ./crates/actinv-gui/src/jobs/progress.rs
+5766aa03e7f871f5ae453790d1ffeb5a80e9b3324c4f99155b69ca21d0579640  ./crates/actinv-gui/src/jobs/tests.rs
 83c540fd256c8c15709dc7485ee4a1d1b2818665b0d972a9bb92a57cccf8f7b4  ./crates/actinv-gui/src/lib.rs
 f81737ab154b4323f44ab90ec364f9484119dc4c2f0db73fe5566191f3e6d772  ./crates/actinv-gui/src/main.rs
 083c520ebe759c4fb33e7fe11395ef3545cabdac3a06be76ed0d46d126452410  ./crates/actinv-gui/src/model.rs
