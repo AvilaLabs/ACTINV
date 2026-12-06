@@ -61,12 +61,19 @@ pub fn sci(value: f64) -> String {
     }
 }
 
-/// Up to four significant figures, without trailing zeros; scientific when very large or small.
+/// At least four significant figures (four decimals from 0.1 up), without trailing zeros; scientific when very large
+/// or small.
 pub fn number(value: f64) -> String {
     if value != 0. && !(1e-3..1e5).contains(&value.abs()) {
         return sci(value);
     }
-    let text = format!("{value:.4}");
+    // Below 0.1 a fixed four decimals would keep as few as one significant figure (0.00105 read 0.0011).
+    let decimals = if value != 0. && value.abs() < 0.1 {
+        (3 - value.abs().log10().floor() as i32).clamp(4, 6) as usize
+    } else {
+        4
+    };
+    let text = format!("{value:.decimals$}");
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
@@ -596,6 +603,10 @@ mod tests {
     fn numbers_and_names_read_plainly() {
         assert_eq!(number(0.0), "0");
         assert_eq!(number(2.5), "2.5");
+        assert_eq!(number(0.00105), "0.00105");
+        assert_eq!(number(0.012346), "0.01235");
+        assert_eq!(number(0.123456), "0.1235");
+        assert_eq!(number(69.53), "69.53");
         assert_eq!(number(1e7), "1.00e7");
         assert_eq!(number(1e-5), "1.00e-5");
         assert_eq!(display_name("FE"), "Fe");
