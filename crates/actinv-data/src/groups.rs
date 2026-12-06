@@ -5,6 +5,18 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 const PRODUCT_FALLBACK_RELATIVE_TOLERANCE: f64 = 2e-13;
+
+/// `ln(b / a)` for positive `a` and `b`. Near a ratio of 1 it goes through `ln_1p`, which keeps the digits the
+/// subtraction would lose; elsewhere it takes the logarithm of the ratio, because `1 + (b - a) / a` cancels when `b`
+/// is many decades below `a`.
+fn log_ratio(a: f64, b: f64) -> f64 {
+    let ratio = b / a;
+    if (0.5..=2.0).contains(&ratio) {
+        ((b - a) / a).ln_1p()
+    } else {
+        ratio.ln()
+    }
+}
 const GAUSS_8_POSITIVE_NODES: [f64; 4] = [
     0.183_434_642_495_649_8,
     0.525_532_409_916_329,
@@ -164,7 +176,7 @@ impl Tabulated {
                 let y1 = self.y[segment];
                 let y2 = self.y[segment + 1];
                 let log_x_span = ((x2 - x1) / x1).ln_1p();
-                let power = ((y2 - y1) / y1).ln_1p() / log_x_span;
+                let power = log_ratio(y1, y2) / log_x_span;
                 let value_at_low = y1 * (power * ((low - x1) / x1).ln_1p()).exp();
                 Some(vec![(value_at_low, power)])
             }
@@ -199,17 +211,17 @@ impl Tabulated {
             }
             4 => {
                 if from_left {
-                    y1 * (((y2 - y1) / y1).ln_1p() * (value - x1) / (x2 - x1)).exp()
+                    y1 * (log_ratio(y1, y2) * (value - x1) / (x2 - x1)).exp()
                 } else {
-                    y2 * (((y1 - y2) / y2).ln_1p() * (x2 - value) / (x2 - x1)).exp()
+                    y2 * (log_ratio(y2, y1) * (x2 - value) / (x2 - x1)).exp()
                 }
             }
             5 => {
                 let span = ((x2 - x1) / x1).ln_1p();
                 if from_left {
-                    y1 * (((y2 - y1) / y1).ln_1p() * ((value - x1) / x1).ln_1p() / span).exp()
+                    y1 * (log_ratio(y1, y2) * ((value - x1) / x1).ln_1p() / span).exp()
                 } else {
-                    y2 * (((y1 - y2) / y2).ln_1p() * ((x2 - value) / value).ln_1p() / span).exp()
+                    y2 * (log_ratio(y2, y1) * ((x2 - value) / value).ln_1p() / span).exp()
                 }
             }
             law => return Err(format!("unsupported TAB1 interpolation INT={law}")),

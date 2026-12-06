@@ -147,10 +147,8 @@ proptest! {
         for (index, pair) in boundaries.windows(2).enumerate() {
             let expected = c * (pair[1].powf(p) - pair[0].powf(p)) / (p * (pair[1] / pair[0]).ln());
             prop_assert!(close(direct[index], expected, 1e-9), "collapse group {index}: {} vs {expected}", direct[index]);
-            // The product route takes a log-log slope as ln_1p((y2 - y1) / y1), which cancels when the segment falls by
-            // many decades (here up to twelve): falling segments get a loose bound until the slope is taken as ln(y2 / y1).
-            let product_tolerance = if negative { 1e-4 } else { 1e-9 };
-            prop_assert!(close(product[index], expected, product_tolerance), "product group {index}: {} vs {expected}", product[index]);
+            // Segments here fall or rise by up to twelve decades, where a slope taken as ln_1p((y2 - y1) / y1) cancels.
+            prop_assert!(close(product[index], expected, 1e-9), "product group {index}: {} vs {expected}", product[index]);
         }
     }
 }
