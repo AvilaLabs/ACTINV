@@ -273,17 +273,20 @@ pub(super) fn build_sampling_plan(
                     }
                     None => None,
                 };
-                Some(crate::shielding::ShieldPlan::build(
-                    table.as_ref(),
-                    geometry.as_ref(),
-                    mixture.as_ref(),
-                    options,
-                    &isotopes,
-                    &lib.bounds,
-                    spec.material.density_g_cm3,
-                    spec.options.temperature_K,
-                    spec.options.require_shielding_complete,
-                )?)
+                Some(
+                    crate::shielding::ShieldPlan::build(
+                        table.as_ref(),
+                        geometry.as_ref(),
+                        mixture.as_ref(),
+                        options,
+                        &isotopes,
+                        &lib.bounds,
+                        spec.material.density_g_cm3,
+                        spec.options.temperature_K,
+                        spec.options.require_shielding_complete,
+                    )
+                    .map_err(String::from)?,
+                )
             }
             None => None,
         };

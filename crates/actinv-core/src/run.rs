@@ -85,12 +85,66 @@ use self::step_uncertainty::*;
 /// Joules per electronvolt.
 pub const EV: f64 = 1.602176634e-19;
 
+/// Why a run was refused, by kind. A study files a case whose run ends in `ContractGap` as outside the data
+/// coverage, not as failed; the kind is set where the refusal is raised, never read back from the message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RunError {
+    /// The declared data does not cover the case and the spec asked for complete coverage
+    /// (`require_complete`, `require_shielding_complete`): a nuclide with no table row, a response
+    /// with a partially covered channel.
+    ContractGap(String),
+    /// Everything else: an unreadable or malformed input, an invalid option, an internal error.
+    Failed(String),
+}
+
+impl RunError {
+    /// The message, the same text whatever the kind.
+    pub fn message(&self) -> &str {
+        match self {
+            Self::ContractGap(message) | Self::Failed(message) => message,
+        }
+    }
+
+    /// True for a refusal that says the case lies outside the declared data coverage.
+    pub fn is_contract_gap(&self) -> bool {
+        matches!(self, Self::ContractGap(_))
+    }
+}
+
+impl std::fmt::Display for RunError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.message())
+    }
+}
+
+impl From<String> for RunError {
+    fn from(message: String) -> Self {
+        Self::Failed(message)
+    }
+}
+
+impl From<&str> for RunError {
+    fn from(message: &str) -> Self {
+        Self::Failed(message.to_owned())
+    }
+}
+
+impl From<RunError> for String {
+    fn from(error: RunError) -> Self {
+        match error {
+            RunError::ContractGap(message) | RunError::Failed(message) => message,
+        }
+    }
+}
+
 /// Stage timing for the speed controls; not a user feature and never part of the result. When disabled it doesn't
-/// read the clock.
+/// read the clock. It also notes whether the run's refusal was a contract gap, so the run's `String` error can
+/// be given its kind at the edge ([`PreparedRun::run_classified`]) without the stages changing their types.
 #[derive(Default)]
 struct RunProfiler {
     enabled: bool,
     stages_ms: BTreeMap<&'static str, f64>,
+    contract_gap: bool,
 }
 
 impl RunProfiler {
@@ -98,7 +152,14 @@ impl RunProfiler {
         Self {
             enabled: std::env::var_os("ACTINV_P14_PROFILE").is_some(),
             stages_ms: BTreeMap::new(),
+            contract_gap: false,
         }
+    }
+
+    /// Notes the kind of a refusal on its way up as a plain message.
+    fn refuse(&mut self, error: RunError) -> String {
+        self.contract_gap |= error.is_contract_gap();
+        error.into()
     }
 
     fn disabled() -> Self {

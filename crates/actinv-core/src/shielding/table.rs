@@ -1,6 +1,7 @@
 //! The Bondarenko table: wire format, parsing and the finite-dilution plan built from it.
 
 use super::{name_of, GroupScales, PreparedNuclide, ShieldPlan, CHANNELS};
+use crate::run::RunError;
 use actinv_data::composition::{self, MaterialKey};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -312,6 +313,28 @@ impl PreparedShieldTable {
         temperature_K: f64,
         require_complete: bool,
     ) -> Result<ShieldPlan, String> {
+        self.plan_with_overrides_classified(
+            composition_atoms,
+            dilution,
+            sigma0_fixed_b,
+            dilution_overrides,
+            temperature_K,
+            require_complete,
+        )
+        .map_err(String::from)
+    }
+
+    /// [`Self::plan_with_overrides`] with the kind of a refusal kept: the `require_complete` coverage
+    /// check is a `ContractGap`, every other error `Failed`.
+    pub(crate) fn plan_with_overrides_classified(
+        &self,
+        composition_atoms: &BTreeMap<(i32, i32), f64>,
+        dilution: &str,
+        sigma0_fixed_b: Option<f64>,
+        dilution_overrides: &BTreeMap<String, BTreeMap<usize, f64>>,
+        temperature_K: f64,
+        require_complete: bool,
+    ) -> Result<ShieldPlan, RunError> {
         let mut covered = BTreeMap::new();
         let mut uncovered = Vec::new();
         let mut estimated = Vec::new();
@@ -403,19 +426,21 @@ impl PreparedShieldTable {
             let Some(rows) = applied.get(name) else {
                 return Err(format!(
                     "self_shielding.dilution_overrides names '{name}', which is not a table-covered material nuclide"
-                ));
+                )
+                .into());
             };
             if let Some(group) = groups.keys().find(|group| !rows.contains_key(*group)) {
                 return Err(format!(
                     "self_shielding.dilution_overrides for '{name}' names group {group}, which the table does not carry for that nuclide"
-                ));
+                )
+                .into());
             }
         }
         if require_complete && !uncovered.is_empty() {
-            return Err(format!(
+            return Err(RunError::ContractGap(format!(
                 "self_shielding: material nuclides lack table coverage: {}",
                 uncovered.join(", ")
-            ));
+            )));
         }
         Ok(ShieldPlan {
             covered,

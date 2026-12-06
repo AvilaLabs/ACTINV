@@ -17,6 +17,7 @@ impl PreparedRun {
         phi: &[f64],
         bulk_inv: &composition::IsotopeInventory,
         yield_factors: &BTreeMap<(i32, i32, i32, i32), f64>,
+        profiler: &mut RunProfiler,
     ) -> Result<CollapseInputs, String> {
         // ---- self-shielding (P19): the plan is fixed once per run — effective
         // dilution comes from the declared material composition, not evolved
@@ -31,17 +32,20 @@ impl PreparedRun {
                         );
                     }
                 }
-                Some(crate::shielding::ShieldPlan::build(
-                    prepared.table.as_ref(),
-                    prepared.geometry.as_ref(),
-                    prepared.mixture.as_ref(),
-                    &prepared.options,
-                    bulk_inv,
-                    lib.boundaries_ev(),
-                    spec.material.density_g_cm3,
-                    self.temperature_K.get(),
-                    spec.options.require_shielding_complete,
-                )?)
+                Some(
+                    crate::shielding::ShieldPlan::build(
+                        prepared.table.as_ref(),
+                        prepared.geometry.as_ref(),
+                        prepared.mixture.as_ref(),
+                        &prepared.options,
+                        bulk_inv,
+                        lib.boundaries_ev(),
+                        spec.material.density_g_cm3,
+                        self.temperature_K.get(),
+                        spec.options.require_shielding_complete,
+                    )
+                    .map_err(|error| profiler.refuse(error))?,
+                )
             }
             None => None,
         };

@@ -13,6 +13,7 @@
 //! the uncovered channels, folded into `dpa_nrt`, `dpa_arc` and the uncovered bounds. They were integrated at the
 //! displacement energy the table was built with, so a run whose `displacement_energy_eV` differs is refused.
 
+use crate::run::RunError;
 use actinv_data::composition::{self, MaterialKey};
 use actinv_data::damage_kinematic::{DamageTable2, TABLE_FORMAT_2, TABLE_UNITS_2};
 use serde::{Deserialize, Serialize};
@@ -548,6 +549,18 @@ impl PreparedDamageTable {
         displacement_energy_eV: &BTreeMap<String, f64>,
         require_complete: bool,
     ) -> Result<DamagePlan, String> {
+        self.plan_classified(composition_atoms, displacement_energy_eV, require_complete)
+            .map_err(String::from)
+    }
+
+    /// [`Self::plan`] with the kind of a refusal kept: the `require_complete` coverage check is a
+    /// `ContractGap`, every other error `Failed`.
+    pub(crate) fn plan_classified(
+        &self,
+        composition_atoms: &BTreeMap<(i32, i32), f64>,
+        displacement_energy_eV: &BTreeMap<String, f64>,
+        require_complete: bool,
+    ) -> Result<DamagePlan, RunError> {
         // per-element coverage: element row covers the whole element; nuclide rows cover
         // specific composition nuclides of that element
         let mut element_rows: BTreeSet<i32> = BTreeSet::new();
@@ -577,10 +590,10 @@ impl PreparedDamageTable {
             }
         }
         if require_complete && !uncovered.is_empty() {
-            return Err(format!(
+            return Err(RunError::ContractGap(format!(
                 "damage: material targets lack table coverage: {}",
                 uncovered.join(", ")
-            ));
+            )));
         }
         let mut covered_elements_ed = BTreeMap::new();
         let mut displacement_sources = BTreeMap::new();
@@ -604,7 +617,8 @@ impl PreparedDamageTable {
                 _ => {
                     return Err(format!(
                         "damage: covered element '{symbol}' has no positive displacement_energy_eV"
-                    ));
+                    )
+                    .into());
                 }
             }
         }
@@ -618,12 +632,14 @@ impl PreparedDamageTable {
                     Some(&built) => {
                         return Err(format!(
                             "damage: displacement_energy_eV for '{symbol}' ({ed}) differs from the {built} eV the table-2 recoil integrals were built with; rebuild the table with --displacement-energy {symbol}={ed}"
-                        ));
+                        )
+                        .into());
                     }
                     None => {
                         return Err(format!(
                             "damage: the table-2 file carries no displacement energy for covered element '{symbol}'"
-                        ));
+                        )
+                        .into());
                     }
                 }
             }
@@ -920,6 +936,28 @@ mod tests {
         let no_ed = BTreeMap::new();
         let err = table.plan(&composition, &no_ed, false).unwrap_err();
         assert!(err.contains("Fe") && err.contains("displacement_energy_eV"));
+    }
+
+    #[test]
+    fn plan_classified_tags_only_the_coverage_refusal_as_a_gap() {
+        let table = PreparedDamageTable::from_json(
+            &table_json(serde_json::json!({"Fe56": [1.0, 1.0]})),
+            "neutron",
+        )
+        .unwrap();
+        let composition = BTreeMap::from([((26054, 0), 5.845e-2), ((26056, 0), 0.91754)]);
+        let ed = BTreeMap::from([("Fe".to_owned(), 40.0)]);
+        let gap = table.plan_classified(&composition, &ed, true).unwrap_err();
+        assert!(gap.is_contract_gap(), "{gap}");
+        assert_eq!(
+            gap.message(),
+            table.plan(&composition, &ed, true).unwrap_err()
+        );
+        // a covered element with no displacement energy is a refusal of the spec, not a coverage gap
+        let missing_ed = table
+            .plan_classified(&composition, &BTreeMap::new(), false)
+            .unwrap_err();
+        assert!(!missing_ed.is_contract_gap(), "{missing_ed}");
     }
 
     #[test]

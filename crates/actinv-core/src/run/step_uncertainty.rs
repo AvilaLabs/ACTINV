@@ -8,7 +8,7 @@ pub(super) fn build_step_uncertainty(
     nominal: &ResponseSnapshot,
     alternate: &ResponseSnapshot,
     context: &ResponseContext<'_>,
-) -> Result<StepUncertainty, String> {
+) -> Result<StepUncertainty, RunError> {
     let mut responses = BTreeMap::new();
     for response in selected_responses(options, nominal) {
         // Compact tangents -> dense parameter positions: uncovered
@@ -304,9 +304,9 @@ pub(super) fn build_step_uncertainty(
         report.isomer = isomer;
         report.design = design;
         if options.require_complete && report.coverage != "complete" {
-            return Err(format!(
+            return Err(RunError::ContractGap(format!(
                 "uncertainty response '{response}' has partial coverage in a requested channel"
-            ));
+            )));
         }
         responses.insert(response, report);
     }

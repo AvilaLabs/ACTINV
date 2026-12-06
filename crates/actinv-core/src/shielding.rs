@@ -8,6 +8,7 @@
 //! this module only consumes it. Factors interpolate linearly in ln(sigma0)
 //! and in sqrt(T), clamped at the grid ends.
 
+use crate::run::RunError;
 use actinv_data::composition;
 use std::collections::BTreeMap;
 
@@ -104,9 +105,9 @@ impl ShieldPlan {
         material_density_g_cm3: Option<f64>,
         temperature_K: f64,
         require_complete: bool,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, RunError> {
         match (table, geometry, mixture) {
-            (Some(table), None, None) => table.plan_with_overrides(
+            (Some(table), None, None) => table.plan_with_overrides_classified(
                 composition_atoms,
                 &options.dilution,
                 options.sigma0_b,
@@ -114,13 +115,13 @@ impl ShieldPlan {
                 temperature_K,
                 require_complete,
             ),
-            (None, Some(geometry), None) => geometry.plan_for_material(
+            (None, Some(geometry), None) => geometry.plan_for_material_classified(
                 composition_atoms,
                 boundaries_ev,
                 material_density_g_cm3,
                 require_complete,
             ),
-            (None, None, Some(mixture)) => mixture.plan(
+            (None, None, Some(mixture)) => mixture.plan_classified(
                 composition_atoms,
                 boundaries_ev,
                 temperature_K,

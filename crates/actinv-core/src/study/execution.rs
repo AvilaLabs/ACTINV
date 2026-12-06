@@ -3,7 +3,7 @@
 
 use super::canonical::{canonical_json, sha256_path};
 use super::document::{Study, RECORD_SCHEMA};
-use crate::run::{PreparedRun, RunResult};
+use crate::run::{PreparedRun, RunError, RunResult};
 use crate::spec::Spec;
 use serde_json::{json, Value};
 use std::fs;
@@ -38,6 +38,11 @@ impl PreparedCache {
     }
 
     pub(super) fn run_prepared(&mut self, spec: &Spec) -> Result<RunResult, String> {
+        self.run_prepared_classified(spec).map_err(String::from)
+    }
+
+    /// [`Self::run_prepared`] with the kind of a refusal kept, for the case record's status.
+    pub(super) fn run_prepared_classified(&mut self, spec: &Spec) -> Result<RunResult, RunError> {
         let no_reuse = std::env::var_os("ACTINV_STUDY_NO_REUSE").is_some();
         let sig = if no_reuse {
             String::new()
@@ -50,11 +55,21 @@ impl PreparedCache {
             self.wall_s += t0.elapsed().as_secs_f64();
             self.count += 1;
             if no_reuse {
-                return p.run(spec, "study");
+                return p.run_classified(spec, "study");
             }
             self.map.insert(sig.clone(), p);
         }
-        self.map[&sig].run(spec, "study")
+        self.map[&sig].run_classified(spec, "study")
+    }
+}
+
+/// The status a case that did not run is recorded under. It follows the kind the refusal was raised
+/// with and never the words of its message: a missing file whose text says "not found" is `failed`.
+pub(super) fn refusal_status(error: &RunError) -> &'static str {
+    if error.is_contract_gap() {
+        "contract_gap"
+    } else {
+        "failed"
     }
 }
 

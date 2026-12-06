@@ -6,6 +6,7 @@ use super::pointwise::{
 };
 use super::table::analytic_sigma_p_b;
 use super::{name_of, GroupScales, PreparedNuclide, ShieldPlan, CHANNELS};
+use crate::run::RunError;
 use actinv_data::activation::{parse_evaluations, Evaluation, Projectile};
 use actinv_data::groups::GroupStructure;
 use actinv_data::normalize::{normalize_tape, NormalizeProfile};
@@ -223,12 +224,12 @@ const PLAN_MEMO_CAP: usize = 4096;
 /// never held while computing: a rayon thread waiting inside the reconstruction may be handed another region's
 /// solve, which must not block on a value that thread is itself computing. Concurrent first callers may each
 /// compute; the computation is deterministic, so whichever value is kept is the same.
-fn memoized<K: Ord, T: Clone>(
+fn memoized<K: Ord, T: Clone, E>(
     memo: &Mutex<BTreeMap<K, T>>,
     key: K,
     cap: usize,
-    compute: impl FnOnce() -> Result<T, String>,
-) -> Result<T, String> {
+    compute: impl FnOnce() -> Result<T, E>,
+) -> Result<T, E> {
     let lock = || memo.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(value) = lock().get(&key) {
         return Ok(value.clone());
@@ -377,6 +378,24 @@ impl PreparedMixture {
         temperature_K: f64,
         require_complete: bool,
     ) -> Result<ShieldPlan, String> {
+        self.plan_classified(
+            composition_atoms,
+            boundaries_ev,
+            temperature_K,
+            require_complete,
+        )
+        .map_err(String::from)
+    }
+
+    /// [`Self::plan`] with the refusal's kind: missing evaluation coverage under `require_complete` is a
+    /// [`RunError::ContractGap`], every other error [`RunError::Failed`].
+    pub fn plan_classified(
+        &self,
+        composition_atoms: &BTreeMap<(i32, i32), f64>,
+        boundaries_ev: &[f64],
+        temperature_K: f64,
+        require_complete: bool,
+    ) -> Result<ShieldPlan, RunError> {
         let key = (
             composition_atoms
                 .iter()
@@ -439,7 +458,7 @@ impl PreparedMixture {
         boundaries_ev: &[f64],
         temperature_K: f64,
         require_complete: bool,
-    ) -> Result<ShieldPlan, String> {
+    ) -> Result<ShieldPlan, RunError> {
         if boundaries_ev.len() < 2
             || boundaries_ev
                 .iter()
@@ -484,16 +503,16 @@ impl PreparedMixture {
             );
         }
         if self.require_complete && !missing_significant.is_empty() {
-            return Err(format!(
+            return Err(RunError::ContractGap(format!(
                 "self_shielding.mixture.require_complete: material nuclides above 1e-6 atom fraction lack an evaluation file: {}",
                 missing_significant.join(", ")
-            ));
+            )));
         }
         if require_complete && !uncovered.is_empty() {
-            return Err(format!(
+            return Err(RunError::ContractGap(format!(
                 "self_shielding: material nuclides lack evaluation data: {}",
                 uncovered.join(", ")
-            ));
+            )));
         }
         let groups = GroupStructure {
             name: "self-shielding run groups".into(),

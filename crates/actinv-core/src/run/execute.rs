@@ -78,6 +78,7 @@ impl PreparedRun {
             phi,
             &bulk_inv,
             &yield_factors,
+            profiler,
         )?;
         // ---- named cross-section overrides (P124, OVER ACROSS): a view over the library that
         // substitutes the named rows' collapsed values, so rates, optical depth and mode
@@ -156,7 +157,9 @@ impl PreparedRun {
             kerma_uncovered,
             kerma_damage_uncovered,
             kerma_terms,
-        } = self.kerma_setup(spec, lib, ch, phi, &extra_spectra, &bulk_inv)?;
+        } = self
+            .kerma_setup(spec, lib, ch, phi, &extra_spectra, &bulk_inv)
+            .map_err(|error| profiler.refuse(error))?;
         let has_power = sched.iter().any(|step| step.power_w_per_g.is_some());
         if has_power {
             if kerma_loaded.is_none() {
@@ -446,11 +449,16 @@ impl PreparedRun {
                             .into(),
                     );
                 }
-                Some(prepared.table.plan(
-                    &bulk_inv,
-                    &prepared.options.displacement_energy_eV,
-                    prepared.options.require_complete,
-                )?)
+                Some(
+                    prepared
+                        .table
+                        .plan_classified(
+                            &bulk_inv,
+                            &prepared.options.displacement_energy_eV,
+                            prepared.options.require_complete,
+                        )
+                        .map_err(|error| profiler.refuse(error))?,
+                )
             }
             None => None,
         };
@@ -1368,18 +1376,21 @@ impl PreparedRun {
                     if std::env::var_os("ACTINV_TRACE").is_some() {
                         eprintln!("ACTINV_TRACE step={si} unc_emit_start");
                     }
-                    let built = Some(build_step_uncertainty(
-                        runtime,
-                        options,
-                        &nominal,
-                        &alternate,
-                        &ResponseContext {
-                            keep: &keep,
-                            positions: &pos,
-                            chain: ch,
-                            nuclides,
-                        },
-                    )?);
+                    let built = Some(
+                        build_step_uncertainty(
+                            runtime,
+                            options,
+                            &nominal,
+                            &alternate,
+                            &ResponseContext {
+                                keep: &keep,
+                                positions: &pos,
+                                chain: ch,
+                                nuclides,
+                            },
+                        )
+                        .map_err(|error| profiler.refuse(error))?,
+                    );
                     if std::env::var_os("ACTINV_TRACE").is_some() {
                         eprintln!("ACTINV_TRACE step={si} unc_emit_done");
                     }

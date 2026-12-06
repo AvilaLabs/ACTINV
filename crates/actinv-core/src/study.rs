@@ -15,10 +15,11 @@
 //! layer certifies completion and accounting, not scientific qualification.
 use self::canonical::{canonical_json, sha256_hex, sha256_path};
 use self::comparison::evaluate_comparison;
-use self::execution::{case_resumable, write_partial_record, PreparedCache};
+use self::execution::{case_resumable, refusal_status, write_partial_record, PreparedCache};
 use self::refinement::evaluate_refinement;
 use self::responses::extract_per_time;
 use self::robustness::{evaluate_robustness, robustness_config_sha};
+use crate::run::RunError;
 use serde_json::{json, Map, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -176,7 +177,8 @@ pub fn execute(
         }
         let rec = match study
             .case_spec(&id, base)
-            .and_then(|spec| prep.run_prepared(&spec).map(|rr| (spec, rr)))
+            .map_err(RunError::Failed)
+            .and_then(|spec| prep.run_prepared_classified(&spec).map(|rr| (spec, rr)))
         {
             Ok((spec, rr)) => {
                 let outv = serde_json::to_value(&rr).map_err(|e| format!("serialise {id}: {e}"))?;
@@ -207,23 +209,19 @@ pub fn execute(
                 rec
             }
             Err(e) => {
-                let gap = e.contains("family_not_qualified")
-                    || e.contains("not in the qualified")
-                    || e.contains("template_revoked")
-                    || e.contains("coverage")
-                    || e.contains("not found");
-                if gap {
+                let status = refusal_status(&e);
+                if e.is_contract_gap() {
                     n_gap += 1;
                 } else {
                     n_failed += 1;
                 }
                 json!({
                     "case_id": id,
-                    "status": if gap { "contract_gap" } else { "failed" },
+                    "status": status,
                     "evidence_kind": "fresh",
                     "spec_sha256": cent["spec_sha256"],
                     "wall_s": started.elapsed().as_secs_f64(),
-                    "error": e,
+                    "error": e.message(),
                 })
             }
         };

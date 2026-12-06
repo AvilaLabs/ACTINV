@@ -1,6 +1,7 @@
 //! Geometry self-shielding (P129): resolved resonance lines and the universal sigmoid curve.
 
 use super::{name_of, GroupScales, PreparedNuclide, ShieldPlan};
+use crate::run::RunError;
 use actinv_data::activation::{parse_evaluations, Projectile};
 use actinv_data::composition::{self, MaterialKey};
 use actinv_data::normalize::{normalize_tape, NormalizeProfile};
@@ -499,8 +500,7 @@ impl PreparedGeometry {
         self.plan_for_material(composition_atoms, boundaries_ev, None, require_complete)
     }
 
-    /// [`Self::plan`] for a material of known density: a geometry without its own density takes
-    /// `material_density_g_cm3`, and the two must agree when both are given.
+    /// [`Self::plan_for_material`] with a [`String`] error, for callers that do not file refusals by kind.
     pub fn plan_for_material(
         &self,
         composition_atoms: &BTreeMap<(i32, i32), f64>,
@@ -508,6 +508,25 @@ impl PreparedGeometry {
         material_density_g_cm3: Option<f64>,
         require_complete: bool,
     ) -> Result<ShieldPlan, String> {
+        self.plan_for_material_classified(
+            composition_atoms,
+            boundaries_ev,
+            material_density_g_cm3,
+            require_complete,
+        )
+        .map_err(String::from)
+    }
+
+    /// [`Self::plan`] for a material of known density: a geometry without its own density takes
+    /// `material_density_g_cm3`, and the two must agree when both are given. Missing resonance coverage under
+    /// `require_complete` is a [`RunError::ContractGap`], every other error [`RunError::Failed`].
+    pub fn plan_for_material_classified(
+        &self,
+        composition_atoms: &BTreeMap<(i32, i32), f64>,
+        boundaries_ev: &[f64],
+        material_density_g_cm3: Option<f64>,
+        require_complete: bool,
+    ) -> Result<ShieldPlan, RunError> {
         let density_g_cm3 =
             crate::spec::resolve_geometry_density(self.density_g_cm3, material_density_g_cm3)?;
         if boundaries_ev.len() < 2
@@ -525,7 +544,8 @@ impl PreparedGeometry {
             if !composition_atoms.keys().any(|&key| entry.matches(key)) {
                 return Err(format!(
                     "self_shielding.geometry.choose names '{raw}', which is not in the material"
-                ));
+                )
+                .into());
             }
         }
         let mut covered = BTreeMap::new();
@@ -551,7 +571,7 @@ impl PreparedGeometry {
                 }
                 return Err(format!(
                     "self_shielding.geometry.choose selects {name}, but no resonance file supplies it"
-                ));
+                ).into());
             };
             let number_density = atoms_per_gram * density_g_cm3;
             // group -> (sum of w*G, sum of w, resonance count)
@@ -615,10 +635,10 @@ impl PreparedGeometry {
             densities.insert(name, number_density);
         }
         if require_complete && !uncovered.is_empty() {
-            return Err(format!(
+            return Err(RunError::ContractGap(format!(
                 "self_shielding: material nuclides lack resonance data: {}",
                 uncovered.join(", ")
-            ));
+            )));
         }
         let mut unused: Vec<String> = self
             .lines

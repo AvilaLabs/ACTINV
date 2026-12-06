@@ -628,6 +628,31 @@ impl PreparedRun {
         self.run_with_collapse(spec, entry_point, None)
     }
 
+    /// [`Self::run`] with the kind of a refusal kept: `ContractGap` when a coverage check the spec asked
+    /// for found the data short, `Failed` for any other error. The message is the one `run` returns.
+    pub fn run_classified(&self, spec: &Spec, entry_point: &str) -> Result<RunResult, RunError> {
+        let started = crate::clock::Instant::now();
+        let mut profiler = RunProfiler::from_environment();
+        let physical = spec.physical_inputs().map_err(RunError::from)?;
+        let result = self.run_started_profiled(
+            spec,
+            &physical,
+            entry_point,
+            started,
+            &mut profiler,
+            None,
+            None,
+        );
+        profiler.emit(started.elapsed());
+        result.map_err(|message| {
+            if profiler.contract_gap {
+                RunError::ContractGap(message)
+            } else {
+                RunError::Failed(message)
+            }
+        })
+    }
+
     /// [`Self::run`] taking the base-spectrum row values from a batched collapse. They are used
     /// only if `cell.phi` is bitwise the run's base spectrum; the result is the same either way.
     pub fn run_with_collapse(

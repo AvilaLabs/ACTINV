@@ -11,7 +11,7 @@ impl PreparedRun {
         phi: &[f64],
         extra_spectra: &[&[f64]],
         bulk_inv: &composition::IsotopeInventory,
-    ) -> Result<KermaSetup, String> {
+    ) -> Result<KermaSetup, RunError> {
         let kerma_loaded = match &spec.kerma {
             Some(options) => Some(LoadedKerma::load(
                 options,
@@ -55,10 +55,10 @@ impl PreparedRun {
                 } else {
                     ""
                 };
-                return Err(format!(
+                return Err(RunError::ContractGap(format!(
                     "kerma: material nuclides lack table coverage: {}{absent_note}",
                     kerma_uncovered.join(", ")
-                ));
+                )));
             }
         }
         let kerma_terms: Vec<Vec<KermaTerm>> = match &kerma_loaded {

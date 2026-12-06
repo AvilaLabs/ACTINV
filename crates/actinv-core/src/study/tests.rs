@@ -291,3 +291,40 @@ fn canonical_json_is_key_stable() {
     let a = canonical_json(&json!({"b": 1, "a": [2.0, {"z": null}]}));
     assert_eq!(a, r#"{"a":[2.0,{"z":null}],"b":1}"#);
 }
+
+#[test]
+fn a_case_is_a_contract_gap_only_by_the_kind_of_its_refusal() {
+    use super::execution::refusal_status;
+    // the same words in either kind: the status follows the kind, never the message
+    let words = "library 'x.npz' not found; coverage lacking";
+    assert_eq!(
+        refusal_status(&RunError::Failed(words.to_owned())),
+        "failed"
+    );
+    assert_eq!(
+        refusal_status(&RunError::ContractGap(words.to_owned())),
+        "contract_gap"
+    );
+    assert_eq!(
+        refusal_status(&RunError::ContractGap("tagged by type".to_owned())),
+        "contract_gap"
+    );
+    // an untyped message, however it reads, converts to a failure
+    let converted = RunError::from(words.to_owned());
+    assert_eq!(refusal_status(&converted), "failed");
+    assert_eq!(converted.message(), words);
+    assert_eq!(String::from(converted), words);
+}
+
+#[test]
+fn a_missing_flux_file_is_a_failed_case_not_a_gap() {
+    let mut v = study_json();
+    v["cases"]["spectra"][0]["flux_file"] = json!("no_such_dir/not found.flux");
+    let s: Study = serde_json::from_value(v).unwrap();
+    let e = s
+        .case_spec("a__s1__p", Path::new("."))
+        .map_err(RunError::Failed)
+        .unwrap_err();
+    assert!(e.message().contains("flux_file read"), "{e}");
+    assert_eq!(super::execution::refusal_status(&e), "failed");
+}
