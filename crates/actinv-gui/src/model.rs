@@ -338,40 +338,40 @@ pub enum Drive {
 }
 
 impl Drive {
-    pub const ALL: [Drive; 4] = [
-        Drive::Flux,
-        Drive::WallLoading,
-        Drive::PowerPerCm3,
-        Drive::PowerPerGram,
+    pub const ALL: [Self; 4] = [
+        Self::Flux,
+        Self::WallLoading,
+        Self::PowerPerCm3,
+        Self::PowerPerGram,
     ];
     /// The schedule-step field this drive writes.
     pub fn key(self) -> &'static str {
         match self {
-            Drive::Flux => "flux",
-            Drive::WallLoading => "wall_loading_MW_m2",
-            Drive::PowerPerCm3 => "power_W_cm3",
-            Drive::PowerPerGram => "power_W_per_g",
+            Self::Flux => "flux",
+            Self::WallLoading => "wall_loading_MW_m2",
+            Self::PowerPerCm3 => "power_W_cm3",
+            Self::PowerPerGram => "power_W_per_g",
         }
     }
     pub fn label(self) -> &'static str {
         match self {
-            Drive::Flux => "Flux multiplier",
-            Drive::WallLoading => "Wall loading",
-            Drive::PowerPerCm3 => "Power W/cm3",
-            Drive::PowerPerGram => "Power W/g",
+            Self::Flux => "Flux multiplier",
+            Self::WallLoading => "Wall loading",
+            Self::PowerPerCm3 => "Power W/cm3",
+            Self::PowerPerGram => "Power W/g",
         }
     }
     /// Unit shown beside the value; empty for the dimensionless flux multiplier.
     pub fn unit(self) -> &'static str {
         match self {
-            Drive::Flux => "",
-            Drive::WallLoading => "MW/m2",
-            Drive::PowerPerCm3 => "W/cm3",
-            Drive::PowerPerGram => "W/g",
+            Self::Flux => "",
+            Self::WallLoading => "MW/m2",
+            Self::PowerPerCm3 => "W/cm3",
+            Self::PowerPerGram => "W/g",
         }
     }
     pub fn is_power(self) -> bool {
-        matches!(self, Drive::PowerPerCm3 | Drive::PowerPerGram)
+        matches!(self, Self::PowerPerCm3 | Self::PowerPerGram)
     }
 }
 

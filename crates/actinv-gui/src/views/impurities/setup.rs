@@ -211,7 +211,7 @@ pub(super) fn setup_view(
             .num_columns(2)
             .spacing([18., 6.])
             .show(ui, |ui| {
-                for s in state.scalars.iter_mut() {
+                for s in &mut state.scalars {
                     let (_, name, unit) = SCALARS
                         .iter()
                         .find(|(id, _, _)| *id == s.id)

@@ -161,7 +161,7 @@ pub(super) fn steps_card(ui: &mut egui::Ui, state: &mut WasteState, steps: &[(u6
         .map(|(n, t)| (*n, model::readable_time(*t)))
         .collect();
     forms::card(ui, |ui| {
-        forms::step_choice(ui, "class", &labelled, &mut state.skipped)
+        forms::step_choice(ui, "class", &labelled, &mut state.skipped);
     });
 }
 

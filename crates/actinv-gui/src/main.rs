@@ -1,4 +1,21 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+// Lints the desktop and browser roots pass beyond the workspace set: actinv-core's ratchet
+// (docs/maintainers/CODE_STYLE.md, "Lint ratchet").
+#![warn(
+    clippy::cast_lossless,
+    clippy::derive_partial_eq_without_eq,
+    clippy::elidable_lifetime_names,
+    clippy::explicit_iter_loop,
+    clippy::if_not_else,
+    clippy::iter_on_single_items,
+    clippy::manual_let_else,
+    clippy::redundant_clone,
+    clippy::semicolon_if_nothing_returned,
+    clippy::stable_sort_primitive,
+    clippy::str_to_string,
+    clippy::uninlined_format_args,
+    clippy::use_self
+)]
 
 mod app;
 mod capture;
@@ -66,7 +83,7 @@ fn calculation_worker() -> Result<(), String> {
     } else if schema.as_deref() == Some(jobs::JOB_SCHEMA) {
         jobs::run_on_solver_stack(jobs::Job::from_json(&input)?)?.to_value()
     } else {
-        let spec = actinv_core::spec::Spec::from_json(&input).map_err(|e| e.to_string())?;
+        let spec = actinv_core::spec::Spec::from_json(&input)?;
         worker::run_in_solver_thread(spec)?
     };
     serde_json::to_writer(std::io::stdout(), &result).map_err(|e| e.to_string())?;

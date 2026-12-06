@@ -157,7 +157,9 @@ impl Desktop {
         });
         if let Some(path) = path {
             // Save resolved paths so Save As cannot silently change input meaning.
-            let value = if path.parent() != Some(self.base.as_path()) {
+            let value = if path.parent() == Some(self.base.as_path()) {
+                self.document.clone()
+            } else {
                 match model::resolve_inputs(&self.document, &self.base)
                     .and_then(|s| serde_json::to_value(s).map_err(|e| e.to_string()))
                 {
@@ -167,8 +169,6 @@ impl Desktop {
                         return false;
                     }
                 }
-            } else {
-                self.document.clone()
             };
             match model::write_json(&path, &value) {
                 Ok(()) => {

@@ -129,7 +129,7 @@ impl Desktop {
         let screen = match self.screen_document() {
             Ok(s) => s,
             Err(e) => {
-                self.impurities.message = Some(Err(e.clone()));
+                self.impurities.message = Some(Err(e));
                 return;
             }
         };

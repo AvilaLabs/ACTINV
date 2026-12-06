@@ -853,7 +853,7 @@ fn by_step_plot(ui: &mut egui::Ui, result: &model::ResultDocument, route: &Route
         .x_axis_label(if on_time { "Time (s)" } else { "Step" })
         .y_axis_label("Route contribution (atoms / g)")
         .show(ui, |p| {
-            p.line(Line::new("Selected route", points).color(color))
+            p.line(Line::new("Selected route", points).color(color));
         });
 }
 

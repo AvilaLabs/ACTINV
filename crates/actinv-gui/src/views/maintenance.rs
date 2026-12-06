@@ -78,7 +78,7 @@ impl Default for MaintenanceState {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum MaintenanceAction {
     None,
     /// Choose a run result or a dose-rate table and pass it to [`MaintenanceState::add_file`].
@@ -175,7 +175,7 @@ impl MaintenanceState {
         let plan: Plan =
             serde_json::from_value(value).map_err(|e| format!("{}: {e}", path.display()))?;
         let base = path.parent().unwrap_or(std::path::Path::new("."));
-        let mut fresh = MaintenanceState {
+        let mut fresh = Self {
             use_open: false,
             ..Default::default()
         };

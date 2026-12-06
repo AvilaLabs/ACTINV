@@ -51,7 +51,7 @@ pub const JOB_SCHEMA: &str = "actinv-gui-job-1";
 pub const RESULT_SCHEMA: &str = "actinv-gui-job-result-1";
 
 /// One job: the command, its main input document, where its files go, and its other arguments.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Job {
     pub command: Command,
     pub document: Value,
@@ -72,7 +72,7 @@ struct Envelope {
 
 impl Job {
     /// Parse and check an `actinv-gui-job-1` envelope. Nothing on disk is touched.
-    pub fn from_json(text: &str) -> Result<Job, String> {
+    pub fn from_json(text: &str) -> Result<Self, String> {
         let envelope: Envelope =
             serde_json::from_str(text).map_err(|e| format!("job envelope: {e}"))?;
         if envelope.schema != JOB_SCHEMA {
@@ -81,7 +81,7 @@ impl Job {
                 envelope.schema
             ));
         }
-        let job = Job {
+        let job = Self {
             command: envelope.command,
             document: envelope.document,
             out_dir: envelope.out_dir,
@@ -173,7 +173,7 @@ impl Job {
 }
 
 /// What a job produced.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobResult {
     pub command: Command,
     /// 0, or 3 when the check ran and failed and its output is written.
@@ -196,7 +196,7 @@ impl JobResult {
     }
 
     /// Read a result the worker returned.
-    pub fn from_value(value: &Value) -> Result<JobResult, String> {
+    pub fn from_value(value: &Value) -> Result<Self, String> {
         if value["schema"] != RESULT_SCHEMA {
             return Err(format!("not a {RESULT_SCHEMA} document"));
         }
@@ -214,8 +214,8 @@ struct Outcome {
 }
 
 impl Outcome {
-    fn new(primary: &'static str, summary: Value, message: String) -> Outcome {
-        Outcome {
+    fn new(primary: &'static str, summary: Value, message: String) -> Self {
+        Self {
             primary: Some(primary),
             summary: bounded(summary),
             message,

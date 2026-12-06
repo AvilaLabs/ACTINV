@@ -29,7 +29,7 @@ pub const SCREEN_SCHEMA: &str = "actinv-impurities-1";
 pub const RESULT_SCHEMA: &str = "actinv-impurities-result-1";
 
 /// What the shell must do after the page was drawn.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum ImpuritiesAction {
     None,
     /// Run the screen (desktop) — the shell builds it with `screen_document`.

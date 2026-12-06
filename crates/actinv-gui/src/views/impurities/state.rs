@@ -17,9 +17,9 @@ pub enum Role {
 impl Role {
     pub(super) fn label(self) -> &'static str {
         match self {
-            Role::Balance => "Balance",
-            Role::Fixed => "Fixed",
-            Role::Impurity => "Impurity",
+            Self::Balance => "Balance",
+            Self::Fixed => "Fixed",
+            Self::Impurity => "Impurity",
         }
     }
 }

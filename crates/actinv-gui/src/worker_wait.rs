@@ -29,7 +29,7 @@ impl Process for std::process::Child {
     type Error = std::io::Error;
 
     fn try_wait(&mut self) -> Result<Option<Self::Status>, Self::Error> {
-        std::process::Child::try_wait(self)
+        Self::try_wait(self)
     }
 
     fn terminate_and_wait(&mut self) -> Result<Self::Status, Self::Error> {

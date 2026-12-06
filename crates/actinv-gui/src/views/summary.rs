@@ -7,7 +7,7 @@ use egui_plot::{Line, Plot, PlotPoints, Points};
 use serde_json::Value;
 
 /// What the shell must do after the summary was drawn.
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum SummaryAction {
     None,
     /// Select this computed step (zero-based).

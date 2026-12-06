@@ -41,15 +41,15 @@ pub enum Change {
 impl Change {
     fn kind(&self) -> &'static str {
         match self {
-            Change::Element { .. } => "Element content",
-            Change::Flux { .. } => "Flux",
-            Change::Step { .. } => "Step length",
+            Self::Element { .. } => "Element content",
+            Self::Flux { .. } => "Flux",
+            Self::Step { .. } => "Step length",
         }
     }
 }
 
 /// What the search makes as small or as large as it can.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Goal {
     pub lowest: bool,
     pub quantity: Quantity,
@@ -856,7 +856,7 @@ fn answer(
                 .on_hover_text("Puts these values into the problem; Undo edit takes them back out")
                 .clicked()
         {
-            action = Some(OptimizeAction::UseDesign(json!(axes), best_x.clone()));
+            action = Some(OptimizeAction::UseDesign(json!(axes), best_x));
         }
     }
     let ranked = result["ranked"].as_array().cloned().unwrap_or_default();

@@ -331,7 +331,7 @@ impl Desktop {
                         kept,
                         if hit { "warm" } else { "cold" }
                     ),
-                    _ => "isolated worker".to_string(),
+                    _ => "isolated worker".to_owned(),
                 };
                 ui.monospace(format!(
                     "latest: {} · {} ms · {} · spec sha256 {}… — every rendered point is bound to the spec that produced it",
@@ -391,8 +391,7 @@ impl Desktop {
                         self.sweep.handle = Some(h);
                         self.sweep.running = true;
                         self.report(Ok(format!(
-                            "Sweep running: {} generated specs through the {} path.",
-                            n, tier
+                            "Sweep running: {n} generated specs through the {tier} path."
                         )));
                     }
                     Err(e) => self.report(Err(format!("sweep launch: {e}"))),

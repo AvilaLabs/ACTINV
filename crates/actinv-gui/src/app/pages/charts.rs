@@ -172,7 +172,7 @@ impl Desktop {
         egui::CollapsingHeader::new("Which nuclides dominate activity?")
             .open(self.capture.as_ref().map(|_| true))
             .show(ui, |ui| {
-                crate::visuals::contributors(ui, step, &mut self.selected)
+                crate::visuals::contributors(ui, step, &mut self.selected);
             });
         ui.horizontal(|ui| {
             ui.label(format!("Activity  {:.4e} Bq/g", model::metric(step, 0, "")));

@@ -95,7 +95,7 @@ fn sweep_smoke(spec_path: &PathBuf, output: &Path) -> Result<(), String> {
         return Err("cancelled sweep left its cache root".into());
     }
     let cache_b = private_cache("sweep-b");
-    let b = sweep::spawn_sweep(points.clone(), 2, cache_b.clone())
+    let b = sweep::spawn_sweep(points.clone(), 2, cache_b)
         .map_err(|e| format!("sweep B spawn: {e}"))?;
     let mut b_done = 0usize;
     while let Ok(p) = b.rx.recv_timeout(Duration::from_secs(120)) {
@@ -147,7 +147,7 @@ fn sweep_smoke(spec_path: &PathBuf, output: &Path) -> Result<(), String> {
         "per_point_latency_ms": latencies_ms,
         "point_spec_sha256": point_shas,
     });
-    model::write_json(&output.join("sweep-smoke.json"), &report).map_err(|e| e.to_string())?;
+    model::write_json(&output.join("sweep-smoke.json"), &report)?;
     Ok(())
 }
 
@@ -243,8 +243,7 @@ fn sweep_screened_smoke(spec_path: &PathBuf, output: &Path) -> Result<(), String
         "kept_states": kept,
         "warm_after_first": done.iter().skip(1).all(|p| p.cache_hit == Some(true)),
     });
-    model::write_json(&output.join("sweep-screened-smoke.json"), &report)
-        .map_err(|e| e.to_string())?;
+    model::write_json(&output.join("sweep-screened-smoke.json"), &report)?;
     Ok(())
 }
 
@@ -266,7 +265,7 @@ fn sweep_live_smoke(spec_path: &PathBuf, output: &Path) -> Result<(), String> {
 
     let h = sweep::spawn_sweep_live(sweep::SCREEN_BMIN)
         .map_err(|e| format!("live probe spawn: {e}"))?;
-    for p in points.iter() {
+    for p in &points {
         h.submit(9, p.clone());
     }
     let mut done = Vec::new();
@@ -374,7 +373,7 @@ fn sweep_live_smoke(spec_path: &PathBuf, output: &Path) -> Result<(), String> {
         "flux_only_point_solved": true,
         "flux_only_point_ms": fs.elapsed_ms,
     });
-    model::write_json(&output.join("sweep-live-smoke.json"), &report).map_err(|e| e.to_string())?;
+    model::write_json(&output.join("sweep-live-smoke.json"), &report)?;
     Ok(())
 }
 

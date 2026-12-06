@@ -8,7 +8,7 @@ use eframe::egui::{self, RichText};
 use serde_json::{Map, Value};
 
 /// One setting that differs from its default.
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Change {
     /// The dotted key, such as `options.temperature_K`.
     pub path: String,
@@ -77,13 +77,10 @@ pub fn show(ui: &mut egui::Ui, document: &Value) -> Option<Target> {
     let mut open = None;
     ui.set_width(ui.available_width());
     ui.heading("Settings you changed");
-    let found = match changes(document) {
-        Ok(found) => found,
-        Err(_) => {
-            // the problem card above shows the solver's reason
-            ui.weak("Settings are listed here once the problem reads as valid.");
-            return None;
-        }
+    let Ok(found) = changes(document) else {
+        // the problem card above shows the solver's reason
+        ui.weak("Settings are listed here once the problem reads as valid.");
+        return None;
     };
     if found.is_empty() {
         ui.label("None. Every setting beyond the problem above is at its default.");

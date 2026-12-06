@@ -415,7 +415,7 @@ mod tests {
             asked.borrow_mut().insert(path.to_path_buf());
             path != wanted
         };
-        let mut with_unknown = references.clone();
+        let mut with_unknown = references;
         with_unknown.push("catalog:no-such-artifact".to_owned());
         assert_eq!(
             catalog_status(&with_unknown, &catalog, root, &without_library),

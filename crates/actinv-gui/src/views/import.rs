@@ -36,14 +36,14 @@ pub enum ImportAction {
 }
 
 /// A file the shell has read: its name and its text.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Slot {
     pub name: String,
     pub text: String,
 }
 
 /// One line of the keyword report.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
     pub keyword: String,
     pub line: usize,
@@ -52,7 +52,7 @@ pub struct Row {
 }
 
 /// An input the converted problem still lacks, and the page that supplies it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Required {
     pub field: String,
     pub keyword: Option<String>,
@@ -156,10 +156,10 @@ pub fn report_rows(report: &Value) -> Vec<Row> {
             entries
                 .iter()
                 .map(|entry| Row {
-                    keyword: entry["keyword"].as_str().unwrap_or("").to_string(),
+                    keyword: entry["keyword"].as_str().unwrap_or("").to_owned(),
                     line: entry["line"].as_u64().unwrap_or(0) as usize,
                     status: parse_status(entry["status"].as_str().unwrap_or("")),
-                    detail: entry["detail"].as_str().unwrap_or("").to_string(),
+                    detail: entry["detail"].as_str().unwrap_or("").to_owned(),
                 })
                 .collect()
         })
@@ -220,13 +220,13 @@ pub fn required_additions(report: &Value) -> Vec<Required> {
             items
                 .iter()
                 .map(|item| {
-                    let field = item["field"].as_str().unwrap_or("").to_string();
+                    let field = item["field"].as_str().unwrap_or("").to_owned();
                     Required {
                         target: target_for_field(&field),
                         field,
-                        keyword: item["keyword"].as_str().map(str::to_string),
+                        keyword: item["keyword"].as_str().map(str::to_owned),
                         line: item["line"].as_u64().map(|line| line as usize),
-                        reason: item["reason"].as_str().unwrap_or("").to_string(),
+                        reason: item["reason"].as_str().unwrap_or("").to_owned(),
                     }
                 })
                 .collect()
@@ -403,7 +403,7 @@ pub fn report_file_name(deck_name: &str) -> String {
         _ => name,
     };
     if stem.is_empty() {
-        "deck.import.json".to_string()
+        "deck.import.json".to_owned()
     } else {
         format!("{stem}.import.json")
     }
@@ -918,7 +918,7 @@ mod tests {
             done.rows.len()
         );
         assert_eq!(done.counts.unsupported, 1);
-        assert_eq!(done.unsupported, vec![("FROBNICATE".to_string(), 5)]);
+        assert_eq!(done.unsupported, vec![("FROBNICATE".to_owned(), 5)]);
         let row = done
             .rows
             .iter()

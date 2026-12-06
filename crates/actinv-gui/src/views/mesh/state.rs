@@ -14,56 +14,53 @@ pub enum FluxFormat {
 }
 
 impl FluxFormat {
-    pub const ALL: [FluxFormat; 5] = [
-        FluxFormat::Openmc,
-        FluxFormat::Meshtal,
-        FluxFormat::Mctal,
-        FluxFormat::Fispact,
-        FluxFormat::Actinv,
+    pub const ALL: [Self; 5] = [
+        Self::Openmc,
+        Self::Meshtal,
+        Self::Mctal,
+        Self::Fispact,
+        Self::Actinv,
     ];
 
     pub fn label(self) -> &'static str {
         match self {
-            FluxFormat::Openmc => "OpenMC statepoint",
-            FluxFormat::Meshtal => "MCNP meshtal",
-            FluxFormat::Mctal => "MCNP mctal",
-            FluxFormat::Fispact => "FISPACT-II fluxes",
-            FluxFormat::Actinv => "ACTINV flux file",
+            Self::Openmc => "OpenMC statepoint",
+            Self::Meshtal => "MCNP meshtal",
+            Self::Mctal => "MCNP mctal",
+            Self::Fispact => "FISPACT-II fluxes",
+            Self::Actinv => "ACTINV flux file",
         }
     }
 
     /// The `import-flux` format name; `None` for a flux file ACTINV wrote already.
     pub fn name(self) -> Option<&'static str> {
         match self {
-            FluxFormat::Openmc => Some("openmc"),
-            FluxFormat::Meshtal => Some("meshtal"),
-            FluxFormat::Mctal => Some("mctal"),
-            FluxFormat::Fispact => Some("fispact"),
-            FluxFormat::Actinv => None,
+            Self::Openmc => Some("openmc"),
+            Self::Meshtal => Some("meshtal"),
+            Self::Mctal => Some("mctal"),
+            Self::Fispact => Some("fispact"),
+            Self::Actinv => None,
         }
     }
 
     /// Whether the format names a tally and needs the source rate to make it absolute.
     pub fn tally(self) -> bool {
-        matches!(
-            self,
-            FluxFormat::Openmc | FluxFormat::Meshtal | FluxFormat::Mctal
-        )
+        matches!(self, Self::Openmc | Self::Meshtal | Self::Mctal)
     }
 
     pub fn filter(self) -> (&'static str, &'static [&'static str]) {
         match self {
-            FluxFormat::Openmc => ("OpenMC statepoint", &["h5"]),
-            FluxFormat::Meshtal => ("MCNP meshtal", &["msht", "meshtal", "txt"]),
-            FluxFormat::Mctal => ("MCNP mctal", &["m", "mctal", "txt"]),
-            FluxFormat::Fispact => ("FISPACT-II fluxes", &["fluxes", "txt", "dat"]),
-            FluxFormat::Actinv => ("ACTINV flux file", &["ndjson"]),
+            Self::Openmc => ("OpenMC statepoint", &["h5"]),
+            Self::Meshtal => ("MCNP meshtal", &["msht", "meshtal", "txt"]),
+            Self::Mctal => ("MCNP mctal", &["m", "mctal", "txt"]),
+            Self::Fispact => ("FISPACT-II fluxes", &["fluxes", "txt", "dat"]),
+            Self::Actinv => ("ACTINV flux file", &["ndjson"]),
         }
     }
 }
 
 /// A flux file a mesh run can read, pinned by its hash.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Flux {
     pub path: PathBuf,
     pub sha256: String,
@@ -142,23 +139,23 @@ pub enum Code {
 }
 
 impl Code {
-    pub const ALL: [Code; 4] = [Code::Openmc, Code::Mcnp, Code::Serpent, Code::Alara];
+    pub const ALL: [Self; 4] = [Self::Openmc, Self::Mcnp, Self::Serpent, Self::Alara];
 
     pub fn label(self) -> &'static str {
         match self {
-            Code::Openmc => "OpenMC (XML)",
-            Code::Mcnp => "MCNP (SDEF)",
-            Code::Serpent => "Serpent",
-            Code::Alara => "ALARA",
+            Self::Openmc => "OpenMC (XML)",
+            Self::Mcnp => "MCNP (SDEF)",
+            Self::Serpent => "Serpent",
+            Self::Alara => "ALARA",
         }
     }
 
     pub fn name(self) -> &'static str {
         match self {
-            Code::Openmc => "openmc",
-            Code::Mcnp => "mcnp",
-            Code::Serpent => "serpent",
-            Code::Alara => "alara",
+            Self::Openmc => "openmc",
+            Self::Mcnp => "mcnp",
+            Self::Serpent => "serpent",
+            Self::Alara => "alara",
         }
     }
 }
@@ -173,7 +170,7 @@ pub struct Limit {
 }
 
 /// A named group of cells the facility check gives one verdict.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Component {
     pub name: String,
     pub cells: String,
@@ -240,7 +237,7 @@ impl Default for MeshState {
 }
 
 /// What the page must do after the form was drawn.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MeshAction {
     None,
     PickSource,

@@ -7,7 +7,7 @@ use serde_json::Value;
 use std::sync::mpsc;
 
 /// Declared sweep axes only — arbitrary JSON edits are not a sweep axis.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SweepAxis {
     /// wt% of one element; the rest of the composition is renormalized to
     /// keep the wt_percent basis consistent.
@@ -73,7 +73,7 @@ pub fn sweep_specs(
         ));
     }
     let mut out = Vec::with_capacity(points.len());
-    for &v in points.iter() {
+    for &v in points {
         if !v.is_finite() {
             return Err("sweep point is not finite".into());
         }
@@ -336,9 +336,8 @@ pub fn spawn_sweep_live(bmin: f64) -> Result<LiveSweepHandle, String> {
             let (lock, cvar) = &*worker_pending;
             loop {
                 let taken = {
-                    let mut slot = match lock.lock() {
-                        Ok(s) => s,
-                        Err(_) => return,
+                    let Ok(mut slot) = lock.lock() else {
+                        return;
                     };
                     loop {
                         if cancel_rx.try_recv().is_ok() {

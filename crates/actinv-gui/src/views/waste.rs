@@ -49,9 +49,9 @@ pub enum Source {
 impl Source {
     fn label(self) -> &'static str {
         match self {
-            Source::Waste => "Waste classification",
-            Source::IntrusionScreen => "Intrusion-screen result: its Part 61 classification",
-            Source::Twin => "Facility twin result: its waste classification",
+            Self::Waste => "Waste classification",
+            Self::IntrusionScreen => "Intrusion-screen result: its Part 61 classification",
+            Self::Twin => "Facility twin result: its waste classification",
         }
     }
 }
@@ -858,7 +858,8 @@ mod tests {
     #[test]
     fn intrusion_and_twin_results_carry_the_waste_result_as_a_member() {
         let inner = cooling_series();
-        let screen = json!({"schema": "actinv-waste-intrusion-screen-result-1", "classification": inner.clone()});
+        let screen =
+            json!({"schema": "actinv-waste-intrusion-screen-result-1", "classification": inner});
         let twin = json!({"spec": "actinv-twin-result-1", "waste_classification": inner});
         assert_eq!(parse(&screen).unwrap().source, Source::IntrusionScreen);
         assert_eq!(parse(&twin).unwrap().source, Source::Twin);

@@ -7,7 +7,7 @@ use eframe::egui::{self, RichText};
 use serde_json::Value;
 
 /// One setup step as Check & run reports it.
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Line {
     pub target: Target,
     pub title: &'static str,

@@ -91,7 +91,7 @@ fn boundaries(doc: &Value) -> Result<Vec<f64>, String> {
         Some(name) => GroupStructure::named(name).and_then(|group| {
             group
                 .map(|g| g.boundaries_ev)
-                .ok_or_else(|| "Choose a recognized group structure first.".to_string())
+                .ok_or_else(|| "Choose a recognized group structure first.".to_owned())
         }),
         None => Err("Choose a recognized group structure first.".into()),
     }

@@ -68,7 +68,7 @@ pub(super) fn optimize_job(job: &Job) -> Result<Outcome, String> {
             "optimize: {} evals, best {} ({}), {:.1} s -> {}",
             summary.n_evals,
             if summary.infeasible {
-                "none (infeasible box)".to_string()
+                "none (infeasible box)".to_owned()
             } else {
                 format!("eval {}", summary.best_feasible.unwrap_or(0))
             },
@@ -467,12 +467,12 @@ pub(super) fn doctor_job(job: &Job) -> Result<Outcome, String> {
     };
     let mut text = report.text;
     let (exit, message) = match report.failure {
-        None => (0, text.lines().last().unwrap_or_default().to_string()),
+        None => (0, text.lines().last().unwrap_or_default().to_owned()),
         Some((2, message)) => return Err(message),
         Some((_, message)) => {
             text.push_str(&message);
             text.push('\n');
-            (3, message.lines().next().unwrap_or_default().to_string())
+            (3, message.lines().next().unwrap_or_default().to_owned())
         }
     };
     write_file(&job.path("doctor.txt"), &text)?;

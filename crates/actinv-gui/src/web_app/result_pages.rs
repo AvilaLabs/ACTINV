@@ -286,7 +286,7 @@ impl Workbench {
         }
         let step = &result.steps()[self.step];
         ui.collapsing("Which nuclides dominate activity?", |ui| {
-            visuals::contributors(ui, step, &mut self.selected)
+            visuals::contributors(ui, step, &mut self.selected);
         });
         ui.horizontal_wrapped(|ui| {
             ui.label(format!("Activity  {:.4e} Bq/g", model::metric(step, 0, "")));

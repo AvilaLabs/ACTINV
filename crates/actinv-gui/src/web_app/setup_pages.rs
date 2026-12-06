@@ -175,7 +175,7 @@ impl Workbench {
                     })
                     .y_axis_formatter(|mark, _| crate::visuals::compact_number(mark.value))
                     .show(ui, |plot| {
-                        plot.line(Line::new("Incident spectrum", points).color(accent))
+                        plot.line(Line::new("Incident spectrum", points).color(accent));
                     });
             }
             ui.collapsing("Edit group values", |ui| {
@@ -206,7 +206,7 @@ impl Workbench {
             }
             if !started_empty {
                 ui.collapsing("Spectrum by physical energy", |ui| {
-                    visuals::spectrum(ui, &this.problem)
+                    visuals::spectrum(ui, &this.problem);
                 });
             }
             ui.collapsing("Import or paste group values", |ui| {

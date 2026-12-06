@@ -12,7 +12,7 @@ pub struct PhotonsState {
     log_dose: bool,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum PhotonsAction {
     None,
     /// Open a setup page (e.g. Target::Outputs to enable photons).
@@ -268,7 +268,7 @@ fn group_chart(ui: &mut egui::Ui, id: &str, name: &str, groups: &Value, accent: 
         .x_axis_label("Photon energy (MeV)")
         .y_axis_label("Photons / s / g per group")
         .show(ui, |p| {
-            p.bar_chart(egui_plot::BarChart::new(name, bars).color(accent))
+            p.bar_chart(egui_plot::BarChart::new(name, bars).color(accent));
         });
 }
 
@@ -372,13 +372,13 @@ fn groups_csv(step: &Value) -> Option<String> {
 /// A number as `{:.4e}`, or a dash for an absent or null field.
 fn cell(v: &Value) -> String {
     v.as_f64()
-        .map_or_else(|| "-".to_string(), |x| format!("{x:.4e}"))
+        .map_or_else(|| "-".to_owned(), |x| format!("{x:.4e}"))
 }
 
 /// A dose field, or the words saying it is not reported.
 fn reported(v: &Value) -> String {
     v.as_f64()
-        .map_or_else(|| "not reported".to_string(), |x| format!("{x:.4e}"))
+        .map_or_else(|| "not reported".to_owned(), |x| format!("{x:.4e}"))
 }
 
 /// Table rows for a per-nuclide list: the nuclide name, then each key, largest `sort_key` first.
@@ -388,7 +388,7 @@ fn nuclide_rows(list: &Value, keys: &[&str], sort_key: &str) -> Vec<Vec<String>>
     entries
         .into_iter()
         .map(|e| {
-            let mut row = vec![e["nuclide"].as_str().unwrap_or("").to_string()];
+            let mut row = vec![e["nuclide"].as_str().unwrap_or("").to_owned()];
             row.extend(keys.iter().map(|k| cell(&e[*k])));
             row
         })
@@ -433,7 +433,7 @@ fn source_summary(ps: &Value) -> String {
         cell(&ps["source_power_W_g"]),
         ps["represented_gamma_power_fraction"]
             .as_f64()
-            .map_or_else(|| "-".to_string(), |f| format!("{:.2}%", 100. * f)),
+            .map_or_else(|| "-".to_owned(), |f| format!("{:.2}%", 100. * f)),
     )
 }
 
@@ -452,7 +452,7 @@ fn brems_summary(b: &Value) -> String {
 /// Label and value rows of the dose-rate card.
 fn dose_rows(ps: &Value) -> Vec<(String, String)> {
     let mut rows = vec![(
-        "Contact, semi-infinite slab (Gy / h)".to_string(),
+        "Contact, semi-infinite slab (Gy / h)".to_owned(),
         reported(&ps["contact_gamma_air_dose_proxy_Gy_h"]),
     )];
     let brems = &ps["bremsstrahlung"];
@@ -525,7 +525,7 @@ fn sum_of(a: &Value, b: &Value) -> Option<f64> {
 fn dose_notes(ps: &Value) -> Vec<String> {
     let mut notes = Vec::new();
     if ps["contact_gamma_air_dose_proxy_Gy_h"].is_null() {
-        let mut note = "The contact dose is not reported at this step. It needs a photon response covering the material's elements, and photon power below the response's lowest energy must stay under 1e-4 of the step's photon power.".to_string();
+        let mut note = "The contact dose is not reported at this step. It needs a photon response covering the material's elements, and photon power below the response's lowest energy must stay under 1e-4 of the step's photon power.".to_owned();
         if let Some(coverage) = ps["dose_response_power_coverage"].as_f64() {
             note.push_str(&format!(" Response power coverage here: {coverage:.4}."));
         }

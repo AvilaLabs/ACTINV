@@ -24,17 +24,17 @@ impl Group {
     /// Whether the sidebar folds the group's pages away until it is opened or one of its pages is
     /// current. The setup steps and the results are always listed.
     pub fn folds(self) -> bool {
-        matches!(self, Group::Studies | Group::Tools)
+        matches!(self, Self::Studies | Self::Tools)
     }
 
     /// Sidebar caption; `None` for a group listed without one.
     pub fn caption(self) -> Option<&'static str> {
         match self {
-            Group::Start => None,
-            Group::Setup => Some("SET UP"),
-            Group::Results => Some("RESULTS"),
-            Group::Studies => Some("STUDIES"),
-            Group::Tools => Some("TOOLS"),
+            Self::Start => None,
+            Self::Setup => Some("SET UP"),
+            Self::Results => Some("RESULTS"),
+            Self::Studies => Some("STUDIES"),
+            Self::Tools => Some("TOOLS"),
         }
     }
 }
@@ -69,106 +69,106 @@ pub enum Page {
 
 impl Page {
     /// Every page in sidebar order. Pages of one group are contiguous.
-    pub const ALL: [Page; 24] = [
-        Page::Start,
-        Page::Material,
-        Page::Schedule,
-        Page::Spectrum,
-        Page::Outputs,
-        Page::CheckRun,
-        Page::Summary,
-        Page::Charts,
-        Page::Tables,
-        Page::Photons,
-        Page::Pathways,
-        Page::Waste,
-        Page::Ledger,
-        Page::Export,
-        Page::Impurities,
-        Page::Certify,
-        Page::Optimize,
-        Page::Sweep,
-        Page::Mesh,
-        Page::Compare,
-        Page::Measurements,
-        Page::Maintenance,
-        Page::Data,
-        Page::Advanced,
+    pub const ALL: [Self; 24] = [
+        Self::Start,
+        Self::Material,
+        Self::Schedule,
+        Self::Spectrum,
+        Self::Outputs,
+        Self::CheckRun,
+        Self::Summary,
+        Self::Charts,
+        Self::Tables,
+        Self::Photons,
+        Self::Pathways,
+        Self::Waste,
+        Self::Ledger,
+        Self::Export,
+        Self::Impurities,
+        Self::Certify,
+        Self::Optimize,
+        Self::Sweep,
+        Self::Mesh,
+        Self::Compare,
+        Self::Measurements,
+        Self::Maintenance,
+        Self::Data,
+        Self::Advanced,
     ];
 
     /// The setup steps in the order the flow walks them.
-    pub const STEPS: [Page; 5] = [
-        Page::Material,
-        Page::Schedule,
-        Page::Spectrum,
-        Page::Outputs,
-        Page::CheckRun,
+    pub const STEPS: [Self; 5] = [
+        Self::Material,
+        Self::Schedule,
+        Self::Spectrum,
+        Self::Outputs,
+        Self::CheckRun,
     ];
 
     pub fn label(self) -> &'static str {
         match self {
-            Page::Start => "Start",
-            Page::Material => "Material",
-            Page::Schedule => "Irradiation & cooling",
-            Page::Spectrum => "Source & spectrum",
-            Page::Outputs => "What to compute",
-            Page::CheckRun => "Check & run",
-            Page::Summary => "Summary",
-            Page::Charts => "Time history",
-            Page::Tables => "Nuclides",
-            Page::Photons => "Photons & dose",
-            Page::Pathways => "Pathways",
-            Page::Waste => "Waste class",
-            Page::Ledger => "Evidence",
-            Page::Export => "Export",
-            Page::Impurities => "Impurities",
-            Page::Certify => "Certify",
-            Page::Optimize => "Optimize",
-            Page::Sweep => "Sweep",
-            Page::Mesh => "Mesh & transport",
-            Page::Compare => "Compare",
-            Page::Measurements => "Measurements",
-            Page::Maintenance => "Maintenance",
-            Page::Data => "Data",
-            Page::Advanced => "Advanced JSON",
+            Self::Start => "Start",
+            Self::Material => "Material",
+            Self::Schedule => "Irradiation & cooling",
+            Self::Spectrum => "Source & spectrum",
+            Self::Outputs => "What to compute",
+            Self::CheckRun => "Check & run",
+            Self::Summary => "Summary",
+            Self::Charts => "Time history",
+            Self::Tables => "Nuclides",
+            Self::Photons => "Photons & dose",
+            Self::Pathways => "Pathways",
+            Self::Waste => "Waste class",
+            Self::Ledger => "Evidence",
+            Self::Export => "Export",
+            Self::Impurities => "Impurities",
+            Self::Certify => "Certify",
+            Self::Optimize => "Optimize",
+            Self::Sweep => "Sweep",
+            Self::Mesh => "Mesh & transport",
+            Self::Compare => "Compare",
+            Self::Measurements => "Measurements",
+            Self::Maintenance => "Maintenance",
+            Self::Data => "Data",
+            Self::Advanced => "Advanced JSON",
         }
     }
 
     pub fn group(self) -> Group {
         match self {
-            Page::Start => Group::Start,
-            Page::Material | Page::Schedule | Page::Spectrum | Page::Outputs | Page::CheckRun => {
+            Self::Start => Group::Start,
+            Self::Material | Self::Schedule | Self::Spectrum | Self::Outputs | Self::CheckRun => {
                 Group::Setup
             }
-            Page::Summary
-            | Page::Charts
-            | Page::Tables
-            | Page::Photons
-            | Page::Pathways
-            | Page::Waste
-            | Page::Ledger
-            | Page::Export => Group::Results,
-            Page::Impurities
-            | Page::Certify
-            | Page::Optimize
-            | Page::Sweep
-            | Page::Mesh
-            | Page::Compare
-            | Page::Measurements
-            | Page::Maintenance => Group::Studies,
-            Page::Data | Page::Advanced => Group::Tools,
+            Self::Summary
+            | Self::Charts
+            | Self::Tables
+            | Self::Photons
+            | Self::Pathways
+            | Self::Waste
+            | Self::Ledger
+            | Self::Export => Group::Results,
+            Self::Impurities
+            | Self::Certify
+            | Self::Optimize
+            | Self::Sweep
+            | Self::Mesh
+            | Self::Compare
+            | Self::Measurements
+            | Self::Maintenance => Group::Studies,
+            Self::Data | Self::Advanced => Group::Tools,
         }
     }
 
     /// The step number of a setup page, counted from 1.
     pub fn step(self) -> Option<usize> {
-        Page::STEPS.iter().position(|p| *p == self).map(|i| i + 1)
+        Self::STEPS.iter().position(|p| *p == self).map(|i| i + 1)
     }
 
     /// The setup step after this one; Check & run is the last.
-    pub fn next_step(self) -> Option<Page> {
-        let i = Page::STEPS.iter().position(|p| *p == self)?;
-        Page::STEPS.get(i + 1).copied()
+    pub fn next_step(self) -> Option<Self> {
+        let i = Self::STEPS.iter().position(|p| *p == self)?;
+        Self::STEPS.get(i + 1).copied()
     }
 
     /// Pages that read the loaded result and show an empty state without one. The sidebar dims

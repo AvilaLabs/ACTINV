@@ -12,7 +12,7 @@ pub struct Instant;
 #[cfg(target_arch = "wasm32")]
 impl Instant {
     pub fn now() -> Self {
-        Instant
+        Self
     }
 
     pub fn elapsed(&self) -> std::time::Duration {

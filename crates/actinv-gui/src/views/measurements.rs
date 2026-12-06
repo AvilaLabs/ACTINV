@@ -65,7 +65,7 @@ pub struct Reading {
 }
 
 /// A finished fit, read back from the command's output.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fit {
     /// `actinv-reverse-1`.
     Plain(Value),
@@ -96,7 +96,7 @@ pub struct MeasurementsState {
 }
 
 /// What the page must do after the form was drawn.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MeasurementsAction {
     None,
     Fit,

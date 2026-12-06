@@ -53,82 +53,82 @@ pub enum Command {
 
 impl Command {
     #[cfg(test)]
-    pub const ALL: [Command; 22] = [
-        Command::Decide,
-        Command::Optimize,
-        Command::StudyRun,
-        Command::StudyValidate,
-        Command::WastePackage,
-        Command::WasteBounds,
-        Command::WasteUncertainty,
-        Command::WasteIntrusionScreen,
-        Command::Mesh,
-        Command::Twin,
-        Command::Reverse,
-        Command::ReverseQualified,
-        Command::EvalSpread,
-        Command::ImportFlux,
-        Command::ExportOpenmc,
-        Command::ExportMcnp,
-        Command::ExportOpenmcMesh,
-        Command::ExportR2s,
-        Command::ExportR2sJoint,
-        Command::ExportSource,
-        Command::DataVerify,
-        Command::Doctor,
+    pub const ALL: [Self; 22] = [
+        Self::Decide,
+        Self::Optimize,
+        Self::StudyRun,
+        Self::StudyValidate,
+        Self::WastePackage,
+        Self::WasteBounds,
+        Self::WasteUncertainty,
+        Self::WasteIntrusionScreen,
+        Self::Mesh,
+        Self::Twin,
+        Self::Reverse,
+        Self::ReverseQualified,
+        Self::EvalSpread,
+        Self::ImportFlux,
+        Self::ExportOpenmc,
+        Self::ExportMcnp,
+        Self::ExportOpenmcMesh,
+        Self::ExportR2s,
+        Self::ExportR2sJoint,
+        Self::ExportSource,
+        Self::DataVerify,
+        Self::Doctor,
     ];
 
     pub fn name(self) -> &'static str {
         match self {
-            Command::Decide => "decide",
-            Command::Optimize => "optimize",
-            Command::StudyRun => "study-run",
-            Command::StudyValidate => "study-validate",
-            Command::WastePackage => "waste-package",
-            Command::WasteBounds => "waste-bounds",
-            Command::WasteUncertainty => "waste-uncertainty",
-            Command::WasteIntrusionScreen => "waste-intrusion-screen",
-            Command::Mesh => "mesh",
-            Command::Twin => "twin",
-            Command::Reverse => "reverse",
-            Command::ReverseQualified => "reverse-qualified",
-            Command::EvalSpread => "eval-spread",
-            Command::ImportFlux => "import-flux",
-            Command::ExportOpenmc => "export-openmc",
-            Command::ExportMcnp => "export-mcnp",
-            Command::ExportOpenmcMesh => "export-openmc-mesh",
-            Command::ExportR2s => "export-r2s",
-            Command::ExportR2sJoint => "export-r2s-joint",
-            Command::ExportSource => "export-source",
-            Command::DataVerify => "data-verify",
-            Command::Doctor => "doctor",
+            Self::Decide => "decide",
+            Self::Optimize => "optimize",
+            Self::StudyRun => "study-run",
+            Self::StudyValidate => "study-validate",
+            Self::WastePackage => "waste-package",
+            Self::WasteBounds => "waste-bounds",
+            Self::WasteUncertainty => "waste-uncertainty",
+            Self::WasteIntrusionScreen => "waste-intrusion-screen",
+            Self::Mesh => "mesh",
+            Self::Twin => "twin",
+            Self::Reverse => "reverse",
+            Self::ReverseQualified => "reverse-qualified",
+            Self::EvalSpread => "eval-spread",
+            Self::ImportFlux => "import-flux",
+            Self::ExportOpenmc => "export-openmc",
+            Self::ExportMcnp => "export-mcnp",
+            Self::ExportOpenmcMesh => "export-openmc-mesh",
+            Self::ExportR2s => "export-r2s",
+            Self::ExportR2sJoint => "export-r2s-joint",
+            Self::ExportSource => "export-source",
+            Self::DataVerify => "data-verify",
+            Self::Doctor => "doctor",
         }
     }
 
     /// What the status bar says while the command runs.
     pub fn label(self) -> &'static str {
         match self {
-            Command::Decide => "Certifying the design",
-            Command::Optimize => "Searching designs",
-            Command::StudyRun => "Running the study",
-            Command::StudyValidate => "Checking the study",
-            Command::WastePackage => "Classifying the container",
-            Command::WasteBounds => "Classifying activity ranges",
-            Command::WasteUncertainty => "Sampling the waste class",
-            Command::WasteIntrusionScreen => "Screening for intrusion",
-            Command::Mesh => "Solving the mesh",
-            Command::Twin => "Checking the facility",
-            Command::Reverse | Command::ReverseQualified => "Fitting the flux to measurements",
-            Command::EvalSpread => "Solving with both decay libraries",
-            Command::ImportFlux => "Importing the mesh flux",
-            Command::ExportOpenmc
-            | Command::ExportMcnp
-            | Command::ExportOpenmcMesh
-            | Command::ExportR2s
-            | Command::ExportR2sJoint
-            | Command::ExportSource => "Writing the source",
-            Command::DataVerify => "Verifying the data",
-            Command::Doctor => "Checking the installation",
+            Self::Decide => "Certifying the design",
+            Self::Optimize => "Searching designs",
+            Self::StudyRun => "Running the study",
+            Self::StudyValidate => "Checking the study",
+            Self::WastePackage => "Classifying the container",
+            Self::WasteBounds => "Classifying activity ranges",
+            Self::WasteUncertainty => "Sampling the waste class",
+            Self::WasteIntrusionScreen => "Screening for intrusion",
+            Self::Mesh => "Solving the mesh",
+            Self::Twin => "Checking the facility",
+            Self::Reverse | Self::ReverseQualified => "Fitting the flux to measurements",
+            Self::EvalSpread => "Solving with both decay libraries",
+            Self::ImportFlux => "Importing the mesh flux",
+            Self::ExportOpenmc
+            | Self::ExportMcnp
+            | Self::ExportOpenmcMesh
+            | Self::ExportR2s
+            | Self::ExportR2sJoint
+            | Self::ExportSource => "Writing the source",
+            Self::DataVerify => "Verifying the data",
+            Self::Doctor => "Checking the installation",
         }
     }
 
@@ -137,14 +137,14 @@ impl Command {
     pub fn solves(self) -> bool {
         matches!(
             self,
-            Command::Decide
-                | Command::Optimize
-                | Command::StudyRun
-                | Command::WasteUncertainty
-                | Command::Mesh
-                | Command::Reverse
-                | Command::ReverseQualified
-                | Command::EvalSpread
+            Self::Decide
+                | Self::Optimize
+                | Self::StudyRun
+                | Self::WasteUncertainty
+                | Self::Mesh
+                | Self::Reverse
+                | Self::ReverseQualified
+                | Self::EvalSpread
         )
     }
 
@@ -152,24 +152,24 @@ impl Command {
     pub(super) fn needs_document(self) -> bool {
         matches!(
             self,
-            Command::Decide
-                | Command::Optimize
-                | Command::StudyRun
-                | Command::StudyValidate
-                | Command::WastePackage
-                | Command::WasteBounds
-                | Command::WasteUncertainty
-                | Command::WasteIntrusionScreen
-                | Command::Mesh
-                | Command::Twin
-                | Command::Reverse
-                | Command::ReverseQualified
-                | Command::EvalSpread
+            Self::Decide
+                | Self::Optimize
+                | Self::StudyRun
+                | Self::StudyValidate
+                | Self::WastePackage
+                | Self::WasteBounds
+                | Self::WasteUncertainty
+                | Self::WasteIntrusionScreen
+                | Self::Mesh
+                | Self::Twin
+                | Self::Reverse
+                | Self::ReverseQualified
+                | Self::EvalSpread
         )
     }
 
     /// Whether a rerun may continue in a non-empty `out_dir` (with `args.resume` true).
     pub fn resumable(self) -> bool {
-        matches!(self, Command::Optimize | Command::StudyRun | Command::Mesh)
+        matches!(self, Self::Optimize | Self::StudyRun | Self::Mesh)
     }
 }

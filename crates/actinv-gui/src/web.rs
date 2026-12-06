@@ -154,7 +154,7 @@ pub fn reachable(
 }
 
 /// What the engine reported for one run.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EngineEvent {
     /// Pack files fetched of those the round needs. Round 0 is the first answer; a later round
     /// checks it with more reactions.

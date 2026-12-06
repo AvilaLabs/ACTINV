@@ -55,7 +55,7 @@ pub fn spectrum(ui: &mut egui::Ui, doc: &Value) {
         .x_axis_formatter(|mark, _| format!("{:.1e}", 10_f64.powf(mark.value)))
         .y_axis_formatter(|mark, _| compact_number(mark.value))
         .show(ui, |p| {
-            p.line(Line::new("Incident group flux", points).color(color))
+            p.line(Line::new("Incident group flux", points).color(color));
         });
     ui.label("Step heights are group-integrated flux, not density per eV. Normalization and input ordering are applied as configured.");
 }
@@ -94,14 +94,14 @@ pub fn contributors(ui: &mut egui::Ui, step: &Value, selected: &mut String) {
             if (i - mark.value).abs() < 0.01 && i >= 0. {
                 entries
                     .get(i as usize)
-                    .map(|e| e.0.to_string())
+                    .map(|e| e.0.to_owned())
                     .unwrap_or_default()
             } else {
                 String::new()
             }
         })
         .show(ui, |p| {
-            p.bar_chart(BarChart::new("Activity share", bars).color(color))
+            p.bar_chart(BarChart::new("Activity share", bars).color(color));
         });
     ui.horizontal_wrapped(|ui| {
         for (name, v) in &entries {

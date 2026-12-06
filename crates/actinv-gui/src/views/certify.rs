@@ -18,29 +18,29 @@ pub enum Quantity {
 }
 
 impl Quantity {
-    pub(crate) const ALL: [Quantity; 6] = [
-        Quantity::Heat,
-        Quantity::GammaHeat,
-        Quantity::BetaHeat,
-        Quantity::AlphaHeat,
-        Quantity::Activity,
-        Quantity::NuclideActivity,
+    pub(crate) const ALL: [Self; 6] = [
+        Self::Heat,
+        Self::GammaHeat,
+        Self::BetaHeat,
+        Self::AlphaHeat,
+        Self::Activity,
+        Self::NuclideActivity,
     ];
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Quantity::Heat => "Decay heat",
-            Quantity::GammaHeat => "Gamma heat",
-            Quantity::BetaHeat => "Beta heat",
-            Quantity::AlphaHeat => "Alpha heat",
-            Quantity::Activity => "Activity",
-            Quantity::NuclideActivity => "Activity of one nuclide",
+            Self::Heat => "Decay heat",
+            Self::GammaHeat => "Gamma heat",
+            Self::BetaHeat => "Beta heat",
+            Self::AlphaHeat => "Alpha heat",
+            Self::Activity => "Activity",
+            Self::NuclideActivity => "Activity of one nuclide",
         }
     }
 
     pub(crate) fn unit(self) -> &'static str {
         match self {
-            Quantity::Activity | Quantity::NuclideActivity => "Bq/g",
+            Self::Activity | Self::NuclideActivity => "Bq/g",
             _ => "W/g",
         }
     }
@@ -55,24 +55,24 @@ pub enum Band {
 }
 
 impl Band {
-    pub(crate) const ALL: [Band; 3] = [Band::Conservative, Band::Normal, Band::Nominal];
+    pub(crate) const ALL: [Self; 3] = [Self::Conservative, Self::Normal, Self::Nominal];
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Band::Conservative => "Conservative band edge",
-            Band::Normal => "Normal band edge",
-            Band::Nominal => "Nominal value only",
+            Self::Conservative => "Conservative band edge",
+            Self::Normal => "Normal band edge",
+            Self::Nominal => "Nominal value only",
         }
     }
 
     /// The edge `decide` evaluates: the upper edge for an upper limit, the lower for a lower one.
     pub(crate) fn edge(self, at_most: bool) -> &'static str {
         match (self, at_most) {
-            (Band::Nominal, _) => "nominal",
-            (Band::Conservative, true) => "conservative_upper",
-            (Band::Conservative, false) => "conservative_lower",
-            (Band::Normal, true) => "normal_upper",
-            (Band::Normal, false) => "normal_lower",
+            (Self::Nominal, _) => "nominal",
+            (Self::Conservative, true) => "conservative_upper",
+            (Self::Conservative, false) => "conservative_lower",
+            (Self::Normal, true) => "normal_upper",
+            (Self::Normal, false) => "normal_lower",
         }
     }
 }
@@ -730,7 +730,7 @@ fn reaction_words(entry: &Value) -> String {
                 .collect()
         })
         .unwrap_or_default();
-    let mut unique = mts.clone();
+    let mut unique = mts;
     unique.dedup();
     format!("{symbol}{}{state} {}", za % 1000, unique.join(", "))
 }
@@ -815,7 +815,7 @@ mod tests {
                 .unwrap_err()
                 .contains("own name")
         );
-        let mut zero = heat.clone();
+        let mut zero = heat;
         zero.limit = 0.;
         assert!(decide_spec(doc.clone(), &[zero], &times, 5)
             .unwrap_err()

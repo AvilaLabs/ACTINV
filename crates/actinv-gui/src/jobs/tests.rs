@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 struct Scratch(PathBuf);
 
 impl Scratch {
-    fn new(tag: &str) -> Scratch {
+    fn new(tag: &str) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let path = std::env::temp_dir().join(format!(
             "actinv-gui-jobs-{tag}-{}-{}",
@@ -18,7 +18,7 @@ impl Scratch {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(&path).unwrap();
-        Scratch(path)
+        Self(path)
     }
 
     fn path(&self, name: &str) -> PathBuf {

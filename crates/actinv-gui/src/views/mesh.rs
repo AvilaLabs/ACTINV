@@ -110,7 +110,7 @@ pub fn show(ui: &mut egui::Ui, state: &mut MeshState, context: &Context) -> Mesh
                 ui.end_row();
                 if state.format.tally() {
                     ui.label("Tally");
-                    ui.add(egui::DragValue::new(&mut state.tally).range(1..=u32::MAX as u64));
+                    ui.add(egui::DragValue::new(&mut state.tally).range(1..=u64::from(u32::MAX)));
                     ui.end_row();
                     ui.label("Source rate");
                     ui.horizontal(|ui| {

@@ -65,7 +65,7 @@ pub(super) fn card(
                     egui::Checkbox::new(on, RichText::new(title).strong()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    show_status(ui, status)
+                    show_status(ui, status);
                 });
             });
             body(ui);

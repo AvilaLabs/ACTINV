@@ -21,28 +21,23 @@ pub enum Question {
 }
 
 impl Question {
-    pub const ALL: [Question; 4] = [
-        Question::Class,
-        Question::Container,
-        Question::Ranges,
-        Question::HowSure,
-    ];
+    pub const ALL: [Self; 4] = [Self::Class, Self::Container, Self::Ranges, Self::HowSure];
 
     pub fn title(self) -> &'static str {
         match self {
-            Question::Class => "What class is this result?",
-            Question::Container => "What class is a container of several items?",
-            Question::Ranges => "Which classes can it reach if activities are ranges?",
-            Question::HowSure => "How sure is the class?",
+            Self::Class => "What class is this result?",
+            Self::Container => "What class is a container of several items?",
+            Self::Ranges => "Which classes can it reach if activities are ranges?",
+            Self::HowSure => "How sure is the class?",
         }
     }
 
     pub fn note(self) -> &'static str {
         match self {
-            Question::Class => "Each step of the run, against the 10 CFR 61.55 tables",
-            Question::Container => "Plugs, rod sections and sealed sources averaged together",
-            Question::Ranges => "Activities known only as lower and upper values; no run needed",
-            Question::HowSure => "Samples the nuclear-data uncertainty; one solve per sample",
+            Self::Class => "Each step of the run, against the 10 CFR 61.55 tables",
+            Self::Container => "Plugs, rod sections and sealed sources averaged together",
+            Self::Ranges => "Activities known only as lower and upper values; no run needed",
+            Self::HowSure => "Samples the nuclear-data uncertainty; one solve per sample",
         }
     }
 }
@@ -176,7 +171,7 @@ fn six_figures(v: f64) -> String {
     let decimals = (5 - v.abs().log10().floor() as i32).max(0) as usize;
     let text = format!("{v:.decimals$}");
     if text.contains('.') {
-        text.trim_end_matches('0').trim_end_matches('.').to_string()
+        text.trim_end_matches('0').trim_end_matches('.').to_owned()
     } else {
         text
     }

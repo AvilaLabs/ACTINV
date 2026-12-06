@@ -9,7 +9,7 @@ fn scientific_views_and_optional_editors_render_in_both_themes_without_mutating_
         let app = Desktop::from_context(&ctx);
         ctx.set_theme(theme);
         ctx.memory_mut(|m| m.set_everything_is_visible(true));
-        let mut doc = app.document.clone();
+        let mut doc = app.document;
         let before = doc.clone();
         let result = model::tutorial_result();
         let mut selected = String::new();

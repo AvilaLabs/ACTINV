@@ -170,7 +170,7 @@ impl Desktop {
                         .unwrap_or_default()
                         .as_nanos()
                 ));
-                let handle = match crate::worker::spawn(spec, cache.clone()) {
+                let handle = match crate::worker::spawn(spec, cache) {
                     Ok(h) => h,
                     Err(error) => {
                         self.report(Err(error));

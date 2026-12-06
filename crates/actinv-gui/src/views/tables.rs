@@ -38,7 +38,7 @@ const MAX_CACHED: usize = 16;
 const FILTER_COLUMNS: [&str; 5] = ["nuclide", "element", "response", "group", "quantity"];
 
 /// What the shell must do after the page was drawn.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum TablesAction {
     None,
     /// The user asked to add `summary: {}` to the problem and run again.
@@ -174,7 +174,7 @@ impl TablesState {
     ) -> Arc<Vec<usize>> {
         let wanted = OrderKey {
             cache: key.clone(),
-            filter: filter.to_string(),
+            filter: filter.to_owned(),
             sort: sort.cloned(),
         };
         if let Some((have, rows)) = &self.order {
@@ -321,9 +321,9 @@ fn view_order(table: &ReportTable, filter: &str, sort: Option<(&str, bool)>) -> 
 /// A header click: a new column sorts ascending, the same column again descending, then off.
 fn next_sort(current: Option<&(String, bool)>, header: &str) -> Option<(String, bool)> {
     match current {
-        Some((name, false)) if name == header => Some((header.to_string(), true)),
+        Some((name, false)) if name == header => Some((header.to_owned(), true)),
         Some((name, true)) if name == header => None,
-        _ => Some((header.to_string(), false)),
+        _ => Some((header.to_owned(), false)),
     }
 }
 
@@ -396,7 +396,7 @@ pub fn show(
             egui::TextEdit::singleline(filter)
                 .hint_text(match &filter_header {
                     Some(header) => format!("{header} contains…"),
-                    None => "nothing to filter".to_string(),
+                    None => "nothing to filter".to_owned(),
                 })
                 .desired_width(180.),
         );
@@ -515,7 +515,7 @@ fn enable_summary_button(ui: &mut egui::Ui, action: TablesAction) -> TablesActio
     #[cfg(not(target_arch = "wasm32"))]
     let (label, text) = (
         "Enable and re-run",
-        "This result has no `summary` section. Enable and re-run adds `summary: {}` to the problem and runs it again.".to_string(),
+        "This result has no `summary` section. Enable and re-run adds `summary: {}` to the problem and runs it again.".to_owned(),
     );
     #[cfg(target_arch = "wasm32")]
     let (label, text) = (
@@ -728,13 +728,13 @@ mod tests {
     #[test]
     fn header_clicks_cycle_ascending_descending_off() {
         let first = next_sort(None, "atoms_per_g");
-        assert_eq!(first, Some(("atoms_per_g".to_string(), false)));
+        assert_eq!(first, Some(("atoms_per_g".to_owned(), false)));
         let second = next_sort(first.as_ref(), "atoms_per_g");
-        assert_eq!(second, Some(("atoms_per_g".to_string(), true)));
+        assert_eq!(second, Some(("atoms_per_g".to_owned(), true)));
         assert_eq!(next_sort(second.as_ref(), "atoms_per_g"), None);
         assert_eq!(
             next_sort(second.as_ref(), "nuclide"),
-            Some(("nuclide".to_string(), false))
+            Some(("nuclide".to_owned(), false))
         );
     }
 
@@ -753,7 +753,7 @@ mod tests {
         let other = ResultDocument::parse(doc.value.clone(), "another".into()).unwrap();
         assert_ne!(a, CacheKey::new(&Identity::of(&other), TableKind::Tab1, 1));
         // The same label and step count with different content is a different result.
-        let mut changed = doc.value.clone();
+        let mut changed = doc.value;
         changed["steps"][1]["t_s"] = json!(40.0);
         let changed = ResultDocument::parse(changed, "fixture".into()).unwrap();
         assert_ne!(identity, Identity::of(&changed));
