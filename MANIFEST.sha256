@@ -7001,7 +7001,7 @@ e6623f6e87e25466ed7ce09306d325bb891d673e4f3ccc42644a4cf34ebb82b9  ./scripts/smok
 be2cb281d0cc198f07c5f3727e0e3ed30aad48901084b1a340fe0726116903dd  ./scripts/test_golden_outputs.py
 9e05e011e7d3a1504b78bb7fd300e79b44bb9a8438e03f7683ad6a993eeba541  ./scripts/test_package_desktop.py
 16e412fe8990ead31b6f251a5b0394c617f7fd111cfc4dd21ccc6a21e67154c9  ./scripts/test_preflight.py
-c3aae3f9903a2b0519a99d7fb8621ce598c972e5315bafbacb61dc569848e9b9  ./scripts/test_prepare_web.py
+4d1f5ba5a5224af2a63db294252a3ccf8cb7e8a1e04d9997d11c8f29db93d122  ./scripts/test_prepare_web.py
 b95accb7448ea0a437671f371dc8ec54cefe42c89240719a3554c6dd9f437c26  ./scripts/test_python_objects.py
 1b517b675328ef6c27049bbd1ece3fd8258782283a984165952c61a134b7f1f4  ./scripts/test_run_p115_gate.py
 e9090787569cb63a4646dcc1350fc4a1494b73023f3a8300089ec10a39b61175  ./scripts/test_run_p116_gate.py
@@ -7044,7 +7044,7 @@ b93c8937a94b581b42b9d4b98ddda3f800bcc90c8be0a878f491244556463f61  ./web/download
 fd5016da6964afb5da58520f4362c50b71be13ea1516fd09fd521c0fbd0562d0  ./web/examples/impurities-result.json
 cf2d2b00e3c04ca677b6dd9f81adc645b72245011d13a43d008cfc32479f4318  ./web/examples/iron-result.json
 99e589dc32ec01200c1b505759b6126d091a2100efd0059d28b948c801fabab2  ./web/examples/manifest.json
-6694308f0e39af4605d08f9f66791063df3868c4daf3b50fed7ade4ada78c373  ./web/learn/build/README.md
+188ca82d30e38dc382c3d8f7043a7d1211f08753c4eb2ae5c8258f6c9d3515eb  ./web/learn/build/README.md
 36968df116bc9adbb5467a8e1fab1e9dcde959065833ea4033937f0d45862636  ./web/learn/build/first.py
 36ee8ab8df156465627c8599357e3681829376b45ffee33aa5f840de78c24d9f  ./web/learn/build/impurities.py
 42e3f65c11be9ccb7de6b862eecc4088d6b79fc36ebcc82600df0ea59964e40c  ./web/learn/build/maintenance.py
@@ -7052,6 +7052,7 @@ cf2d2b00e3c04ca677b6dd9f81adc645b72245011d13a43d008cfc32479f4318  ./web/examples
 28ed26dbe5afeb8d2e5273a658cf163357c327e47c889ef577f333d05fc73883  ./web/learn/build/make_impurities.py
 40571368c606216c608c8ec65014c6bce9e160a634edd6a50e4003162bd70e7c  ./web/learn/build/make_maintenance.py
 9434597226c07bb472fce1fbc6c3ca4530eab737598678d0291c36bfbeb6d96a  ./web/learn/build/make_routes.py
+17b9fc8cd0694992610bf79b54b9e648d054a8ace84407553a96500176e3c8ff  ./web/learn/build/make_uncertainty.py
 26452242f05f95c90cff86c14e58cf7ac505859d8cc4f3ad6839826c9648d43d  ./web/learn/build/make_waste.py
 47af0214a8653ad1ce404a7e3cb85fd6b8d9f8d409bc9dae007f7d10f01bcd4b  ./web/learn/build/routes.py
 e90e1d751d0eb41fc88d4376a4f64eee31890e87b7e8f663d8e2ca93e40697d1  ./web/learn/build/study.py
@@ -7074,7 +7075,7 @@ a893b25436853c4715602e6aa35ff577086d94c22e7ab895b83372cf12576f2c  ./web/learn/fi
 9efa40486780c9eec663654e13f5835ba36a549b1bae0c9f75677957a5a0acd8  ./web/learn/impurities/files/photon-response.json
 23484c62d781d500a370cd022aa368f10a7ea8832027da18feb2e517eea21e2f  ./web/learn/impurities/files/screen.json
 139cda60cafbf1a00b059d5959584d7c7c85dca7b177641dc96347042f67ca9c  ./web/learn/impurities/index.html
-40acc17935cced330ee7e17fbaf5d3c3380960e848c9ff57046424c2ecd99f10  ./web/learn/index.html
+1e6b3afe4f6bc0a99573daee6ecc80b1c8909016477632994f99fd23992cb04d  ./web/learn/index.html
 d66db6a285101a9271fb991f5e4f377fd451dfafb25b01a342c91b709a34f95d  ./web/learn/kit.js
 dd6d91bb4b7215697715a6324ad833a82e35be18b9f2a36a2d0fa8c96a929f70  ./web/learn/learn.css
 a3653dced8038e1849c4d75e34dd127c96bb8158949af30eff2465fb028019aa  ./web/learn/learn.js
@@ -7086,12 +7087,16 @@ e0cab01f87afd87e77d3784c1e147440046dbbf76b9ac3ae14760825630ebc3c  ./web/learn/ma
 9c54e5d0090582393e14e3d03d3d1a7ebf254473049b6779e0fe74cb36839d3c  ./web/learn/maintenance/files/plan.json
 b3538952636565bc72e55ecd3dc28ae6f0a150b2ace8879e9d581a9fa0959499  ./web/learn/maintenance/index.html
 581e04d2d15fab715a5bd978cb1339febeab75112c9f150f97db8638c86ed51b  ./web/learn/maintenance/plan-model.js
+76766642a0241d3923c19a493c04246d54d584563f1c7f1cb184ae722f0ce63f  ./web/learn/uncertainty/chapter.js
+e467c3d9b4be2dc62f47454db6b103e0bd2b2b347f8451809d7c32d6828761aa  ./web/learn/uncertainty/data/uncertainty-data.json
+42055e88ce9284c6885bbe247993d46d5ae1b17d06b0bf88b3620b3809b94d44  ./web/learn/uncertainty/files/bracket-band.json
+d5f62e08ba13465c5541475c30abbe33944e3999f8c8f4dec28ead27a1433058  ./web/learn/uncertainty/index.html
 094e9f4320fbe2ae6b91d47ee461b1feeaf70e1e75c914d023299fb3a7898365  ./web/learn/waste/chapter.js
 761450df7176b9fc550046b67262394a06f14b2a4d9ede65e764a12093f474a4  ./web/learn/waste/data/waste-data.json
 292c35c75f029a91ef39e2a39ffc18bba62d15e0cad74200db1e1c17446a5338  ./web/learn/waste/files/base.json
 375ee41c7d6f7a79e5f8b2623cf8f14daeaee4541d5109f8b23dab2d0f68f080  ./web/learn/waste/files/block.json
 fb250947ab318898e160cc30a6d88a7587d94a19b222373b193b401467338952  ./web/learn/waste/files/waste-screen.json
-da631eb03e07ffd7d389c8a045107d774b27908f5504d1368d2fa6b82c238992  ./web/learn/waste/index.html
+418bd21d5eadda30a19c8813e0f152d671f434ced18b554080fc17c2a48aae52  ./web/learn/waste/index.html
 b973110dba9367693ca73cbbb29dba80881002bd31bd638faadaefd9ef9df6c2  ./web/learn/where-from/chapter.js
 f89653f649c6e48a6a5195dc18e385cad275bc4efebb74e49c70790feef68d44  ./web/learn/where-from/data/routes-data.json
 9efa40486780c9eec663654e13f5835ba36a549b1bae0c9f75677957a5a0acd8  ./web/learn/where-from/files/photon-response.json

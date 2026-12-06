@@ -46,6 +46,7 @@ Run them from the repository root inside the bounded scope, as for chapter 1:
 | 3 `impurities/` | `make_impurities.py --work target/learn-work/impurities` | about 4 minutes |
 | 4 `maintenance/` | `make_maintenance.py --work target/learn-work/maintenance` | under a minute |
 | 5 `waste/` | `make_waste.py --work target/learn-work/waste-ch` | about 2 minutes |
+| 6 `uncertainty/` | `make_uncertainty.py --work target/learn-work/uncertainty` | about 3 minutes |
 
 The pages share `kit.js` (start-up, tabs, quiz, the file explorer and a practice terminal driven by recorded output).
 Each `chapter.js` holds its recorded output next to the command that printed it: the practice terminal's `script`
@@ -57,3 +58,13 @@ The impurity sliders of chapter 3 and the niobium slider of chapter 5 add each i
 impurity-free value, which is exact for activity, the clearance index and the waste-class sums and close for the
 contact dose proxy over these ranges (the page says so). Chapter 4's slider integrates the recorded dose-rate
 curves the way `actinv maintenance` does; at the tabulated waits it agrees with the plan within a percent.
+
+## Chapter 6
+
+`make_uncertainty.py` runs the bracket with uncertainty bands (data catalog 1.3.0's default covariance, the
+half-lives and a 1% tally error on every flux group) and again with 0.12 wt% cobalt. The page scales the flux and
+cobalt lines of its error budget exactly: the flux channel is linear in the tally error, and activation is linear
+in the starting atoms. The practice terminal's output (`actinv run` and two `jq` reads) is recorded by the script
+into `uncertainty-data.json`, from a build of master after P199, ahead of 1.8. The extra days in the budget read
+chapter 4's dose curve (`maintenance/data/maintenance-data.json`) and take the dose rate's uncertainty as the gamma
+power's; the page says so.

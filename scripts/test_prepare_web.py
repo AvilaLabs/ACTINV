@@ -65,7 +65,8 @@ class Course(unittest.TestCase):
         for name, data_file, script in (("where-from", "routes-data.json", "make_routes.py"),
                                         ("impurities", "impurities-data.json", "make_impurities.py"),
                                         ("maintenance", "maintenance-data.json", "make_maintenance.py"),
-                                        ("waste", "waste-data.json", "make_waste.py")):
+                                        ("waste", "waste-data.json", "make_waste.py"),
+                                        ("uncertainty", "uncertainty-data.json", "make_uncertainty.py")):
             chapter = ROOT / "web/learn" / name
             data = json.loads((chapter / "data" / data_file).read_text())
             pinned = data.get("files_sha256") or {"routes.json": data["problem_sha256"]}

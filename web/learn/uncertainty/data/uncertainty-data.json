@@ -1,0 +1,477 @@
+{
+ "about": "Learn ACTINV chapter 6; written by web/learn/build/make_uncertainty.py",
+ "actinv_version": "actinv 1.7.2",
+ "files_sha256": {
+  "bracket-band.json": "42055e88ce9284c6885bbe247993d46d5ae1b17d06b0bf88b3620b3809b94d44"
+ },
+ "mass_g": 20000.0,
+ "crew_day": 136,
+ "tally": 0.01,
+ "confidence_level": 0.95,
+ "normal_multiplier": 1.9599639845400536,
+ "steps": [
+  {
+   "when": "at shutdown",
+   "t_s": 63115200.0,
+   "gamma": {
+    "nominal": 1.8892553229456216e-06,
+    "unit": "W g^-1",
+    "relative": 0.030679062115832507,
+    "cross_sections": 0.03031187168722255,
+    "half_lives": 4.006842906593748e-06,
+    "flux_per_percent": 0.004732364215661675,
+    "flux_correlated_per_percent": 0.009999603595638128,
+    "interval": [
+     1.7756546708682004e-06,
+     2.0028559750230427e-06
+    ],
+    "coverage": "partial",
+    "parameters_outside": 768,
+    "made_outside": 0.015340542682700086
+   },
+   "nuclides": {
+    "Co60": {
+     "nominal": 251018.07819565473,
+     "unit": "Bq g^-1",
+     "relative": 0.014163010872445531,
+     "cross_sections": 0.0140568856933617,
+     "half_lives": 6.357322058379116e-05,
+     "flux_per_percent": 0.0017293929635563237,
+     "flux_correlated_per_percent": 0.009999973019730162,
+     "interval": [
+      244050.06956629697,
+      257986.0868250125
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 1.5488534198357418e-07
+    },
+    "Mn54": {
+     "nominal": 449208.5603651124,
+     "unit": "Bq g^-1",
+     "relative": 0.017613322973326448,
+     "cross_sections": 0.014499229220605548,
+     "half_lives": 5.1149983387578285e-05,
+     "flux_per_percent": 0.00999994409235606,
+     "flux_correlated_per_percent": 0.010000042964970467,
+     "interval": [
+      433701.21662748506,
+      464715.9041027397
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 8.657517568228945e-06
+    },
+    "Co58": {
+     "nominal": 755049.096175308,
+     "unit": "Bq g^-1",
+     "relative": 0.0227565906149061,
+     "cross_sections": 0.020441929443596116,
+     "half_lives": 5.301472538910745e-06,
+     "flux_per_percent": 0.009999495433863623,
+     "flux_correlated_per_percent": 0.010006331221124966,
+     "interval": [
+      721372.3223807004,
+      788725.8699699156
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 0.000646887061542327
+    },
+    "Fe55": {
+     "nominal": 2991286.6176377297,
+     "unit": "Bq g^-1",
+     "relative": 0.12887804651387463,
+     "cross_sections": 0.1286339728737209,
+     "half_lives": 0.0025208370480422197,
+     "flux_per_percent": 0.007516467024638958,
+     "flux_correlated_per_percent": 0.009999988884992792,
+     "interval": [
+      2235698.59734532,
+      3746874.6379301394
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 0.24884320594585516
+    }
+   }
+  },
+  {
+   "when": "one day later",
+   "t_s": 63201600.0,
+   "gamma": {
+    "nominal": 3.5106149260344404e-07,
+    "unit": "W g^-1",
+    "relative": 0.0115435943587257,
+    "cross_sections": 0.009469864864380518,
+    "half_lives": 3.09411363711529e-05,
+    "flux_per_percent": 0.0066011569300581845,
+    "flux_correlated_per_percent": 0.009997889359797006,
+    "interval": [
+     3.4311871608396587e-07,
+     3.590042691229222e-07
+    ],
+    "coverage": "partial",
+    "parameters_outside": 768,
+    "made_outside": 0.0517412712736773
+   },
+   "nuclides": {
+    "Co60": {
+     "nominal": 250928.93183682152,
+     "unit": "Bq g^-1",
+     "relative": 0.01416300336606562,
+     "cross_sections": 0.014056877922318228,
+     "half_lives": 6.354708488097099e-05,
+     "flux_per_percent": 0.0017293956147254358,
+     "flux_correlated_per_percent": 0.00999997301966372,
+     "interval": [
+      243963.4015121814,
+      257894.46216146165
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 1.54884946355597e-07
+    },
+    "Mn54": {
+     "nominal": 448211.8544293236,
+     "unit": "Bq g^-1",
+     "relative": 0.017613322148750186,
+     "cross_sections": 0.014499229220605545,
+     "half_lives": 5.0865250863179495e-05,
+     "flux_per_percent": 0.009999944092356059,
+     "flux_correlated_per_percent": 0.010000042964970467,
+     "interval": [
+      432738.9191787776,
+      463684.78967986954
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 8.657517568228942e-06
+    },
+    "Co58": {
+     "nominal": 749365.4581651802,
+     "unit": "Bq g^-1",
+     "relative": 0.022756295768858736,
+     "cross_sections": 0.02044159660138788,
+     "half_lives": 1.4261377370204954e-05,
+     "flux_per_percent": 0.009999496093254949,
+     "flux_correlated_per_percent": 0.01000631741867131,
+     "interval": [
+      715942.61959922,
+      782788.2967311403
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 0.000645497075982564
+    },
+    "Fe55": {
+     "nominal": 2989218.577276589,
+     "unit": "Bq g^-1",
+     "relative": 0.12887800216526218,
+     "cross_sections": 0.128633972873721,
+     "half_lives": 0.0025185687006007915,
+     "flux_per_percent": 0.007516467024638959,
+     "flux_correlated_per_percent": 0.00999998888499279,
+     "interval": [
+      2234153.1962167057,
+      3744283.958336472
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 0.24884320594585535
+    }
+   }
+  },
+  {
+   "when": "on day 136",
+   "t_s": 74865600.0,
+   "gamma": {
+    "nominal": 1.893174854458128e-07,
+    "unit": "W g^-1",
+    "relative": 0.010688612155855978,
+    "cross_sections": 0.009203292113693874,
+    "half_lives": 0.0001875329968554787,
+    "flux_per_percent": 0.005432372912772348,
+    "flux_correlated_per_percent": 0.009998949133440337,
+    "interval": [
+     1.8535141761912466e-07,
+     1.9328355327250095e-07
+    ],
+    "coverage": "partial",
+    "parameters_outside": 768,
+    "made_outside": 0.0036849288440538434
+   },
+   "nuclides": {
+    "Co60": {
+     "nominal": 239024.60802899368,
+     "unit": "Bq g^-1",
+     "relative": 0.014162987949349224,
+     "cross_sections": 0.014056877922317475,
+     "half_lives": 6.001281731901411e-05,
+     "flux_per_percent": 0.0017293956147256798,
+     "flux_correlated_per_percent": 0.009999973019663736,
+     "interval": [
+      232389.53677172482,
+      245659.67928626254
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 1.5488494802727845e-07,
+     "voi": [
+      {
+       "reaction": "Co-59 (n,\u03b3) Co-60",
+       "share": 0.7352112877201755
+      },
+      {
+       "reaction": "Co-59 (n,\u03b3) Co-60m",
+       "share": 0.2571578928225486
+      },
+      {
+       "reaction": "Ni-60 (n,p) Co-60m",
+       "share": 0.0041771181851967785
+      }
+     ],
+     "largest_outside": [
+      {
+       "reaction": "Co-60 (n,\u03b3)",
+       "share_of_response": 1.3458347246355604e-07
+      },
+      {
+       "reaction": "Ni-60 (n,\u03b3)",
+       "share_of_response": 1.703225492439634e-08
+      }
+     ]
+    },
+    "Mn54": {
+     "nominal": 332086.2130860116,
+     "unit": "Bq g^-1",
+     "relative": 0.017613253085569772,
+     "cross_sections": 0.014499229220605543,
+     "half_lives": 1.2426360072467527e-05,
+     "flux_per_percent": 0.00999994409235606,
+     "flux_correlated_per_percent": 0.010000042964970467,
+     "interval": [
+      320622.151450773,
+      343550.27472125017
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 8.657517568228944e-06,
+     "voi": [
+      {
+       "reaction": "Fe-54 (n,p) Mn-54",
+       "share": 0.8989209147915271
+      },
+      {
+       "reaction": "Mn-55 (n,2n) Mn-54",
+       "share": 0.1010159300156872
+      },
+      {
+       "reaction": "Ni-58 (MT112) Mn-54",
+       "share": 6.24292977149077e-05
+      }
+     ],
+     "largest_outside": [
+      {
+       "reaction": "Mn-53 (n,\u03b3) Mn-54",
+       "share_of_response": 6.367812849046226e-06
+      },
+      {
+       "reaction": "Mn-54 (n,\u03b3)",
+       "share_of_response": 1.7892636571514075e-06
+      }
+     ]
+    },
+    "Co58": {
+     "nominal": 200156.12013179268,
+     "unit": "Bq g^-1",
+     "relative": 0.022783740121784694,
+     "cross_sections": 0.0204415322853795,
+     "half_lives": 0.0011192171798141306,
+     "flux_per_percent": 0.00999949622067122,
+     "flux_correlated_per_percent": 0.010006314751580191,
+     "interval": [
+      191218.08652453538,
+      209094.15373904997
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 0.0006452284847424338,
+     "voi": [
+      {
+       "reaction": "Ni-58 (n,p) Co-58",
+       "share": 0.5069358698800204
+      },
+      {
+       "reaction": "Ni-58 (n,p) Co-58m",
+       "share": 0.4899641931743272
+      }
+     ],
+     "largest_outside": [
+      {
+       "reaction": "Co-58 (n,p)",
+       "share_of_response": 0.0005938986337700658
+      },
+      {
+       "reaction": "Co-58 (n,\u03b3)",
+       "share_of_response": 3.5451322256453066e-05
+      }
+     ]
+    },
+    "Fe55": {
+     "nominal": 2722762.06979972,
+     "unit": "Bq g^-1",
+     "relative": 0.12887238148661656,
+     "cross_sections": 0.128633972873721,
+     "half_lives": 0.0022123417960079944,
+     "flux_per_percent": 0.007516467024638961,
+     "flux_correlated_per_percent": 0.009999988884992792,
+     "interval": [
+      2035032.5961956223,
+      3410491.5434038173
+     ],
+     "coverage": "partial",
+     "parameters_outside": 273,
+     "made_outside": 0.2488432059458552,
+     "voi": [
+      {
+       "reaction": "Fe-56 (n,2n) Fe-55",
+       "share": 0.9918064294311276
+      },
+      {
+       "reaction": "Ni-58 (n,\u03b1) Fe-55",
+       "share": 0.007897639973038526
+      }
+     ],
+     "largest_outside": [
+      {
+       "reaction": "Fe-54 (n,\u03b3) Fe-55",
+       "share_of_response": 0.2488356402312325
+      },
+      {
+       "reaction": "Ni-58 (n,\u03b1) Fe-55",
+       "share_of_response": 6.556134965906323e-06
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "voi": [
+  {
+   "reaction": "Co-59 (n,\u03b3) Co-60",
+   "share": 0.4398151699038175
+  },
+  {
+   "reaction": "Co-59 (n,\u03b3) Co-60m",
+   "share": 0.15383597098267696
+  },
+  {
+   "reaction": "Fe-54 (n,p) Mn-54",
+   "share": 0.12310625622314918
+  },
+  {
+   "reaction": "Ni-58 (n,np) Co-57",
+   "share": 0.12060038559175644
+  },
+  {
+   "reaction": "Ni-58 (n,p) Co-58",
+   "share": 0.06836738993234576
+  },
+  {
+   "reaction": "Ni-58 (n,p) Co-58m",
+   "share": 0.06607852200800589
+  },
+  {
+   "reaction": "Mn-55 (n,2n) Mn-54",
+   "share": 0.013834023395308266
+  },
+  {
+   "reaction": "Ni-58 (n,d) Co-57",
+   "share": 0.004597531639794516
+  }
+ ],
+ "design": [
+  {
+   "target": "Co-59",
+   "reactions": 11,
+   "removed": 0.5936643490770415
+  },
+  {
+   "target": "Ni-58",
+   "reactions": 12,
+   "removed": 0.2597035824805907
+  },
+  {
+   "target": "Fe-54",
+   "reactions": 11,
+   "removed": 0.12310628204734254
+  },
+  {
+   "target": "Mn-55",
+   "reactions": 11,
+   "removed": 0.013834022381213524
+  },
+  {
+   "target": "Ni-60",
+   "reactions": 10,
+   "removed": 0.004320156123850394
+  },
+  {
+   "target": "Fe-56",
+   "reactions": 10,
+   "removed": 0.002771945971591668
+  },
+  {
+   "target": "Fe-58",
+   "reactions": 10,
+   "removed": 0.0013354005262556142
+  },
+  {
+   "target": "Cr-52",
+   "reactions": 10,
+   "removed": 0.0005194227443876392
+  }
+ ],
+ "outside": {
+  "parameters": 768,
+  "share_of_response": 0.0036849288440538434,
+  "largest": [
+   {
+    "reaction": "Cr-50 (n,\u03b3) Cr-51",
+    "share_of_response": 0.0026343836258361686
+   },
+   {
+    "reaction": "Fe-54 (n,\u03b3) Fe-55",
+    "share_of_response": 0.0009412499243190351
+   },
+   {
+    "reaction": "Co-58 (n,p)",
+    "share_of_response": 9.806865678591153e-05
+   }
+  ]
+ },
+ "cobalt": {
+  "from_wt_percent": 0.1,
+  "to_wt_percent": 0.12,
+  "relative_change": 0.09087299585657038
+ },
+ "recorded": {
+  "run": "3 steps, 283 of 3873 states, 60665.1 ms -> bracket-band-result.json",
+  "jq_band": {
+   "cmd": ".steps[2].uncertainty.responses[\"heat.gamma\"] | \"\\(.nominal * 2e7 | . * 1000 | round / 1000) mW \u00b1 \\(.relative_standard_uncertainty * 100 | . * 100 | round / 100)%, coverage \\(.coverage)\"",
+   "out": [
+    "3.786 mW \u00b1 1.07%, coverage partial"
+   ]
+  },
+  "jq_voi": {
+   "cmd": ".steps[2].uncertainty.responses[\"heat.gamma\"].voi.top[:4][] | \"\\(.share_fraction * 100 | round)%  \\(.parameter.target_nuclide) MT\\(.parameter.MT) to \\(.parameter.ZAP) state \\(.parameter.LFS)\"",
+   "out": [
+    "44%  Co59 MT102 to 27060 state 0",
+    "15%  Co59 MT102 to 27060 state 1",
+    "12%  Fe54 MT103 to 25054 state 0",
+    "12%  Ni58 MT28 to 27057 state 0"
+   ]
+  }
+ }
+}

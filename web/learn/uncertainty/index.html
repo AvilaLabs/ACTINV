@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How sure are we? · Learn ACTINV</title>
+<meta name="description" content="Chapter 6 of the ACTINV course: put error bars on the bracket's answer from the nuclear data, find which measurement would shrink them, and fill in the whole error budget, where the nuclear data turns out to be one line of five.">
+<link rel="icon" href="../../favicon-e820714f418d9a3a.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../learn.css">
+<script>document.documentElement.dataset.theme = "dark"; try { if (localStorage.getItem("actinv-learn:theme") === '"Light"') delete document.documentElement.dataset.theme; } catch {}</script>
+<style>
+  /* The band on a number line */
+  .band svg { width: 100%; height: auto; display: block; font: 11px var(--mono); }
+  .band .axis { stroke: var(--stroke); }
+  .band .tick text { fill: var(--weak); }
+  .band .bell { fill: var(--accent); fill-opacity: .14; stroke: var(--accent); stroke-width: 1.2; }
+  .band .in95 { fill: var(--accent); fill-opacity: .32; }
+  .band .nom { stroke: var(--strong); stroke-width: 1.5; }
+  .band .guess { fill: none; stroke: var(--warn); stroke-width: 2; }
+  .band .guess-label, .band .lbl { fill: var(--text); }
+  .readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--stroke); margin: 8px 0; }
+  .readout div { padding: 8px 10px; border-right: 1px solid var(--stroke); }
+  .readout div:last-child { border-right: 0; }
+  .readout b { display: block; font: 18px var(--mono); color: var(--strong); font-weight: normal; }
+  .readout span { font-size: 12px; color: var(--weak); }
+
+  /* Horizontal bars: per-nuclide bands, the variance shares */
+  .bars { display: grid; grid-template-columns: minmax(110px, auto) 1fr 64px; gap: 5px 10px; align-items: center; font-size: 14px; margin: 8px 0; }
+  .bars .track { height: 14px; background: var(--grid); border-radius: 1px; position: relative; overflow: hidden; }
+  .bars .fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .5s ease-out; }
+  .bars .fill.out { background: repeating-linear-gradient(45deg, var(--warn) 0 4px, transparent 4px 8px); opacity: .8; }
+  .bars .n { font-family: var(--mono); text-align: right; color: var(--strong); }
+  .bars .why { grid-column: 1 / -1; font-size: 12px; color: var(--weak); margin: -3px 0 4px; }
+
+  /* Fund a measurement */
+  .fund { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 10px 0; }
+  .fund button { text-align: left; padding: 8px 10px; border: 1px solid var(--stroke); border-left: 4px solid var(--weak); background: var(--frame); color: var(--text); font: 300 14px var(--ui); cursor: pointer; border-radius: 2px; }
+  .fund button:hover { border-color: var(--btn-hover-stroke); }
+  .fund button.on { border-left-color: var(--accent); color: var(--strong); }
+  .fund button b { display: block; font-weight: 400; color: var(--strong); }
+  .fund button span { font: 12px var(--mono); color: var(--weak); }
+
+  /* The error budget sheet */
+  .sheet { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0; }
+  .sheet th { text-align: left; font: 12px var(--ui); color: var(--weak); border-bottom: 1px solid var(--stroke); padding: 4px 6px; }
+  .sheet td { padding: 6px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  .sheet td.n { font-family: var(--mono); text-align: right; color: var(--strong); white-space: nowrap; }
+  .sheet td.who { font-size: 12px; color: var(--weak); }
+  .sheet tr.total td { border-top: 1px solid var(--stroke); border-bottom: 0; color: var(--strong); }
+  .sheet .sw { display: inline-block; width: 10px; height: 10px; border-radius: 1px; margin-right: 6px; vertical-align: -1px; }
+  .sheet select { font: 13px var(--mono); background: var(--btn); color: var(--btn-text); border: 1px solid var(--stroke); border-radius: 2px; padding: 2px 4px; }
+  .stack { display: flex; height: 22px; border: 1px solid var(--stroke); border-radius: 1px; overflow: hidden; margin: 10px 0 4px; background: var(--grid); }
+  .stack i { display: block; height: 100%; transition: flex-basis .5s ease-out; }
+  .stack-cap { font-size: 12px; color: var(--weak); margin-bottom: 8px; }
+  .verdict { font-size: 15px; color: var(--strong); margin: 6px 0; }
+  .side .po { font: 12px var(--mono); padding: 4px 8px; }
+  .side .po div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dotted var(--stroke); }
+  .side .po b { color: var(--strong); font-weight: normal; }
+</style>
+</head>
+<body data-chapter="uncertainty">
+<header class="appbar">
+  <a class="brand" href="../../"><img src="../../actinv-mark.svg" alt=""><span><b>ACTINV</b> · Avila Labs</span></a>
+  <span class="spacer"></span>
+  <a class="link" href="../">Learn</a>
+  <a class="link" href="../../docs/">Handbook</a>
+  <a class="link" href="../../download/">Download desktop</a>
+</header>
+<div class="toolbar">
+  <button type="button" class="btn menu-btn" id="menu">Budget</button>
+  <a class="btn" href="../">Course home</a>
+  <a class="btn hide-narrow" href="files/bracket-band.json" download>Download problem</a>
+  <span class="sep hide-narrow"></span>
+  <a class="btn hide-narrow" href="../../">Open the workbench</a>
+  <span class="spacer"></span>
+  <button type="button" class="btn" id="sound"></button>
+  <button type="button" class="btn" id="theme"></button>
+</div>
+
+<div class="shell">
+  <nav class="side" aria-label="Chapter parts">
+    <span class="caption">Chapter 6 · How sure are we?</span>
+    <ol>
+      <li><a href="#sure"><span>How sure is the answer?</span></a></li>
+      <li><a href="#from"><span>Where the band comes from</span></a></li>
+      <li><a href="#budget"><span>The whole error budget</span></a></li>
+      <li><a href="#ask"><span>Ask ACTINV for the band</span></a></li>
+    </ol>
+    <span class="caption" style="margin-top:18px">Your budget</span>
+    <div class="po" id="po"></div>
+    <div class="meta" id="progress-text"></div>
+    <div class="meta">About 20 minutes. Uses the bracket from <a href="../first-irradiation/">chapter 1</a> and the crew's day from <a href="../maintenance/">chapter 4</a>.</div>
+  </nav>
+
+  <main class="content">
+    <div class="lesson">
+      <h1>How sure are we?</h1>
+      <p class="subtitle">In chapter 4 the crew went in on day 136, the first day the bracket's dose rate was under the limit. That date rests on ACTINV's numbers, and ACTINV's numbers rest on nuclear data, which people measured, imperfectly. How much could the answer be off, and what would it take to be surer?</p>
+
+      <section class="step" id="sure" style="border-top:0;padding-top:4px">
+        <p>Every reaction ACTINV uses, such as a neutron turning cobalt-59 into cobalt-60, has a probability measured in experiments: its <span data-term="xs">cross section</span>. The evaluators who publish those numbers also publish how uncertain they are, and how the uncertainties of different energies and reactions are linked: the <span data-term="cov">covariance</span>. ACTINV can carry that uncertainty through the whole calculation and report a <span data-term="band">band</span> around each answer.</p>
+        <p>The answer to look at is the bracket's <span data-term="gamma">gamma power</span> on day 136: the energy it gives off as gamma rays each second, which is what the dose rate comes from.</p>
+        <p><strong>Guess first:</strong> how uncertain is it, from the nuclear data?</p>
+        <div class="quiz" id="guess">
+          <div class="opts">
+            <button type="button" class="btn opt" data-a="0.1">About ±0.1%: the data are measured very precisely</button>
+            <button type="button" class="btn opt" data-a="1">About ±1%</button>
+            <button type="button" class="btn opt" data-a="10">About ±10%</button>
+            <button type="button" class="btn opt" data-a="50">About ±50%: nuclear data are rough</button>
+          </div>
+        </div>
+        <div id="guess-body" hidden>
+          <div class="frame band">
+            <h4>The bracket's gamma power on day 136, with ACTINV's band</h4>
+            <div id="bandplot"></div>
+            <div class="readout" id="band-readout"></div>
+          </div>
+          <p id="guess-why"></p>
+        </div>
+        <div class="task" data-task="c6-guess"><span>Guess the band, then compare it with ACTINV's.</span></div>
+
+        <h3>Not every number is this sure</h3>
+        <p>The same run puts a band on each nuclide. On day 136 four of them matter: cobalt-60, manganese-54 and cobalt-58 for the dose, iron-55 for the waste. <strong>Which one do you think is least sure?</strong></p>
+        <div class="quiz" id="rank">
+          <div class="opts">
+            <button type="button" class="btn opt" data-a="Co60">Cobalt-60</button>
+            <button type="button" class="btn opt" data-a="Mn54">Manganese-54</button>
+            <button type="button" class="btn opt" data-a="Co58">Cobalt-58</button>
+            <button type="button" class="btn opt" data-a="Fe55">Iron-55</button>
+          </div>
+        </div>
+        <div id="rank-body" hidden>
+          <div class="frame">
+            <h4>Cross-section part of each band on day 136 (one standard deviation)</h4>
+            <div class="bars" id="nuclide-bars"></div>
+          </div>
+          <p id="rank-why"></p>
+        </div>
+        <div class="task" data-task="c6-rank"><span>Pick the least sure nuclide and see what decides it.</span></div>
+      </section>
+
+      <section class="step" id="from">
+        <h2>Where the band comes from</h2>
+        <p>The gamma power's band is made of many reactions' uncertainties. ACTINV ranks them by their share of the band's <span data-term="variance">variance</span>:</p>
+        <div class="frame">
+          <h4>Shares of the cross-section variance of the gamma power on day 136</h4>
+          <div class="bars" id="voi-bars"></div>
+        </div>
+        <p>Suppose you have the money for one new experiment, and it measures one nuclide's cross sections perfectly. ACTINV works out how much each choice would remove, keeping the links between reactions that the covariance records. <strong>Which nuclide would you fund?</strong></p>
+        <div class="fund" id="fund"></div>
+        <div class="frame" id="fund-out"><p class="note">Pick an experiment.</p></div>
+        <div class="task" data-task="c6-fund"><span>Fund the experiment that shrinks the band most.</span></div>
+
+        <h3>“Coverage: partial”</h3>
+        <p>Every band in this run says its coverage is <em>partial</em>. The evaluation gives no covariance at some energies: for capture, often the <span data-term="resonance">resonance range</span>, whose uncertainty comes in a different form that ACTINV does not yet carry. ACTINV reports how much of each answer is made by reactions at those energies, instead of quietly treating it as certain.</p>
+        <div class="frame">
+          <h4>Share of each answer made where the covariance does not reach</h4>
+          <div class="bars" id="out-bars"></div>
+        </div>
+        <div class="quiz" id="partial"></div>
+      </section>
+
+      <section class="step" id="budget">
+        <h2>The whole error budget</h2>
+        <p>ACTINV's band covers the nuclear data, the half-lives, and, if you give it one, the statistical error of the neutron flux from the transport calculation. Other things are just as uncertain, and no nuclear data can know them: how strong the neutron source really is, and how much cobalt is really in the steel. ACTINV names them in every band as left out. An engineer adds them by hand, in an <span data-term="budget">error budget</span>.</p>
+        <p>Fill in the two lines ACTINV can't know. Independent uncertainties add in squares, so the bar below shows each line's square: the biggest one decides.</p>
+        <div class="frame">
+          <table class="sheet" id="sheet"></table>
+          <div class="stack" id="stack" aria-hidden="true"></div>
+          <div class="stack-cap">Each line's share of the total variance.</div>
+          <p class="verdict" id="days"></p>
+          <p class="note" id="days-note"></p>
+        </div>
+        <div class="task" data-task="c6-fill"><span>Fill in the neutron source and the cobalt content.</span></div>
+        <div class="task" data-task="c6-under"><span>Get the total under 5%. Which lines did you have to change?</span></div>
+      </section>
+
+      <section class="step" id="ask">
+        <h2>Ask ACTINV for the band</h2>
+        <p>The band comes from one extra section in the problem file. It names the covariance file, the answers to put bands on, and the sources to include. A tally error of 1% on every flux group (<code>spectrum.relative_error</code>) feeds the flux line.</p>
+        <pre class="code" id="unc-section"></pre>
+        <p>Run it in the practice terminal, then read the band and its largest contributors out of the result with <code>jq</code>.</p>
+        <div class="term-window">
+          <div class="bar">Practice terminal · ~/band-lesson</div>
+          <div class="term-screen" id="screen" aria-live="polite"></div>
+        </div>
+        <div class="term-cue" id="cue"></div>
+        <div class="task" data-task="c6-t-run"><span>Run the problem with its bands.</span></div>
+        <div class="task" data-task="c6-t-jq"><span>Read the gamma power's band.</span></div>
+        <div class="task" data-task="c6-t-voi"><span>List the four parameters with the largest shares.</span></div>
+        <p class="note">The handbook's <a href="../../docs/specification.html#mf33-uncertainty">uncertainty section</a> lists every option, among them the value-of-information and measurement-design tables used on this page.</p>
+        <div class="frame" id="finish">
+          <h4 id="finish-title">Finish the budget to complete the chapter</h4>
+          <p class="note" id="finish-text">The list on the left shows what's left.</p>
+          <p><a class="btn primary" href="files/bracket-band.json" download>Download bracket-band.json</a></p>
+        </div>
+        <h3>Next</h3>
+        <p>That's the fusion track. <a href="../">Back to the course home</a> for what's coming next.</p>
+        <p><button type="button" class="btn" id="reset">Start this chapter over</button></p>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="statusbar" id="status" role="status">Guess the band first.</div>
+<script type="module" src="./chapter.js"></script>
+</body>
+</html>
