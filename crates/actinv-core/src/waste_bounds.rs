@@ -352,7 +352,7 @@ mod tests {
             .iter()
             .map(|(key, lower, upper)| {
                 (
-                    (*key).to_string(),
+                    (*key).to_owned(),
                     ActivityInterval {
                         lower_bq: *lower,
                         upper_bq: *upper,
@@ -362,7 +362,7 @@ mod tests {
             .collect();
         let props = properties
             .iter()
-            .map(|(key, value)| ((*key).to_string(), *value))
+            .map(|(key, value)| ((*key).to_owned(), *value))
             .collect();
         evaluate_component_bounds(
             &pack,
@@ -519,17 +519,17 @@ mod tests {
             mass_g: 1.0,
             displaced_volume_cm3: 1.0,
         };
-        let properties = BTreeMap::from([("C14".to_string(), props(6, 10.0, false))]);
+        let properties = BTreeMap::from([("C14".to_owned(), props(6, 10.0, false))]);
         let aliases = BTreeMap::from([
             (
-                "C14".to_string(),
+                "C14".to_owned(),
                 ActivityInterval {
                     lower_bq: 0.0,
                     upper_bq: 1.0,
                 },
             ),
             (
-                "C-14".to_string(),
+                "C-14".to_owned(),
                 ActivityInterval {
                     lower_bq: 0.0,
                     upper_bq: 1.0,
@@ -546,7 +546,7 @@ mod tests {
         )
         .is_err());
         let invalid = BTreeMap::from([(
-            "C14".to_string(),
+            "C14".to_owned(),
             ActivityInterval {
                 lower_bq: 2.0,
                 upper_bq: 1.0,
@@ -563,14 +563,14 @@ mod tests {
         .is_err());
         let overflow = BTreeMap::from([
             (
-                "C14".to_string(),
+                "C14".to_owned(),
                 ActivityInterval {
                     lower_bq: 0.0,
                     upper_bq: f64::MAX,
                 },
             ),
             (
-                "Tc99".to_string(),
+                "Tc99".to_owned(),
                 ActivityInterval {
                     lower_bq: 0.0,
                     upper_bq: f64::MAX,
@@ -586,7 +586,7 @@ mod tests {
             Coverage::Complete
         )
         .is_err());
-        let bad_properties = BTreeMap::from([("C14".to_string(), props(7, 10.0, false))]);
+        let bad_properties = BTreeMap::from([("C14".to_owned(), props(7, 10.0, false))]);
         assert!(evaluate_component_bounds(
             &pack,
             WasteType::General,

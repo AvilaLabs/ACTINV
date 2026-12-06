@@ -111,10 +111,10 @@ pub enum Status {
 impl Status {
     pub fn as_str(self) -> &'static str {
         match self {
-            Status::Mapped => "mapped",
-            Status::Approximated => "approximated",
-            Status::Noted => "noted",
-            Status::Unsupported => "unsupported",
+            Self::Mapped => "mapped",
+            Self::Approximated => "approximated",
+            Self::Noted => "noted",
+            Self::Unsupported => "unsupported",
         }
     }
 }
@@ -290,7 +290,7 @@ pub fn parse_files_file(text: &str) -> Vec<(String, String)> {
             }
             let mut words = line.split_whitespace();
             let key = words.next()?.to_ascii_lowercase();
-            let value = words.next()?.to_string();
+            let value = words.next()?.to_owned();
             Some((key, value))
         })
         .collect()
@@ -316,7 +316,7 @@ fn infer_group_count(text: &str) -> Result<usize, String> {
     numeric
         .checked_sub(1)
         .filter(|groups| *groups > 0)
-        .ok_or_else(|| "the fluxes file has no group values".to_string())
+        .ok_or_else(|| "the fluxes file has no group values".to_owned())
 }
 
 /// A fluxes file's text as a [`LoadedFlux`]. `path` only labels the spectrum in the report and in
@@ -325,7 +325,7 @@ pub fn load_flux_text(path: &str, text: &str) -> Result<LoadedFlux, String> {
     let groups = infer_group_count(text).map_err(|error| format!("{path}: {error}"))?;
     let (values, wall_loading, title) = parse_fispact_fluxes_text(text, groups)?;
     Ok(LoadedFlux {
-        path: path.to_string(),
+        path: path.to_owned(),
         values,
         wall_loading_mw_m2: wall_loading,
         title,

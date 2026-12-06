@@ -45,7 +45,7 @@ const DEFAULT_BAND_EDGES_EV: [f64; 5] = [1e-5, 0.5, 1e5, 1e6, 1e7];
 const WINDOW_LEVELS: [f64; 3] = [0.05, 0.5, 0.95];
 
 /// Why an unfold stopped: a refused input (exit 2) or a failed solve (exit 1).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UnfoldError {
     Input(String),
     Failed(String),
@@ -54,20 +54,20 @@ pub enum UnfoldError {
 impl std::fmt::Display for UnfoldError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            UnfoldError::Input(message) | UnfoldError::Failed(message) => f.write_str(message),
+            Self::Input(message) | Self::Failed(message) => f.write_str(message),
         }
     }
 }
 
 impl From<String> for UnfoldError {
     fn from(message: String) -> Self {
-        UnfoldError::Failed(message)
+        Self::Failed(message)
     }
 }
 
 impl From<&str> for UnfoldError {
     fn from(message: &str) -> Self {
-        UnfoldError::Failed(message.to_string())
+        Self::Failed(message.to_owned())
     }
 }
 
@@ -185,7 +185,7 @@ pub fn unfold(spec: &Spec, problem_json: &str, input_json: &str) -> Result<Value
         .map_err(|e| format!("unfold: library index {index_file}: {e}"))?;
     let targets = run::library_index_target_keys(&index, &index_file)?;
     let view = LibraryView {
-        path: library_path.clone(),
+        path: library_path,
         rows: structure.rows,
         targets,
     };

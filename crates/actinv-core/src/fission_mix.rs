@@ -207,7 +207,7 @@ mod tests {
         assert_eq!(overlap.summed_yield, 1.0);
         assert_eq!(overlap.share(), 0.375);
         // a precursor with no yield of its own does not count
-        let mut without_b = products.clone();
+        let mut without_b = products;
         without_b.remove(&(2, 0));
         let sum: f64 = without_b.values().sum();
         let overlap = cumulative_overlap(&without_b, sum, &chain, &precursors);

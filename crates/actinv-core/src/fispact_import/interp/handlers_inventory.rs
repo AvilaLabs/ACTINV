@@ -3,7 +3,7 @@
 
 use super::*;
 
-impl<'a> Interp<'a> {
+impl Interp<'_> {
     pub(super) fn apply_mass(&mut self, cmd: &Command) -> Result<(), String> {
         if cmd.phase == Phase::Inventory {
             self.log(
@@ -98,7 +98,7 @@ impl<'a> Interp<'a> {
             // FISPACT-II writes a second isomer as `n`: Te129n is ACTINV's Te129m2
             let name = match raw.strip_suffix(['n', 'N']) {
                 Some(stem) if stem.ends_with(|c: char| c.is_ascii_digit()) => format!("{stem}m2"),
-                _ => raw.to_string(),
+                _ => raw.to_owned(),
             };
             match material_key(&name) {
                 Ok(MaterialKey::Nuclide { canonical, za, .. }) => {
@@ -176,7 +176,7 @@ impl<'a> Interp<'a> {
             partition: (!partition.is_empty()).then_some(partition),
         });
         let detail = if flag == "atoms" {
-            "runs the pending TIME interval as one schedule step".to_string()
+            "runs the pending TIME interval as one schedule step".to_owned()
         } else {
             format!("runs the pending TIME interval as one schedule step; the {flag} output form is not reproduced (every step carries full results)")
         };
@@ -521,7 +521,7 @@ impl<'a> Interp<'a> {
     ) {
         // not `..parent.clone()`: the parent's argument list can hold thousands of words
         let sub = Command {
-            keyword: keyword.to_string(),
+            keyword: keyword.to_owned(),
             known: parent.known,
             line: parent.line,
             phase: parent.phase,

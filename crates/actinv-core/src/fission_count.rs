@@ -283,8 +283,8 @@ mod tests {
     fn sf_neutron_source_sums_decays_times_nubar_and_reports_uncovered_states() {
         // Synthetic decay rates and multiplicities: only the arithmetic is under test.
         let nubar = BTreeMap::from([
-            ((98_252, 0), (3.0, "test table".to_string())),
-            ((96_244, 0), (2.0, "test table".to_string())),
+            ((98_252, 0), (3.0, "test table".to_owned())),
+            ((96_244, 0), (2.0, "test table".to_owned())),
         ]);
         let decays = [
             ((98_252, 0), 1.0e6),

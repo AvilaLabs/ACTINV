@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 fn case_parts_of(case_id: &str) -> (String, String, String) {
     let (m, s, c) = split_case_id(case_id);
-    (m.to_string(), s.to_string(), c.to_string())
+    (m.to_owned(), s.to_owned(), c.to_owned())
 }
 
 /// Evaluate the predeclared decision rules. Cases are grouped by the axes
@@ -47,7 +47,7 @@ fn evaluate_rule(rule: &DecisionRule, cmp: &Comparison, per_case: &[Value]) -> V
     let mut groups: BTreeMap<String, CaseGroup> = BTreeMap::new();
     let mut groups_undefined = 0usize;
     for case in per_case {
-        let id = case["case_id"].as_str().unwrap_or("?").to_string();
+        let id = case["case_id"].as_str().unwrap_or("?").to_owned();
         let parts = {
             let (m, s, c) = case_parts_of(&id);
             vec![m, s, c]
@@ -134,7 +134,7 @@ fn evaluate_rule(rule: &DecisionRule, cmp: &Comparison, per_case: &[Value]) -> V
             min_ratio = min_ratio.min(ratio);
             if rule.kind == "rank_equal" {
                 if let Some(eo) = &rule.expected_order {
-                    let mut order = vals.clone();
+                    let mut order = vals;
                     order.sort_by(|a, b| b.1.total_cmp(&a.1));
                     let got: Vec<String> = order.into_iter().map(|(id, _)| id).collect();
                     // expected_order lists the compared-axis values in
@@ -168,7 +168,7 @@ fn evaluate_rule(rule: &DecisionRule, cmp: &Comparison, per_case: &[Value]) -> V
         .filter_map(|case| {
             let id = case["case_id"].as_str()?;
             let sv = case["robustness"]["sample_values"].as_array()?.clone();
-            Some((id.to_string(), sv))
+            Some((id.to_owned(), sv))
         })
         .collect();
     let survival = {
@@ -180,9 +180,7 @@ fn evaluate_rule(rule: &DecisionRule, cmp: &Comparison, per_case: &[Value]) -> V
             && evaluated
                 .iter()
                 .all(|(_, cases)| cases.iter().all(|(id, _)| sample_sets.contains_key(id)));
-        if !ready {
-            Value::Null
-        } else {
+        if ready {
             let n_paired = evaluated
                 .iter()
                 .flat_map(|(_, cases)| cases.iter().map(|(id, _)| sample_sets[id].len()))
@@ -240,6 +238,8 @@ fn evaluate_rule(rule: &DecisionRule, cmp: &Comparison, per_case: &[Value]) -> V
                 },
                 "semantics": "fraction of paired common-random-number draws in which the rule's nominal predicate holds over every evaluated group and time",
             })
+        } else {
+            Value::Null
         }
     };
     let any_undef = groups_undefined > 0;

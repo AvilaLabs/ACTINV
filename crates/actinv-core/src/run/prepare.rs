@@ -35,26 +35,23 @@ impl PreparedRun {
             .ok_or("unmodeled table: per_material must be an object")?;
         let table_default = root["default"].as_f64();
         // key: declared, else dominant composition element (title-cased)
-        let (key, key_source) = match &table.key {
-            Some(k) => (k.clone(), "declared"),
-            None => {
-                let mut dominant = spec
-                    .material
-                    .composition
-                    .iter()
-                    .max_by(|a, b| a.1.total_cmp(b.1))
-                    .map(|(k, _)| k.clone())
-                    .ok_or(
-                        "unmodeled_table: material.composition is empty — declare key explicitly",
-                    )?;
-                let alpha: String = dominant
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphabetic())
-                    .collect::<String>()
-                    .to_lowercase();
-                dominant = format!("{}{}", alpha[..1].to_uppercase(), &alpha[1..]);
-                (dominant, "inferred")
-            }
+        let (key, key_source) = if let Some(k) = &table.key {
+            (k.clone(), "declared")
+        } else {
+            let mut dominant = spec
+                .material
+                .composition
+                .iter()
+                .max_by(|a, b| a.1.total_cmp(b.1))
+                .map(|(k, _)| k.clone())
+                .ok_or("unmodeled_table: material.composition is empty — declare key explicitly")?;
+            let alpha: String = dominant
+                .chars()
+                .take_while(|c| c.is_ascii_alphabetic())
+                .collect::<String>()
+                .to_lowercase();
+            dominant = format!("{}{}", alpha[..1].to_uppercase(), &alpha[1..]);
+            (dominant, "inferred")
         };
         let (u, source) = match per_material.get(&key).and_then(|v| v.as_f64()) {
             Some(u) => (u, "per_material"),
@@ -251,7 +248,7 @@ impl PreparedRun {
     ) -> Result<Self, String> {
         let mut profiler = RunProfiler::disabled();
         let temperature_K = Kelvin::new(temperature_K)
-            .map_err(|_| "temperature_K must be finite and nonnegative".to_string())?;
+            .map_err(|_| "temperature_K must be finite and nonnegative".to_owned())?;
         Self::prepare_inputs_with_extensions_profiled(
             library_ref,
             decay_ref,
@@ -321,7 +318,7 @@ impl PreparedRun {
             (
                 String::new(),
                 String::new(),
-                "null".to_string(),
+                "null".to_owned(),
                 String::new(),
             )
         } else {
@@ -700,7 +697,7 @@ impl PreparedRun {
                 nuclides.entry(*za).or_insert_with(|| decay::Nuclide {
                     mat: 0,
                     za: za.0,
-                    awr: (za.0 % 1000) as f64,
+                    awr: f64::from(za.0 % 1000),
                     liso: za.1,
                     nst: 1,
                     half_life: 0.0,

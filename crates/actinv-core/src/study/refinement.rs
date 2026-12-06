@@ -51,7 +51,7 @@ pub(super) fn evaluate_refinement(
             }
             Err(e) => {
                 if *label == "reference" {
-                    reference_err = Some(e.clone());
+                    reference_err = Some(e);
                 }
             }
         }

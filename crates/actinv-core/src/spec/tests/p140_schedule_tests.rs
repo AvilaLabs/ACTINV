@@ -142,7 +142,7 @@ fn p140_sc_f6_empty_partition_is_no_partition() {
 
     let mut value = library_spec();
     value["pathways"] = json!({"targets": ["Fe57"]});
-    value["schedule"] = empty.clone();
+    value["schedule"] = empty;
     check("pathways", &value);
 
     let mut value = library_spec();

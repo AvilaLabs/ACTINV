@@ -217,7 +217,7 @@ fn nnls(a: &[Vec<f64>], b: &[f64]) -> Result<Vec<f64>, String> {
                 }
             }
             let z_passive = dense_solve(&normal, &rhs)
-                .map_err(|_| "reverse: singular passive set during NNLS".to_string())?;
+                .map_err(|_| "reverse: singular passive set during NNLS".to_owned())?;
             let mut z = vec![0.0; n];
             for (u, &ju) in p.iter().enumerate() {
                 z[ju] = z_passive[u];
@@ -413,69 +413,7 @@ pub fn solve(
             .unwrap_or(0.0))
     };
 
-    let result = if !segments {
-        let a: Vec<f64> = measurements
-            .iter()
-            .map(|measurement| sensitivity(&first, measurement))
-            .collect::<Result<_, _>>()?;
-        let denominator: f64 = a
-            .iter()
-            .zip(measurements.iter())
-            .map(|(a_i, m_i)| m_i.weight * a_i * a_i)
-            .sum();
-        if denominator <= 0.0 {
-            return Err("reverse: every sensitivity coefficient is zero".into());
-        }
-        let estimate: f64 = a
-            .iter()
-            .zip(measurements.iter())
-            .map(|(a_i, m_i)| m_i.weight * a_i * m_i.activity)
-            .sum::<f64>()
-            / denominator;
-        let standard_error = denominator.recip().sqrt();
-        let rows: Vec<_> = measurements
-            .iter()
-            .zip(a.iter())
-            .map(|(m_i, a_i)| {
-                let predicted = estimate * a_i;
-                serde_json::json!({
-                    "step": m_i.step,
-                    "nuclide": m_i.nuclide,
-                    "activity_Bq_per_g": m_i.activity,
-                    "sensitivity_Bq_per_g_per_multiplier": a_i,
-                    "predicted_Bq_per_g": predicted,
-                    "residual_Bq_per_g": m_i.activity - predicted,
-                    "weight": m_i.weight,
-                })
-            })
-            .collect();
-        let chi_square: f64 = measurements
-            .iter()
-            .zip(a.iter())
-            .map(|(m_i, a_i)| {
-                let residual = m_i.activity - estimate * a_i;
-                m_i.weight * residual * residual
-            })
-            .sum();
-        serde_json::json!({
-            "format": RESULT_FORMAT,
-            "mode": "normalization",
-            "regime": "trace",
-            "estimates": {
-                "multiplier": estimate,
-                "standard_error": standard_error,
-            },
-            "measurements": rows,
-            "chi_square": chi_square,
-            "degrees_of_freedom": measurements.len() - 1,
-            "sensitivity": {
-                "problem_sha256": sha256_text(problem_json),
-                "measurements_sha256": sha256_text(measurements_json),
-                "forward_runs": 1,
-            },
-            "method_limits": "weighted least squares on the exact linear trace-regime response: the estimate is an absolute common flux multiplier on the declared irradiation steps, cooling steps stay at zero, sigma-less measurements carry unit weight, and no covariance, transport or burnup feedback is inferred",
-        })
-    } else {
+    let result = if segments {
         let k = irradiation.len();
         let mut columns = vec![Vec::with_capacity(measurements.len()); k];
         columns[0] = measurements
@@ -586,6 +524,68 @@ pub fn solve(
                 "segments": irradiation.iter().map(|&i| i + 1).collect::<Vec<_>>(),
             },
             "method_limits": "Lawson-Hanson NNLS on the exact linear trace-regime superposition: each estimate is an absolute multiplier for one irradiation step, cooling steps stay at zero, sigma-less measurements carry unit weight, and no covariance, transport or burnup feedback is inferred",
+        })
+    } else {
+        let a: Vec<f64> = measurements
+            .iter()
+            .map(|measurement| sensitivity(&first, measurement))
+            .collect::<Result<_, _>>()?;
+        let denominator: f64 = a
+            .iter()
+            .zip(measurements.iter())
+            .map(|(a_i, m_i)| m_i.weight * a_i * a_i)
+            .sum();
+        if denominator <= 0.0 {
+            return Err("reverse: every sensitivity coefficient is zero".into());
+        }
+        let estimate: f64 = a
+            .iter()
+            .zip(measurements.iter())
+            .map(|(a_i, m_i)| m_i.weight * a_i * m_i.activity)
+            .sum::<f64>()
+            / denominator;
+        let standard_error = denominator.recip().sqrt();
+        let rows: Vec<_> = measurements
+            .iter()
+            .zip(a.iter())
+            .map(|(m_i, a_i)| {
+                let predicted = estimate * a_i;
+                serde_json::json!({
+                    "step": m_i.step,
+                    "nuclide": m_i.nuclide,
+                    "activity_Bq_per_g": m_i.activity,
+                    "sensitivity_Bq_per_g_per_multiplier": a_i,
+                    "predicted_Bq_per_g": predicted,
+                    "residual_Bq_per_g": m_i.activity - predicted,
+                    "weight": m_i.weight,
+                })
+            })
+            .collect();
+        let chi_square: f64 = measurements
+            .iter()
+            .zip(a.iter())
+            .map(|(m_i, a_i)| {
+                let residual = m_i.activity - estimate * a_i;
+                m_i.weight * residual * residual
+            })
+            .sum();
+        serde_json::json!({
+            "format": RESULT_FORMAT,
+            "mode": "normalization",
+            "regime": "trace",
+            "estimates": {
+                "multiplier": estimate,
+                "standard_error": standard_error,
+            },
+            "measurements": rows,
+            "chi_square": chi_square,
+            "degrees_of_freedom": measurements.len() - 1,
+            "sensitivity": {
+                "problem_sha256": sha256_text(problem_json),
+                "measurements_sha256": sha256_text(measurements_json),
+                "forward_runs": 1,
+            },
+            "method_limits": "weighted least squares on the exact linear trace-regime response: the estimate is an absolute common flux multiplier on the declared irradiation steps, cooling steps stay at zero, sigma-less measurements carry unit weight, and no covariance, transport or burnup feedback is inferred",
         })
     };
     Ok(result)

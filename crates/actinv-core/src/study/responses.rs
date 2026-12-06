@@ -17,7 +17,7 @@ fn keyed_response(v: &Value) -> Option<(bool, BTreeMap<String, f64>)> {
             let mut values = BTreeMap::new();
             for (index, item) in items.iter().enumerate() {
                 let (key, value) = if let Some(name) = item.get("nuclide").and_then(Value::as_str) {
-                    (name.to_string(), item.get("atoms_per_g")?.as_f64()?)
+                    (name.to_owned(), item.get("atoms_per_g")?.as_f64()?)
                 } else if let Some(rate) = item.get("photons_s_g") {
                     (format!("{index:08}"), rate.as_f64()?)
                 } else {
@@ -62,7 +62,7 @@ pub(super) fn max_rel_diff(a: &Value, b: &Value) -> Option<f64> {
 
 /// Response value at a cooling time, extracted from a run output Value.
 pub(super) fn response_at(outv: &Value, response: &str, time_s: f64) -> Option<Value> {
-    let (per_time, _) = extract_per_time(outv, &[response.to_string()]);
+    let (per_time, _) = extract_per_time(outv, &[response.to_owned()]);
     per_time
         .get(&tkey(time_s))
         .and_then(|m| m.get(response))

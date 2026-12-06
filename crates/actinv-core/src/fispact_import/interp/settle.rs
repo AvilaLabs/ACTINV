@@ -3,7 +3,7 @@
 
 use super::*;
 
-impl<'a> Interp<'a> {
+impl Interp<'_> {
     pub(super) fn default_library(&self) -> Option<&'static str> {
         match self.projectile {
             Projectile::Neutron => Some("catalog:tendl-2025-neutron-709g"),
@@ -57,7 +57,7 @@ impl<'a> Interp<'a> {
                 Some(count) if count == groups => format!(
                     "the fluxes file is already in the library's {groups}-group structure: nothing to convert"
                 ),
-                _ => "no fluxes file was read, so there is no spectrum to convert".to_string(),
+                _ => "no fluxes file was read, so there is no spectrum to convert".to_owned(),
             };
             if !numbers.is_empty() {
                 detail.push_str("; the group counts come from the fluxes file, not from the keyword's arguments");
@@ -79,7 +79,7 @@ impl<'a> Interp<'a> {
             } else {
                 (
                     Status::Noted,
-                    "no spectrum conversion runs, so the convention has no effect".to_string(),
+                    "no spectrum conversion runs, so the convention has no effect".to_owned(),
                 )
             };
             self.set_entry(index, status, detail);
@@ -93,7 +93,7 @@ impl<'a> Interp<'a> {
             } else {
                 (
                     Status::Noted,
-                    "no fluxes file was read, so there is no spectrum to limit".to_string(),
+                    "no fluxes file was read, so there is no spectrum to limit".to_owned(),
                 )
             };
             self.set_entry(index, status, detail);
@@ -113,7 +113,7 @@ impl<'a> Interp<'a> {
                 ),
                 None => (
                     Status::Approximated,
-                    "the fluxes file records no positive first-wall loading, so ACTINV applies its 4.44e13 n/cm2/s per MW/m2 (14 MeV current) equivalence with the spectrum's shape".to_string(),
+                    "the fluxes file records no positive first-wall loading, so ACTINV applies its 4.44e13 n/cm2/s per MW/m2 (14 MeV current) equivalence with the spectrum's shape".to_owned(),
                 ),
             };
             self.set_entry(Some(index), status, detail);
@@ -165,9 +165,9 @@ impl<'a> Interp<'a> {
             let mut refusal: Option<String> = None;
             if uncertainty.is_none() {
                 refusal = if self.noerror {
-                    Some("NOERROR switches uncertainty off".to_string())
+                    Some("NOERROR switches uncertainty off".to_owned())
                 } else if !self.projectile.is_neutron() {
-                    Some("MF=33 uncertainty is available for neutron activation only".to_string())
+                    Some("MF=33 uncertainty is available for neutron activation only".to_owned())
                 } else if let Some(blocker) = blocker {
                     Some(format!("ACTINV refuses uncertainty beside {blocker}"))
                 } else {
@@ -179,8 +179,7 @@ impl<'a> Interp<'a> {
                             None
                         }
                         None => Some(
-                            "it needs a covariance sidecar paired with the library: pass --covariance FILE"
-                                .to_string(),
+                            "it needs a covariance sidecar paired with the library: pass --covariance FILE".to_owned(),
                         ),
                     }
                 };
@@ -319,64 +318,62 @@ impl<'a> Interp<'a> {
         if rec.nofiss.is_some() {
             refusal = Some((
                 Status::Noted,
-                "NOFISS keeps the yield data out, so no fission products are produced".to_string(),
+                "NOFISS keeps the yield data out, so no fission products are produced".to_owned(),
             ));
         } else if !self.projectile.is_neutron() {
             refusal = Some((
                 Status::Unsupported,
-                "ACTINV's fission-yield files are for neutron activation only".to_string(),
+                "ACTINV's fission-yield files are for neutron activation only".to_owned(),
             ));
         } else if files.is_empty() {
             refusal = Some((
                 Status::Unsupported,
-                "fission-product yields are spec fission_yields.files, hash-pinned ENDF neutron-induced yield files (one per parent) that the deck does not name: pass --fission-yields FILE..."
-                    .to_string(),
+                "fission-product yields are spec fission_yields.files, hash-pinned ENDF neutron-induced yield files (one per parent) that the deck does not name: pass --fission-yields FILE...".to_owned(),
             ));
         }
         let mut section = None;
         let mut parents_detail = String::new();
         if let Some(entries) = &rec.use_fission {
-            match &refusal {
-                Some((status, detail)) => self.settle(entries, *status, detail.clone()),
-                None => {
-                    let supplied: Vec<(i32, i32)> = files
+            if let Some((status, detail)) = &refusal {
+                self.settle(entries, *status, detail.clone());
+            } else {
+                let supplied: Vec<(i32, i32)> = files
+                    .iter()
+                    .map(|file| (file.parent_za, file.parent_liso))
+                    .collect();
+                let (parents, detail) = fission_parent_selection(
+                    &supplied,
+                    rec.yield_parents.as_ref().map(|(list, _)| list),
+                );
+                parents_detail = detail;
+                let mut map = Map::new();
+                map.insert(
+                    "files".into(),
+                    json!(files
                         .iter()
-                        .map(|file| (file.parent_za, file.parent_liso))
-                        .collect();
-                    let (parents, detail) = fission_parent_selection(
-                        &supplied,
-                        rec.yield_parents.as_ref().map(|(list, _)| list),
-                    );
-                    parents_detail = detail;
-                    let mut map = Map::new();
-                    map.insert(
-                        "files".into(),
-                        json!(files
-                            .iter()
-                            .map(|file| json!({"path": file.file.path, "sha256": file.file.sha256}))
-                            .collect::<Vec<_>>()),
-                    );
-                    if rec.cumulative.is_some() {
-                        map.insert("yields".into(), json!("cumulative"));
-                    }
-                    if let Some(parents) = parents {
-                        map.insert("parents".into(), parents);
-                    }
-                    section = Some(Value::Object(map));
-                    self.settle(
-                        entries,
-                        Status::Mapped,
-                        format!(
-                            "fission_yields.files = the {} --fission-yields file(s) (parents {}); energy stays at the spec default (spectrum_average); {parents_detail}",
-                            files.len(),
-                            files
-                                .iter()
-                                .map(|file| nuclide_label(file.parent_za, file.parent_liso))
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        ),
-                    );
+                        .map(|file| json!({"path": file.file.path, "sha256": file.file.sha256}))
+                        .collect::<Vec<_>>()),
+                );
+                if rec.cumulative.is_some() {
+                    map.insert("yields".into(), json!("cumulative"));
                 }
+                if let Some(parents) = parents {
+                    map.insert("parents".into(), parents);
+                }
+                section = Some(Value::Object(map));
+                self.settle(
+                    entries,
+                    Status::Mapped,
+                    format!(
+                        "fission_yields.files = the {} --fission-yields file(s) (parents {}); energy stays at the spec default (spectrum_average); {parents_detail}",
+                        files.len(),
+                        files
+                            .iter()
+                            .map(|file| nuclide_label(file.parent_za, file.parent_liso))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                );
             }
         }
         if let Some(entries) = &rec.cumulative {
@@ -458,13 +455,13 @@ impl<'a> Interp<'a> {
             return (None, false);
         }
         let refusal: Option<String> = if !self.projectile.is_neutron() {
-            Some("self-shielding is neutron-only in ACTINV".to_string())
+            Some("self-shielding is neutron-only in ACTINV".to_owned())
         } else if geometry_asked && table_asked {
-            Some("FISPACT-II does not allow SSFGEOMETRY beside PROBTABLE, and ACTINV's self-shielding takes a table or a geometry, not both".to_string())
+            Some("FISPACT-II does not allow SSFGEOMETRY beside PROBTABLE, and ACTINV's self-shielding takes a table or a geometry, not both".to_owned())
         } else if geometry_asked && resonance.is_empty() {
-            Some("geometry self-shielding is spec self_shielding.geometry, which needs hash-pinned ENDF resonance evaluations the deck does not name: pass --resonance FILE...".to_string())
+            Some("geometry self-shielding is spec self_shielding.geometry, which needs hash-pinned ENDF resonance evaluations the deck does not name: pass --resonance FILE...".to_owned())
         } else if table_asked && table.is_none() {
-            Some("table self-shielding is spec self_shielding.table, a hash-pinned Bondarenko table the deck does not name: pass --self-shielding-table FILE".to_string())
+            Some("table self-shielding is spec self_shielding.table, a hash-pinned Bondarenko table the deck does not name: pass --self-shielding-table FILE".to_owned())
         } else {
             None
         };
@@ -501,7 +498,7 @@ impl<'a> Interp<'a> {
             }
             let density = match self.density {
                 Some(density) => format!("density_g_cm3 = {density} (DENSITY)"),
-                None => "the deck has no DENSITY, so add self_shielding.geometry.density_g_cm3 or material.density_g_cm3 (see required_additions)".to_string(),
+                None => "the deck has no DENSITY, so add self_shielding.geometry.density_g_cm3 or material.density_g_cm3 (see required_additions)".to_owned(),
             };
             let size = match geometry.height_cm {
                 Some(height) => format!(
@@ -583,26 +580,23 @@ impl<'a> Interp<'a> {
                     }
                 }
             }
-            match bad {
-                Some(reason) => {
-                    self.settle(dilution_entries, Status::Unsupported, reason);
-                }
-                None => {
-                    map.insert("dilution_overrides".into(), json!(converted));
-                    let pick = if rec.probtable.is_none() {
-                        "; SSFDILUTION alone selects the table mode, since there is no PROBTABLE"
-                    } else {
-                        ""
-                    };
-                    self.settle(
-                        dilution_entries,
-                        Status::Mapped,
-                        format!(
-                            "self_shielding.dilution_overrides: FISPACT-II group g (1 = highest energy) becomes ACTINV index {groups} - g (0-based, ascending energy) of the {groups}-group library, so group 1 is index {} and group {groups} is index 0{pick}",
-                            groups - 1
-                        ),
-                    );
-                }
+            if let Some(reason) = bad {
+                self.settle(dilution_entries, Status::Unsupported, reason);
+            } else {
+                map.insert("dilution_overrides".into(), json!(converted));
+                let pick = if rec.probtable.is_none() {
+                    "; SSFDILUTION alone selects the table mode, since there is no PROBTABLE"
+                } else {
+                    ""
+                };
+                self.settle(
+                    dilution_entries,
+                    Status::Mapped,
+                    format!(
+                        "self_shielding.dilution_overrides: FISPACT-II group g (1 = highest energy) becomes ACTINV index {groups} - g (0-based, ascending energy) of the {groups}-group library, so group 1 is index {} and group {groups} is index 0{pick}",
+                        groups - 1
+                    ),
+                );
             }
         }
         if let Some((_, entries)) = &rec.choose {
@@ -638,7 +632,7 @@ impl<'a> Interp<'a> {
         }
         if let Some(entries) = self.photon.readgg.take() {
             let outcome: Result<(String, Vec<f64>), String> = match &self.ctx.gamma_groups {
-                None => Err("READGG reads its group bins from the `ggbins` entry of the files file, and none was found: pass --files FILES with a `ggbins PATH` line".to_string()),
+                None => Err("READGG reads its group bins from the `ggbins` entry of the files file, and none was found: pass --files FILES with a `ggbins PATH` line".to_owned()),
                 Some(Err(reason)) => Err(format!("the `ggbins` file cannot be read: {reason}")),
                 Some(Ok(file)) => parse_gamma_groups(&file.text)
                     .map(|bounds| (file.path.clone(), bounds))

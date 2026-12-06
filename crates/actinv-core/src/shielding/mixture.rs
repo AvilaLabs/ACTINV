@@ -538,7 +538,7 @@ impl PreparedMixture {
                 .zip(&scales)
                 .map(|(channel, map)| {
                     (
-                        (*channel).to_string(),
+                        (*channel).to_owned(),
                         MixtureChannelSummary {
                             groups: map.len(),
                             min_scale: map.values().copied().fold(1.0, f64::min),

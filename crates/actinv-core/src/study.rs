@@ -122,7 +122,7 @@ pub fn execute(
         .and_then(|r| r["cases"].as_array().cloned())
         .unwrap_or_default()
         .into_iter()
-        .filter_map(|c| c["case_id"].as_str().map(|id| (id.to_string(), c.clone())))
+        .filter_map(|c| c["case_id"].as_str().map(|id| (id.to_owned(), c.clone())))
         .collect();
 
     let mut prep = PreparedCache::default();
@@ -138,7 +138,7 @@ pub fn execute(
     let mut per_case = Vec::new();
     let (mut n_executed, mut n_failed, mut n_gap, mut n_undef) = (0usize, 0usize, 0usize, 0usize);
     for cent in manifest["cases"].as_array().cloned().unwrap_or_default() {
-        let id = cent["case_id"].as_str().unwrap_or("?").to_string();
+        let id = cent["case_id"].as_str().unwrap_or("?").to_owned();
         let cdir = cases_dir.join(&id);
         let _ = fs::create_dir_all(&cdir);
         let started = Instant::now();

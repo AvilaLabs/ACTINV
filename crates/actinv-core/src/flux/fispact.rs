@@ -104,7 +104,7 @@ pub fn parse_fispact_fluxes_text(
             return Err("FISPACT fluxes contains data after its title".into());
         }
     }
-    Ok((flux, wall_loading, title.to_string()))
+    Ok((flux, wall_loading, title.to_owned()))
 }
 
 /// Read a FISPACT-II fluxes file of `groups` values (highest energy first) with its first-wall

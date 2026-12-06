@@ -134,9 +134,9 @@ fn rule_predicate_evaluates_paired_sample_values() {
     };
     let vals = |a: f64, b: f64, u: f64| {
         vec![
-            ("a__s__p".to_string(), a),
-            ("b__s__p".to_string(), b),
-            ("u__s__p".to_string(), u),
+            ("a__s__p".to_owned(), a),
+            ("b__s__p".to_owned(), b),
+            ("u__s__p".to_owned(), u),
         ]
     };
     // expected order by axis value (material names)
@@ -337,8 +337,8 @@ fn factor_blocks_equal_what_run_samples_applies() {
 fn apply_factor_block_sets_options_and_scales_the_spectrum() {
     let block = FactorBlock {
         flux_factor: 2.0,
-        rate_scale: BTreeMap::from([("12".to_string(), 0.9)]),
-        decay_scale: BTreeMap::from([("Co60".to_string(), 1.1)]),
+        rate_scale: BTreeMap::from([("12".to_owned(), 0.9)]),
+        decay_scale: BTreeMap::from([("Co60".to_owned(), 1.1)]),
         yield_scale: BTreeMap::new(),
     };
     // group fluxes are scaled when the spectrum declares no total
@@ -378,7 +378,7 @@ fn apply_factor_block_sets_options_and_scales_the_spectrum() {
 #[test]
 fn perturb_spec_preserves_composition_sum() {
     let mut spec = min_spec();
-    let comp = BTreeMap::from([("Fe".to_string(), 1.1), ("Co".to_string(), -0.5)]);
+    let comp = BTreeMap::from([("Fe".to_owned(), 1.1), ("Co".to_owned(), -0.5)]);
     let clamps = perturb_spec(
         &mut spec,
         &[],

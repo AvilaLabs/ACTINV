@@ -31,7 +31,7 @@ pub fn step(a: &Csc, n0: &[f64], dt: f64, c: &Cram) -> Result<(Vec<f64>, usize),
             y[i] += 2.0 * (al * z[i]).re;
         }
     }
-    for v in y.iter_mut() {
+    for v in &mut y {
         *v *= c.alpha0;
     }
     Ok((y, max_fill))
@@ -122,7 +122,7 @@ pub fn step_multi(a: &Csc, cols: &[Vec<f64>], dt: f64, c: &Cram) -> Result<Vec<V
     for (th, al) in c.theta.iter().zip(c.alpha.iter()) {
         let m = a.scale_shift(C64::new(dt, 0.0), -*th);
         let f = lu(&m)?;
-        for y in ys.iter_mut() {
+        for y in &mut ys {
             let b: Vec<C64> = y.iter().map(|v| C64::new(*v, 0.0)).collect();
             let z = f.solve_refined(&m, &b)?;
             for i in 0..n {
@@ -130,7 +130,7 @@ pub fn step_multi(a: &Csc, cols: &[Vec<f64>], dt: f64, c: &Cram) -> Result<Vec<V
             }
         }
     }
-    for y in ys.iter_mut() {
+    for y in &mut ys {
         for v in y.iter_mut() {
             *v *= c.alpha0;
         }

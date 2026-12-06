@@ -178,7 +178,7 @@ fn write_minimal_canonical_flux(path: &Path, flux_units: &str) -> String {
         "geometry": null,
         "energy_floor": null,
     });
-    std::fs::write(path, format!("{}\n", header)).unwrap();
+    std::fs::write(path, format!("{header}\n")).unwrap();
     sha256_file(path).unwrap()
 }
 
@@ -249,7 +249,7 @@ fn write_particle_flux(path: &Path, particle: Option<&str>) -> String {
         "flux_units": "particles cm^-2 s^-1",
         "cell_count": 1,
     });
-    std::fs::write(path, format!("{}\n", header)).unwrap();
+    std::fs::write(path, format!("{header}\n")).unwrap();
     sha256_file(path).unwrap()
 }
 

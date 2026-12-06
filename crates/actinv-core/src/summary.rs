@@ -420,7 +420,7 @@ pub fn build(
         }
         let element = element_rows.entry(row.Z).or_insert_with(|| SummaryElement {
             Z: row.Z,
-            symbol: composition::symbol_of(row.Z).to_string(),
+            symbol: composition::symbol_of(row.Z).to_owned(),
             atoms: 0.0,
             grams: 0.0,
             activity_Bq: 0.0,
@@ -875,7 +875,7 @@ mod tests {
         let entries = ["a", "b", "c", "d", "e"]
             .into_iter()
             .zip([50.0, 30.0, 15.0, 4.0, 1.0])
-            .map(|(name, value)| (name.to_string(), value))
+            .map(|(name, value)| (name.to_owned(), value))
             .collect();
         let list = dominant_list(entries, 2);
         assert_eq!(list.top.len(), 2);

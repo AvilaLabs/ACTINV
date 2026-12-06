@@ -57,7 +57,7 @@ enum Drive {
 impl Drive {
     pub(super) fn irradiates(self) -> bool {
         match self {
-            Drive::Flux(value) | Drive::Power(value) | Drive::Wall(value) => value > 0.0,
+            Self::Flux(value) | Self::Power(value) | Self::Wall(value) => value > 0.0,
         }
     }
 }
@@ -233,7 +233,7 @@ fn lost_time_detail(lost: &Pending, replaced_on: Option<usize>) -> String {
         Some(line) => {
             format!("the TIME on line {line} replaced it before an ATOMS, STEP or SPECTRUM ran it")
         }
-        None => "no ATOMS, STEP or SPECTRUM follows it".to_string(),
+        None => "no ATOMS, STEP or SPECTRUM follows it".to_owned(),
     };
     format!(
         "this interval never ran ({cause}) and is missing from the schedule: {} {} at {}. A TIME runs at the next ATOMS, STEP or SPECTRUM; put one after it if the interval should run",
@@ -318,7 +318,7 @@ impl<'a> Interp<'a> {
                 Node::Pulse { cmd, count, body } => {
                     self.recording = record;
                     let detail = if *count == 0 {
-                        "zero repetitions: the loop body does not run; its keywords are listed so that nothing is dropped silently, and have no effect".to_string()
+                        "zero repetitions: the loop body does not run; its keywords are listed so that nothing is dropped silently, and have no effect".to_owned()
                     } else {
                         format!("loop body expanded {count} times into explicit schedule steps")
                     };
@@ -588,7 +588,7 @@ impl<'a> Interp<'a> {
             // the deprecated spellings: COLLAPSE is GETXS 1, ARRAY is GETDECAY 0, AINPUT both at 0
             "COLLAPSE" => {
                 let getxs = Command {
-                    args: vec!["1".to_string()],
+                    args: vec!["1".to_owned()],
                     ..cmd.clone()
                 };
                 self.apply_getxs(&getxs)?;
@@ -596,7 +596,7 @@ impl<'a> Interp<'a> {
             "ARRAY" => self.apply_getdecay(cmd),
             "AINPUT" => {
                 let getxs = Command {
-                    args: vec!["0".to_string()],
+                    args: vec!["0".to_owned()],
                     ..cmd.clone()
                 };
                 self.apply_getxs(&getxs)?;

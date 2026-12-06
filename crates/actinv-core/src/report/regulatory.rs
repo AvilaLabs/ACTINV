@@ -36,7 +36,7 @@ pub(super) fn regulatory(steps: &[StepView]) -> Result<Built, String> {
             let id = text(response, "id", &context)?;
             let unit = text(response, "unit", &context)?;
             if unit.starts_with("Sv") {
-                dose_ids.insert(id.to_string());
+                dose_ids.insert(id.to_owned());
                 continue;
             }
             let mut covered_by_parent = Vec::new();
@@ -53,9 +53,9 @@ pub(super) fn regulatory(steps: &[StepView]) -> Result<Built, String> {
                 ));
             }
             let mut cells = head(step);
-            cells.push(Cell::Text(id.to_string()));
+            cells.push(Cell::Text(id.to_owned()));
             cells.push(Cell::Num(num(response, "value", &context)?));
-            cells.push(Cell::Text(unit.to_string()));
+            cells.push(Cell::Text(unit.to_owned()));
             for key in [
                 "covered_activity_Bq_per_g",
                 "missing_activity_Bq_per_g",
@@ -92,7 +92,7 @@ pub(super) fn regulatory(steps: &[StepView]) -> Result<Built, String> {
     let mut notes = vec![
         "each value is the sum over nuclides; a nuclide listed as unlimited or covered by its \
          parent is covered but adds nothing of its own"
-            .to_string(),
+            .to_owned(),
     ];
     if !dose_ids.is_empty() {
         let ids: Vec<String> = dose_ids.into_iter().collect();

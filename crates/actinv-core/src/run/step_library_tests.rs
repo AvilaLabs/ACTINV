@@ -15,7 +15,7 @@ fn stand_in(za: (i32, i32)) -> decay::Nuclide {
     decay::Nuclide {
         mat: 0,
         za: za.0,
-        awr: (za.0 % 1000) as f64,
+        awr: f64::from(za.0 % 1000),
         liso: za.1,
         nst: 1,
         half_life: 0.0,
@@ -348,7 +348,7 @@ fn p140_section(mat: i32, mf: i32, mt: i32, records: &[Vec<String>]) -> Vec<Stri
         .enumerate()
         .map(|(index, record)| {
             let mut fields = record.clone();
-            fields.resize(6, "0".to_string());
+            fields.resize(6, "0".to_owned());
             let body: String = fields.iter().map(|field| format!("{field:>11}")).collect();
             format!("{body}{mat:>4}{mf:>2}{mt:>3}{:>5}", index + 1)
         })
@@ -367,7 +367,7 @@ fn p140_fe56_tape() -> String {
             .collect::<Vec<_>>()
     };
     let mf1 = vec![
-        vec!["26056".to_string(), num(55.454)],
+        vec!["26056".to_owned(), num(55.454)],
         vec![],
         vec![
             num(1.0),
@@ -381,12 +381,12 @@ fn p140_fe56_tape() -> String {
     ];
     let mf2 = vec![
         [
-            vec!["26056".to_string(), num(55.454)],
+            vec!["26056".to_owned(), num(55.454)],
             strings(&["0", "0", "1", "0"]),
         ]
         .concat(),
         [
-            vec!["26056".to_string(), num(1.0)],
+            vec!["26056".to_owned(), num(1.0)],
             strings(&["0", "0", "1", "0"]),
         ]
         .concat(),
@@ -420,7 +420,7 @@ fn p140_sg04_geometry_certificate_method_limits_mention_r_matrix_limited_ranges(
     .unwrap();
     let geometry = crate::shielding::PreparedGeometry::from_evaluations(
         options.geometry.as_ref().unwrap(),
-        &[("fe56.endf".to_string(), p140_fe56_tape())],
+        &[("fe56.endf".to_owned(), p140_fe56_tape())],
     )
     .expect("the synthetic Fe56 tape parses");
     let mut run_data = prepared(false);

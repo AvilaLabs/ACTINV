@@ -404,15 +404,12 @@ fn decay_daughters(decay: &HashMap<(i32, i32), Nuclide>, nuclide: (i32, i32)) ->
         let (mut z, mut a) = (data.za / 1000, data.za % 1000);
         let mut formed = true;
         for digit in crate::chain::rtyp_digits(mode.rtyp) {
-            match crate::chain::step_of(digit) {
-                Some((dz, da)) => {
-                    z += dz;
-                    a += da;
-                }
-                None => {
-                    formed = false;
-                    break;
-                }
+            if let Some((dz, da)) = crate::chain::step_of(digit) {
+                z += dz;
+                a += da;
+            } else {
+                formed = false;
+                break;
             }
         }
         if formed {
@@ -733,11 +730,11 @@ pub struct Change {
 
 impl Change {
     /// None when the two have different numbers of steps.
-    pub fn between(previous: &[StepSummary], next: &[StepSummary]) -> Option<Change> {
+    pub fn between(previous: &[StepSummary], next: &[StepSummary]) -> Option<Self> {
         if previous.len() != next.len() {
             return None;
         }
-        let mut change = Change {
+        let mut change = Self {
             totals: 0.0,
             nuclide: 0.0,
             atoms: 0.0,
@@ -898,7 +895,7 @@ mod tests {
 
     fn step(activity: f64, atoms: [(&str, f64); 2]) -> StepSummary {
         StepSummary {
-            activity: [("Co60".to_owned(), activity)].into_iter().collect(),
+            activity: std::iter::once(("Co60".to_owned(), activity)).collect(),
             heat: activity * 1e-13,
             photons: activity * 2.0,
             atoms: atoms
@@ -1092,7 +1089,7 @@ mod tests {
         bytes[last] ^= 1;
         let error = assemble(&graph, &[(1, bytes)]).unwrap_err();
         assert!(error.contains("does not match its pack hash"), "{error}");
-        let mut records = files.clone();
+        let mut records = files;
         records
             .get_mut(&graph.decay[0].states[1].file)
             .expect("record")[0] ^= 1;

@@ -84,7 +84,7 @@ pub struct PreparedShieldTable {
 /// (A from the ZA's last three digits), with `a = 0.123*A^(1/3) + 0.08` the ENDF channel radius PURR uses when
 /// NAPS=0. That radius is in units of 1e-12 cm, so `a^2` is already in barns (about 4 b for Fe-56).
 pub(super) fn analytic_sigma_p_b(za: i32) -> f64 {
-    let a_mass = (za % 1000).max(1) as f64;
+    let a_mass = f64::from((za % 1000).max(1));
     let radius = 0.123 * a_mass.cbrt() + 0.08;
     let lab = (a_mass + 1.0) / a_mass;
     4.0 * std::f64::consts::PI * radius * radius * lab * lab
@@ -369,17 +369,15 @@ impl PreparedShieldTable {
                     // table weight over the covered segments plus the smooth
                     // background's own suppression); the flat lethargy blend
                     // remains the fallback for tables predating it.
-                    let (f, scale) = match g.group_factors.as_ref().and_then(|gf| gf.get(*channel))
+                    let (f, scale) = if let Some(gf) =
+                        g.group_factors.as_ref().and_then(|gf| gf.get(*channel))
                     {
-                        Some(gf) => {
-                            let gfac = self.factor_at(gf, s0, temperature_K);
-                            let seg = self.factor_at(&g.factors[*channel], s0, temperature_K);
-                            (seg, gfac)
-                        }
-                        None => {
-                            let f = self.factor_at(&g.factors[*channel], s0, temperature_K);
-                            (f, (1.0 - g.overlap_fraction) + g.overlap_fraction * f)
-                        }
+                        let gfac = self.factor_at(gf, s0, temperature_K);
+                        let seg = self.factor_at(&g.factors[*channel], s0, temperature_K);
+                        (seg, gfac)
+                    } else {
+                        let f = self.factor_at(&g.factors[*channel], s0, temperature_K);
+                        (f, (1.0 - g.overlap_fraction) + g.overlap_fraction * f)
                     };
                     row[c] = f;
                     scales[c].insert(g.group, scale);

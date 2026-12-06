@@ -49,7 +49,7 @@ pub(super) fn perturb_spec(
     let mut clamps = 0;
     if !comp_factors.is_empty() {
         let total: f64 = spec.material.composition.values().sum();
-        for (key, value) in spec.material.composition.iter_mut() {
+        for (key, value) in &mut spec.material.composition {
             if let Some(f) = comp_factors.get(key) {
                 if *f <= 0.0 {
                     clamps += 1;
@@ -469,7 +469,7 @@ impl SamplingPlan {
 
     /// Seed of sample `i` in the population tagged `seed_tag`.
     pub(super) fn sample_seed(&self, seed_tag: u64, i: u32) -> u64 {
-        self.seed ^ seed_tag ^ (i as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        self.seed ^ seed_tag ^ (u64::from(i) + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)
     }
 
     /// Perturb `sspec` for one sample. Returns (flux factor, applied cross-section rows, log of every applied
@@ -785,7 +785,7 @@ pub struct FactorBlock {
 impl FactorBlock {
     /// The block a perturbed spec carries: its three option maps, with the flux multiplier it was drawn with.
     pub fn from_spec(spec: &Spec, flux_factor: f64) -> Self {
-        FactorBlock {
+        Self {
             flux_factor,
             rate_scale: spec.options.rate_scale.clone().unwrap_or_default(),
             decay_scale: spec.options.decay_scale.clone().unwrap_or_default(),

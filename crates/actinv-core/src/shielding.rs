@@ -104,7 +104,7 @@ impl ShieldPlan {
         material_density_g_cm3: Option<f64>,
         temperature_K: f64,
         require_complete: bool,
-    ) -> Result<ShieldPlan, String> {
+    ) -> Result<Self, String> {
         match (table, geometry, mixture) {
             (Some(table), None, None) => table.plan_with_overrides(
                 composition_atoms,

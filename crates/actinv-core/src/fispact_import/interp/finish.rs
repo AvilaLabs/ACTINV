@@ -2,7 +2,7 @@
 
 use super::*;
 
-impl<'a> Interp<'a> {
+impl Interp<'_> {
     pub(in crate::fispact_import) fn finish(
         mut self,
         deck_ended: bool,
@@ -122,19 +122,16 @@ impl<'a> Interp<'a> {
 
         let mut spectrum = Map::new();
         spectrum.insert("structure".into(), json!(structure));
-        match &self.ctx.flux {
-            Some(flux) => {
-                spectrum.insert("flux_per_group".into(), json!(flux.values));
-                spectrum.insert("descending".into(), json!(true));
+        if let Some(flux) = &self.ctx.flux {
+            spectrum.insert("flux_per_group".into(), json!(flux.values));
+            spectrum.insert("descending".into(), json!(true));
+        } else {
+            if self.steps.iter().any(|step| step.drive.irradiates()) {
+                return Err(format!(
+                    "{IRRADIATES_WITHOUT_FLUXES}: pass --fluxes FILE, or --files FILES with a `fluxes` entry"
+                ));
             }
-            None => {
-                if self.steps.iter().any(|step| step.drive.irradiates()) {
-                    return Err(format!(
-                        "{IRRADIATES_WITHOUT_FLUXES}: pass --fluxes FILE, or --files FILES with a `fluxes` entry"
-                    ));
-                }
-                spectrum.insert("flux_per_group".into(), json!(vec![0.0; groups]));
-            }
+            spectrum.insert("flux_per_group".into(), json!(vec![0.0; groups]));
         }
         if let Some(total) = total {
             spectrum.insert("total".into(), json!(total));
@@ -225,7 +222,7 @@ impl<'a> Interp<'a> {
         let defaulted_library = self.ctx.library.is_none();
         let library = match (&self.ctx.library, self.default_library()) {
             (Some(path), _) => path.clone(),
-            (None, Some(default)) => default.to_string(),
+            (None, Some(default)) => default.to_owned(),
             (None, None) => {
                 return Err(format!(
                     "no default activation library exists for projectile '{}': pass --library",
@@ -336,7 +333,7 @@ impl<'a> Interp<'a> {
             MaterialDef::Fuel { atoms_per_g, .. } => atoms_per_g
                 .keys()
                 .filter_map(|name| match material_key(name) {
-                    Ok(MaterialKey::Nuclide { za, .. }) => Some(symbol_of(za / 1000).to_string()),
+                    Ok(MaterialKey::Nuclide { za, .. }) => Some(symbol_of(za / 1000).to_owned()),
                     Ok(MaterialKey::Element(symbol)) => Some(symbol),
                     Err(_) => None,
                 })
@@ -461,41 +458,38 @@ impl<'a> Interp<'a> {
             } else {
                 None
             };
-            match blocker {
-                Some(blocker) => {
-                    for index in std::mem::take(&mut self.pathway_entries) {
-                        self.set_entry(
-                            Some(index),
-                            Status::Unsupported,
-                            format!("ACTINV refuses pathways beside {blocker}, so no pathways section is emitted"),
-                        );
-                    }
+            if let Some(blocker) = blocker {
+                for index in std::mem::take(&mut self.pathway_entries) {
+                    self.set_entry(
+                        Some(index),
+                        Status::Unsupported,
+                        format!("ACTINV refuses pathways beside {blocker}, so no pathways section is emitted"),
+                    );
                 }
-                None => {
-                    let mut pathways = Map::new();
-                    if !self.pathway_targets.is_empty() {
-                        pathways.insert("targets".into(), json!(self.pathway_targets));
-                    }
-                    if let Some((names, _)) = &fission_choose {
-                        let mut parents: Vec<&String> = Vec::new();
-                        for name in names {
-                            if !parents.contains(&name) {
-                                parents.push(name);
-                            }
-                        }
-                        if !parents.is_empty() {
-                            pathways.insert("fission_parents".into(), json!(parents));
+            } else {
+                let mut pathways = Map::new();
+                if !self.pathway_targets.is_empty() {
+                    pathways.insert("targets".into(), json!(self.pathway_targets));
+                }
+                if let Some((names, _)) = &fission_choose {
+                    let mut parents: Vec<&String> = Vec::new();
+                    for name in names {
+                        if !parents.contains(&name) {
+                            parents.push(name);
                         }
                     }
-                    spec.insert("pathways".into(), Value::Object(pathways));
+                    if !parents.is_empty() {
+                        pathways.insert("fission_parents".into(), json!(parents));
+                    }
                 }
+                spec.insert("pathways".into(), Value::Object(pathways));
             }
         }
         if let Some((names, entries)) = &fission_choose {
             let (status, detail) = if names.is_empty() {
                 (
                     Status::Noted,
-                    "names no actinide, so pathways keep every fission parent".to_string(),
+                    "names no actinide, so pathways keep every fission parent".to_owned(),
                 )
             } else if spec.contains_key("pathways") {
                 (
@@ -508,7 +502,7 @@ impl<'a> Interp<'a> {
             } else {
                 (
                     Status::Noted,
-                    "restricts the parents of fission pathways, and the deck requests no pathways (PATH or ROUTES), so there is nothing to restrict".to_string(),
+                    "restricts the parents of fission pathways, and the deck requests no pathways (PATH or ROUTES), so there is nothing to restrict".to_owned(),
                 )
             };
             self.settle(entries, status, detail);

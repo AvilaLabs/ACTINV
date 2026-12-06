@@ -435,7 +435,7 @@ pub fn evaluate_intrusion_target(
     }
     let mut inventory = activation;
     if input.external_tritium_activity_bq > 0.0 {
-        let entry = inventory.entry("H3".to_string()).or_insert(0.0);
+        let entry = inventory.entry("H3".to_owned()).or_insert(0.0);
         *entry += input.external_tritium_activity_bq;
         if !entry.is_finite() {
             return Err("H-3 inventory activity overflow".into());
@@ -890,7 +890,7 @@ fn pred(value: bool, reason: String, evidence: Value) -> PredicateResult {
 fn ind(reason: &str, evidence: Value) -> PredicateResult {
     PredicateResult {
         status: TriState::Indeterminate,
-        reasons: vec![reason.to_string()],
+        reasons: vec![reason.to_owned()],
         evidence,
     }
 }
@@ -903,7 +903,7 @@ fn tri_or<'a>(values: impl Iterator<Item = &'a TriState>) -> TriState {
             return TriState::True;
         }
         if !matches!(v, TriState::False) {
-            all_false = false
+            all_false = false;
         }
     }
     if !saw || all_false {
@@ -1122,14 +1122,11 @@ mod tests {
                     assert_eq!(
                         selected.selected_class,
                         Some(class),
-                        "row {} column {}",
-                        row_index,
-                        column
+                        "row {row_index} column {column}"
                     );
                     assert_eq!(
                         selected.relation, want,
-                        "row {} column {} concentration {}",
-                        row_index, column, concentration
+                        "row {row_index} column {column} concentration {concentration}"
                     );
                     if let Some(value) = limit {
                         assert!(
@@ -1146,9 +1143,9 @@ mod tests {
     fn external_tritium_is_merged_once_and_keeps_separate_evidence() {
         let rules = RulePack::bundled().unwrap();
         let draft = DraftRulePack::bundled().unwrap();
-        let activity = BTreeMap::from([("H3".to_string(), 10.0)]);
+        let activity = BTreeMap::from([("H3".to_owned(), 10.0)]);
         let props = BTreeMap::from([(
-            "H3".to_string(),
+            "H3".to_owned(),
             NuclideProperties {
                 z: 1,
                 half_life_s: 3.887e8,
@@ -1192,7 +1189,7 @@ mod tests {
         let rules = RulePack::bundled().unwrap();
         let draft = DraftRulePack::bundled().unwrap();
         let props = BTreeMap::from([(
-            "C14".to_string(),
+            "C14".to_owned(),
             NuclideProperties {
                 z: 6,
                 half_life_s: 1.808e11,
@@ -1200,7 +1197,7 @@ mod tests {
             },
         )]);
         for (amount, want) in [(37.0, false), (37.037, true)] {
-            let activities = BTreeMap::from([("C14".to_string(), amount)]);
+            let activities = BTreeMap::from([("C14".to_owned(), amount)]);
             let wac = SiteWacDeclaration {
                 source: "synthetic".into(),
                 membership_coverage: MembershipCoverage::Complete,
@@ -1254,9 +1251,9 @@ mod tests {
     fn unknown_short_group_membership_remains_conditional_below_the_known_limit() {
         let rules = RulePack::bundled().unwrap();
         let draft = DraftRulePack::bundled().unwrap();
-        let activities = BTreeMap::from([("Ni63".to_string(), 1.0), ("Xe135".to_string(), 1.0)]);
+        let activities = BTreeMap::from([("Ni63".to_owned(), 1.0), ("Xe135".to_owned(), 1.0)]);
         let props = BTreeMap::from([(
-            "Ni63".to_string(),
+            "Ni63".to_owned(),
             NuclideProperties {
                 z: 28,
                 half_life_s: 1.0e7,

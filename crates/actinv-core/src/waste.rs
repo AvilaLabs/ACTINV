@@ -284,7 +284,7 @@ fn valid_sha256(value: &str) -> bool {
 
 fn canonical_selector(raw: &str) -> Result<String, String> {
     if matches!(raw, T1_ALPHA_SELECTOR | T2_SHORT_SELECTOR) {
-        return Ok(raw.to_string());
+        return Ok(raw.to_owned());
     }
     canonical_nuclide(raw)
 }
@@ -301,7 +301,7 @@ fn canonical_nuclide(raw: &str) -> Result<String, String> {
         }
         format!("{}{}", element, &rest[1..])
     } else {
-        raw.to_string()
+        raw.to_owned()
     };
     match composition::material_key(&normalized)? {
         MaterialKey::Nuclide { canonical, .. } => Ok(canonical),
@@ -364,7 +364,7 @@ pub struct WasteGeometry {
     pub displaced_volume_cm3: f64,
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Coverage {
     Complete,
@@ -730,7 +730,7 @@ fn row_fraction(
         table: row.table,
         column,
         row_id: row.id.clone(),
-        nuclide: key.to_string(),
+        nuclide: key.to_owned(),
         unit: row.unit.clone(),
         concentration,
         limit,
@@ -756,7 +756,7 @@ fn add_table2_row(
             let fraction = fraction_from_activity(pack, geometry, activity_bq, &row.unit, limit)?;
             sums[column] = finite_add(sums[column], fraction, "Table 2 column sum")?;
             if activity_bq > 0.0 {
-                contributors[column].push(key.to_string());
+                contributors[column].push(key.to_owned());
             }
             rows.push(row_fraction(
                 row,
@@ -999,7 +999,7 @@ mod tests {
             .iter()
             .map(|(name, z, half_life_s, alpha_emitting)| {
                 (
-                    (*name).to_string(),
+                    (*name).to_owned(),
                     NuclideProperties {
                         z: *z,
                         half_life_s: *half_life_s,
@@ -1021,7 +1021,7 @@ mod tests {
             },
             &activities
                 .iter()
-                .map(|(key, activity)| ((*key).to_string(), *activity))
+                .map(|(key, activity)| ((*key).to_owned(), *activity))
                 .collect(),
             &props(properties),
         )

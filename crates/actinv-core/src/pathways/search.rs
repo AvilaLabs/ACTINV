@@ -55,7 +55,7 @@ impl Graph {
                     out_sets[from].insert(to);
                 }
             }
-            for x in step_removal.iter_mut() {
+            for x in &mut step_removal {
                 if *x < 0.0 {
                     *x = 0.0;
                 }

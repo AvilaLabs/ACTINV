@@ -37,14 +37,14 @@ const FLUX_SCHEMA: &str = "actinv-flux-1";
 const FLUX_UNITS: &str = "n cm^-2 s^-1";
 const PARTICLE_FLUX_UNITS: &str = "particles cm^-2 s^-1";
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FileProvenance {
     pub path: String,
     pub sha256: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FluxSource {
     pub format: String,

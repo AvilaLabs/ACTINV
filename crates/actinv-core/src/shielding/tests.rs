@@ -75,7 +75,7 @@ fn uncovered_composition_members_are_named() {
     let plan = table
         .plan(&atoms, "composition", None, 293.6, false)
         .unwrap();
-    assert_eq!(plan.uncovered_targets, vec!["Mn55".to_string()]);
+    assert_eq!(plan.uncovered_targets, vec!["Mn55".to_owned()]);
     assert!(table
         .plan(&atoms, "composition", None, 293.6, true)
         .is_err());
@@ -223,7 +223,7 @@ fn dilution_override_bypasses_the_computed_sigma0() {
     assert_eq!(base.row_scales(74186, 0, 102).unwrap()[&1], 1.0);
     assert!(base.dilution_overrides.is_empty());
     // The user dilution 1e2 in group 1 replaces it: scale = 0.5 + 0.5*0.4.
-    let overrides = BTreeMap::from([("W186".to_string(), BTreeMap::from([(1usize, 1e2)]))]);
+    let overrides = BTreeMap::from([("W186".to_owned(), BTreeMap::from([(1usize, 1e2)]))]);
     let plan = table
         .plan_with_overrides(&atoms, "composition", None, &overrides, 293.6, false)
         .unwrap();
@@ -243,12 +243,12 @@ fn dilution_override_bypasses_the_computed_sigma0() {
 fn dilution_override_names_must_be_covered() {
     let table = PreparedShieldTable::from_json(&table_json(uniform_factors(0.5))).unwrap();
     let atoms = BTreeMap::from([((74186, 0), 1.0e22)]);
-    let unknown = BTreeMap::from([("W184".to_string(), BTreeMap::from([(1usize, 1e2)]))]);
+    let unknown = BTreeMap::from([("W184".to_owned(), BTreeMap::from([(1usize, 1e2)]))]);
     let error = table
         .plan_with_overrides(&atoms, "composition", None, &unknown, 293.6, false)
         .unwrap_err();
     assert!(error.contains("'W184'"), "{error}");
-    let bad_group = BTreeMap::from([("W186".to_string(), BTreeMap::from([(7usize, 1e2)]))]);
+    let bad_group = BTreeMap::from([("W186".to_owned(), BTreeMap::from([(7usize, 1e2)]))]);
     let error = table
         .plan_with_overrides(&atoms, "composition", None, &bad_group, 293.6, false)
         .unwrap_err();
@@ -406,7 +406,7 @@ fn geometry_reaction_scope_and_selection() {
     assert!(all.row_scales(74184, 0, 2).is_some());
     assert!(all.row_scales(74184, 0, 102).is_some());
     // Mn55 has no resonance data: named uncovered, untouched.
-    assert_eq!(all.uncovered_targets, vec!["Mn55".to_string()]);
+    assert_eq!(all.uncovered_targets, vec!["Mn55".to_owned()]);
     assert!(all.row_scales(25055, 0, 102).is_none());
     assert!(toy_geometry(0.01, false)
         .plan(&atoms, &bounds, true)
@@ -424,11 +424,11 @@ fn geometry_reaction_scope_and_selection() {
     assert_eq!(capture.applied["W184"][&1][0], 1.0);
     // Choosing a nuclide outside the material is an error.
     let mut chosen = toy_geometry(0.01, false);
-    chosen.choose = vec![("W186".to_string(), ChooseEntry::Nuclide(74186, 0))];
+    chosen.choose = vec![("W186".to_owned(), ChooseEntry::Nuclide(74186, 0))];
     let error = chosen.plan(&atoms, &bounds, false).unwrap_err();
     assert!(error.contains("W186"), "{error}");
     // Choosing the element selects its covered isotope and leaves Mn alone.
-    chosen.choose = vec![("W".to_string(), ChooseEntry::Element(74))];
+    chosen.choose = vec![("W".to_owned(), ChooseEntry::Element(74))];
     let plan = chosen.plan(&atoms, &bounds, false).unwrap();
     assert!(plan.uncovered_targets.is_empty());
     assert!(plan.row_scales(74184, 0, 102).is_some());
@@ -458,7 +458,7 @@ fn geometry_rejects_bad_boundaries_and_unusable_files() {
     };
     let error = PreparedGeometry::from_evaluations(
         &geometry,
-        &[("w184.endf".to_string(), "not an ENDF tape".to_string())],
+        &[("w184.endf".to_owned(), "not an ENDF tape".to_owned())],
     )
     .unwrap_err();
     assert!(error.contains("w184.endf"), "{error}");
@@ -468,7 +468,7 @@ fn geometry_rejects_bad_boundaries_and_unusable_files() {
     with_profile.profile = Some("endfb8".into());
     let error = PreparedGeometry::from_evaluations(
         &with_profile,
-        &[("w184.endf".to_string(), "not an ENDF tape".to_string())],
+        &[("w184.endf".to_owned(), "not an ENDF tape".to_owned())],
     )
     .unwrap_err();
     assert!(error.contains("w184.endf"), "{error}");
@@ -700,7 +700,7 @@ fn p140_section(mat: i32, mf: i32, mt: i32, records: &[Vec<String>]) -> Vec<Stri
         .enumerate()
         .map(|(index, record)| {
             let mut fields = record.clone();
-            fields.resize(6, "0".to_string());
+            fields.resize(6, "0".to_owned());
             let body: String = fields.iter().map(|field| format!("{field:>11}")).collect();
             format!("{body}{mat:>4}{mf:>2}{mt:>3}{:>5}", index + 1)
         })
@@ -819,7 +819,7 @@ fn p140_w186_geometry() -> PreparedGeometry {
             )],
         )],
     );
-    PreparedGeometry::from_evaluations(&p140_geometry_spec(), &[("w186.endf".to_string(), tape)])
+    PreparedGeometry::from_evaluations(&p140_geometry_spec(), &[("w186.endf".to_owned(), tape)])
         .expect("the synthetic tape parses")
 }
 
@@ -833,7 +833,7 @@ fn geometry_profile_normalizes_the_tape_before_parsing() {
     );
     let none = PreparedGeometry::from_evaluations(
         &p140_geometry_spec(),
-        &[("w186.endf".to_string(), tape.clone())],
+        &[("w186.endf".to_owned(), tape.clone())],
     )
     .unwrap();
     // A tape with nothing to repair reads identically under every profile.
@@ -841,7 +841,7 @@ fn geometry_profile_normalizes_the_tape_before_parsing() {
         let mut spec = p140_geometry_spec();
         spec.profile = Some(profile.into());
         let prepared =
-            PreparedGeometry::from_evaluations(&spec, &[("w186.endf".to_string(), tape.clone())])
+            PreparedGeometry::from_evaluations(&spec, &[("w186.endf".to_owned(), tape.clone())])
                 .unwrap();
         assert_eq!(prepared.lines.len(), none.lines.len(), "{profile}");
         assert_eq!(prepared.lines[&(74186, 0)].len(), 1, "{profile}");
@@ -1006,18 +1006,18 @@ fn p140_sg03_choose_element_reports_isotopes_without_files_as_uncovered() {
     let mut geometry = toy_geometry(0.01, false);
     // Choosing the element selects W184 (supplied) and W186 (no file): the latter is uncovered,
     // exactly as without `choose`. Current code refuses the whole run.
-    geometry.choose = vec![("W".to_string(), ChooseEntry::Element(74))];
+    geometry.choose = vec![("W".to_owned(), ChooseEntry::Element(74))];
     let plan = geometry
         .plan(&atoms, &bounds, false)
         .expect("an element entry must not fail because one isotope has no file");
-    assert_eq!(plan.uncovered_targets, vec!["W186".to_string()]);
+    assert_eq!(plan.uncovered_targets, vec!["W186".to_owned()]);
     assert!(plan.row_scales(74184, 0, 102).is_some());
     assert!(plan.row_scales(74186, 0, 102).is_none());
     // require_shielding_complete still turns the gap into an error.
     let error = geometry.plan(&atoms, &bounds, true).unwrap_err();
     assert!(error.contains("W186"), "{error}");
     // An explicit nuclide entry without a file stays a hard error.
-    geometry.choose = vec![("W186".to_string(), ChooseEntry::Nuclide(74186, 0))];
+    geometry.choose = vec![("W186".to_owned(), ChooseEntry::Nuclide(74186, 0))];
     let error = geometry.plan(&atoms, &bounds, false).unwrap_err();
     assert!(error.contains("W186"), "{error}");
 }
@@ -1034,10 +1034,8 @@ fn p140_sg07_natural_element_evaluation_is_keyed_by_isotope_or_refused_clearly()
             (40091, vec![(1e-5, 1e4, vec![[20.0, 0.5, 2e-3, 6e-2]])]),
         ],
     );
-    match PreparedGeometry::from_evaluations(
-        &p140_geometry_spec(),
-        &[("zr.endf".to_string(), tape)],
-    ) {
+    match PreparedGeometry::from_evaluations(&p140_geometry_spec(), &[("zr.endf".to_owned(), tape)])
+    {
         Err(error) => assert!(
             error.contains("isotope"),
             "a multi-isotope refusal must say so: {error}"
@@ -1063,7 +1061,7 @@ fn p140_sg07_multi_isotope_material_does_not_silently_drop_isotopes() {
     );
     match PreparedGeometry::from_evaluations(
         &p140_geometry_spec(),
-        &[("zr90.endf".to_string(), tape)],
+        &[("zr90.endf".to_owned(), tape)],
     ) {
         Err(error) => assert!(error.contains("isotope"), "{error}"),
         Ok(geometry) => {
@@ -1085,7 +1083,7 @@ fn p140_sg07_isotope_zai_differing_from_the_mat_za_is_not_accepted_under_the_mat
         183.0,
         &[(74184, vec![(1e-5, 1e4, vec![[10.0, 0.5, 1e-3, 5e-2]])])],
     );
-    match PreparedGeometry::from_evaluations(&p140_geometry_spec(), &[("w.endf".to_string(), tape)])
+    match PreparedGeometry::from_evaluations(&p140_geometry_spec(), &[("w.endf".to_owned(), tape)])
     {
         Err(_) => {}
         Ok(geometry) => assert!(
@@ -1253,7 +1251,7 @@ fn p140_w186_mixture(spec: &crate::spec::SelfShieldingMixture) -> Result<Prepare
         183.0,
         &[(74186, vec![(1e-5, 1e4, vec![[10.0, 0.5, 1e-3, 5e-2]])])],
     );
-    PreparedMixture::from_evaluations(spec, &[("w186.endf".to_string(), tape)])
+    PreparedMixture::from_evaluations(spec, &[("w186.endf".to_owned(), tape)])
 }
 
 #[test]
@@ -1284,9 +1282,9 @@ fn mixture_capture_scale_rises_toward_one_with_dilution() {
     let plan = last.unwrap();
     let report = plan.mixture.as_ref().expect("mixture report");
     assert_eq!(report.mode, "mixture");
-    assert_eq!(report.covered, vec!["W186".to_string()]);
-    assert_eq!(report.background_estimated, vec!["Fe56".to_string()]);
-    assert_eq!(plan.uncovered_targets, vec!["Fe56".to_string()]);
+    assert_eq!(report.covered, vec!["W186".to_owned()]);
+    assert_eq!(report.background_estimated, vec!["Fe56".to_owned()]);
+    assert_eq!(plan.uncovered_targets, vec!["Fe56".to_owned()]);
     let summary = &report.scales["W186"]["capture"];
     assert!(summary.groups >= 1 && summary.min_scale <= previous);
     assert!(plan.applied["W186"].contains_key(&1));
@@ -1475,7 +1473,7 @@ fn mixture_completeness_and_unusable_inputs_are_refused() {
     // A tape that is not ENDF names the file.
     let error = PreparedMixture::from_evaluations(
         &p140_mixture_spec(),
-        &[("w186.endf".to_string(), "not an ENDF tape".to_string())],
+        &[("w186.endf".to_owned(), "not an ENDF tape".to_owned())],
     )
     .unwrap_err();
     assert!(error.contains("w186.endf"), "{error}");

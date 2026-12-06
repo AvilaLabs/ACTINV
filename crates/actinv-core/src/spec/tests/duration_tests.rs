@@ -451,7 +451,7 @@ fn self_shielding_dilution_modes_are_validated() {
 fn self_shielding_defaults_serialize_without_the_new_sections() {
     let table = serde_json::json!({"path": "t.json", "sha256": "0".repeat(64)});
     let mut value = minimal_spec();
-    value["self_shielding"] = serde_json::json!({"table": table.clone()});
+    value["self_shielding"] = serde_json::json!({"table": table});
     let spec = Spec::from_json(&value.to_string()).unwrap();
     // The serialized form (and so the spec fingerprint) carries no
     // geometry or dilution_overrides key.
@@ -1508,7 +1508,7 @@ fn step_libraries_refuse_the_features_built_on_one_library() {
     );
     refused(
         &|value: &mut serde_json::Value| {
-            value["pathways"] = serde_json::json!({"targets": ["Fe57"]})
+            value["pathways"] = serde_json::json!({"targets": ["Fe57"]});
         },
         "pathways",
     );

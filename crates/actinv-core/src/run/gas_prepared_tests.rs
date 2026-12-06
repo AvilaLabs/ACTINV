@@ -13,7 +13,7 @@ fn stand_in(za: (i32, i32)) -> decay::Nuclide {
     decay::Nuclide {
         mat: 0,
         za: za.0,
-        awr: (za.0 % 1000) as f64,
+        awr: f64::from(za.0 % 1000),
         liso: za.1,
         nst: 1,
         half_life: 0.0,
@@ -605,9 +605,8 @@ fn power_step_without_a_kerma_section_is_refused() {
         {"dt": "1 s", "power_W_per_g": 1.0}
     ]))
     .expect("schedule parses");
-    let error = match run_prepared(&spec, &prepared) {
-        Ok(_) => panic!("a power step with no kerma table must fail"),
-        Err(error) => error,
+    let Err(error) = run_prepared(&spec, &prepared) else {
+        panic!("a power step with no kerma table must fail");
     };
     assert!(error.contains("kerma"), "{error}");
 }
@@ -674,9 +673,8 @@ fn partition_with_explicit_trace_mode_is_rejected_at_run() {
         {"dt": "1 s", "flux": 0.0, "partition": {"Fe": 0.5}}
     ]))
     .expect("schedule parses");
-    let error = match run_synthetic(&spec, &prepared) {
-        Err(error) => error,
-        Ok(_) => panic!("a trace-mode partition must be rejected"),
+    let Err(error) = run_synthetic(&spec, &prepared) else {
+        panic!("a trace-mode partition must be rejected");
     };
     assert!(error.contains("partition is not supported"), "{error}");
 }
@@ -685,7 +683,7 @@ fn radioactive_stand_in(za: i32, half_life: f64, daughter: bool) -> decay::Nucli
     let mut nuclide = decay::Nuclide {
         mat: 0,
         za,
-        awr: (za % 1000) as f64,
+        awr: f64::from(za % 1000),
         liso: 0,
         nst: 0,
         half_life,
@@ -832,9 +830,8 @@ fn half_life_override_naming_a_stable_nuclide_is_an_error() {
     let (spec, prepared) = synthetic_decay_only_prepared(serde_json::json!([
         {"nuclide": "Ni60", "kind": "half_life", "value": 10.0}
     ]));
-    let error = match run_synthetic(&spec, &prepared) {
-        Err(error) => error,
-        Ok(_) => panic!("a stable nuclide has no half-life to override"),
+    let Err(error) = run_synthetic(&spec, &prepared) else {
+        panic!("a stable nuclide has no half-life to override");
     };
     assert!(error.contains("stable nuclide"), "{error}");
 }
@@ -1024,9 +1021,8 @@ fn p140_sc_f16_omitted_spectrum_with_a_library_is_not_reported_as_one_group() {
     });
     let outcome =
         Spec::from_json(&value.to_string()).and_then(|spec| run_synthetic(&spec, &prepared));
-    let error = match outcome {
-        Err(error) => error,
-        Ok(_) => panic!("a library run with no spectrum has nothing to collapse against"),
+    let Err(error) = outcome else {
+        panic!("a library run with no spectrum has nothing to collapse against");
     };
     assert!(
         !error.contains("1 groups"),

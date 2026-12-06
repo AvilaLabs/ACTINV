@@ -457,7 +457,7 @@ pub(super) fn prune_object(
         } else {
             prune_object(child, &rests)?
         };
-        out.insert(key.to_string(), value);
+        out.insert(key.to_owned(), value);
     }
     Ok(serde_json::Value::Object(out))
 }
@@ -478,7 +478,7 @@ pub(super) fn build_lean_step(
         grouped.entry(*head).or_default().push(tail);
     }
     let mut out = serde_json::Map::new();
-    out.insert("step".to_string(), serde_json::Value::from(step.step));
+    out.insert("step".to_owned(), serde_json::Value::from(step.step));
     for (field, tails) in grouped {
         if field == "step" {
             continue; // already emitted unconditionally
@@ -493,7 +493,7 @@ pub(super) fn build_lean_step(
         } else {
             prune_object(&whole, &tails)?
         };
-        out.insert(field.to_string(), value);
+        out.insert(field.to_owned(), value);
     }
     Ok(out)
 }
@@ -518,7 +518,7 @@ pub(super) fn lean_cell_text(
         if RESULT_OPTIONAL_FIELDS.contains(&field) && value.is_null() {
             continue;
         }
-        map.insert(field.to_string(), value);
+        map.insert(field.to_owned(), value);
     }
     if !step_paths.is_empty() {
         let mut steps = Vec::with_capacity(result.steps.len());
@@ -527,7 +527,7 @@ pub(super) fn lean_cell_text(
                 step, step_paths,
             )?));
         }
-        map.insert("steps".to_string(), serde_json::Value::Array(steps));
+        map.insert("steps".to_owned(), serde_json::Value::Array(steps));
     }
     serde_json::to_string(&map).map_err(|error| error.to_string())
 }

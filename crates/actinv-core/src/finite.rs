@@ -34,7 +34,7 @@ impl std::error::Error for Found {}
 
 impl ser::Error for Found {
     fn custom<T: fmt::Display>(message: T) -> Self {
-        Found(message.to_string())
+        Self(message.to_string())
     }
 }
 
@@ -349,7 +349,7 @@ mod tests {
     fn step(activity: f64, sigma: f64) -> Step {
         Step {
             t_s: 1.0,
-            activity: BTreeMap::from([("Fe55".to_string(), activity)]),
+            activity: BTreeMap::from([("Fe55".to_owned(), activity)]),
             uncertainty: Some(vec![(1.0, 2.0), (3.0, sigma)]),
         }
     }

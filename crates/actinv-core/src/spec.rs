@@ -110,8 +110,8 @@ fn scale_nuclide_key(raw: &str, field: &str) -> Result<(i32, i32), String> {
 }
 
 impl Spec {
-    pub fn from_json(text: &str) -> Result<Spec, String> {
-        let s: Spec = serde_json::from_str(text)
+    pub fn from_json(text: &str) -> Result<Self, String> {
+        let s: Self = serde_json::from_str(text)
             .map_err(|e| format!("spec: {}", with_suggestion(&e.to_string())))?;
         s.validate()?;
         Ok(s)
@@ -1314,7 +1314,7 @@ fn with_suggestion(message: &str) -> String {
             }
         }
     }
-    message.to_string()
+    message.to_owned()
 }
 
 /// Levenshtein distance by characters.

@@ -18,7 +18,7 @@ fn stand_in(za: (i32, i32), half_life: f64) -> decay::Nuclide {
     let mut nuclide = decay::Nuclide {
         mat: 0,
         za: za.0,
-        awr: (za.0 % 1000) as f64,
+        awr: f64::from(za.0 % 1000),
         liso: za.1,
         nst: if half_life > 0.0 { 0 } else { 1 },
         half_life,

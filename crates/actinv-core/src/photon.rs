@@ -102,12 +102,11 @@ pub fn contact_proxy_of_groups(
                 total_subthreshold += moment_rate;
                 continue;
             }
-            match contact_term(response, fractions, build_up, e, moment_rate) {
-                Some(term) => contact_nuclide += term,
-                None => {
-                    excluded = true;
-                    contact_ok = false;
-                }
+            if let Some(term) = contact_term(response, fractions, build_up, e, moment_rate) {
+                contact_nuclide += term;
+            } else {
+                excluded = true;
+                contact_ok = false;
             }
         }
         if contact_ok {
@@ -361,15 +360,14 @@ pub fn source_for_step_with(
                     diag.response_subthreshold_power_W_g += moment_rate * EV;
                     continue;
                 }
-                match contact_term(r, material_mass_fractions, build_up, e, moment_rate) {
-                    Some(term) => {
-                        contact_nuclide += term;
-                        response_included_power += moment_rate;
-                    }
-                    None => {
-                        diag.response_excluded_power_W_g += moment_rate * EV;
-                        contact_ok = false;
-                    }
+                if let Some(term) =
+                    contact_term(r, material_mass_fractions, build_up, e, moment_rate)
+                {
+                    contact_nuclide += term;
+                    response_included_power += moment_rate;
+                } else {
+                    diag.response_excluded_power_W_g += moment_rate * EV;
+                    contact_ok = false;
                 }
             }
         }

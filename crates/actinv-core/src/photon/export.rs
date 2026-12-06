@@ -176,7 +176,7 @@ pub fn export_openmc_mesh(cells: &[MeshPhotonCell]) -> Result<String, String> {
 
 fn wrap_mcnp(prefix: &str, values: &[String]) -> String {
     let mut out = String::new();
-    let mut line = prefix.to_string();
+    let mut line = prefix.to_owned();
     for value in values {
         if line.len() + 1 + value.len() > 78 {
             out.push_str(&line);

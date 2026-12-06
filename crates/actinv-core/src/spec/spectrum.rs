@@ -235,7 +235,7 @@ impl Spectrum {
                     && (k.is_normal() || t == 0.0)
                     && f.iter().all(|value| (value * k).is_finite());
                 if ordinary {
-                    for v in f.iter_mut() {
+                    for v in &mut f {
                         *v *= k;
                     }
                 } else {

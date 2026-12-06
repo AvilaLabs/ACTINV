@@ -56,7 +56,7 @@ impl Default for FissionYieldOptions {
 }
 
 /// P153 `fission_yields.parents`: exactly one of `include` or `exclude`, each a nonempty list of nuclide names.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FissionParentSelection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -130,7 +130,7 @@ impl FissionYieldOptions {
 /// P125 spontaneous fission, all hash-pinned. A state with an SF branch and no yield data keeps
 /// that branch on leakage and is named in the ledger; a state with an SF branch and no nu-bar adds
 /// to the neutron source's uncovered decay rate. Nothing is inferred for either.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpontaneousFissionOptions {
     /// ENDF-6 MF=8/MT=454 spontaneous-fission yield files (the ENDF/B `sfy` sublibrary). A file may

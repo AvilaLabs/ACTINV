@@ -526,16 +526,15 @@ impl PreparedRun {
                 } else {
                     let pos = (0..extra_spectra.len())
                         .find(|&i| extra_libraries[i] == step.library && extra_spectra[i] == vals);
-                    let pos = match pos {
-                        Some(p) => p,
-                        None => {
-                            if step.library.is_none() {
-                                lib.validate_flux(vals)?;
-                            }
-                            extra_spectra.push(vals);
-                            extra_libraries.push(step.library);
-                            extra_spectra.len() - 1
+                    let pos = if let Some(p) = pos {
+                        p
+                    } else {
+                        if step.library.is_none() {
+                            lib.validate_flux(vals)?;
                         }
+                        extra_spectra.push(vals);
+                        extra_libraries.push(step.library);
+                        extra_spectra.len() - 1
                     };
                     Some(pos)
                 };
@@ -710,7 +709,7 @@ impl PreparedRun {
                 .map(|si| si + 1)
                 .collect()
         };
-        for entry in fission_yield_weights.iter_mut() {
+        for entry in &mut fission_yield_weights {
             entry["spectrum"] = 0.into();
             entry["steps"] = serde_json::json!(spectrum_steps(None));
             entry["library_slot"] = serde_json::Value::Null;
@@ -881,7 +880,7 @@ impl PreparedRun {
             }
             m => m,
         }
-        .to_string();
+        .to_owned();
         // the partition changed the formulation only when `auto` would otherwise have run trace
         let partition_forced_coupled = has_partition
             && spec.options.mode == "auto"
@@ -917,7 +916,7 @@ impl PreparedRun {
         let mut feed_states: std::collections::HashSet<usize> = Default::default();
         for (si, step) in sched.iter().enumerate() {
             let mut edges = Vec::with_capacity(step.feed.len());
-            for &(key, rate) in step.feed.iter() {
+            for &(key, rate) in &step.feed {
                 let state = ch.index.get(&key).copied().ok_or_else(|| {
                     format!(
                         "schedule step {} feeds {}_{} which is absent from the decay chain",
@@ -1091,7 +1090,7 @@ impl PreparedRun {
                 let mut r_i: Vec<(usize, usize, f64)> = Vec::new();
                 let mut sources_i: Vec<PathwaySource> = Vec::new();
                 let mut origin_i: Vec<(usize, usize, f64)> = Vec::new();
-                for (r, c, v) in react_i.iter() {
+                for (r, c, v) in *react_i {
                     if bulk.contains_key(c) {
                         if r == c {
                             if tracked_reservoir.contains(c) {
@@ -1234,7 +1233,7 @@ impl PreparedRun {
             }
             d_src = decay_edges;
             r_src = react.clone();
-            r_srcs.push(react.clone());
+            r_srcs.push(react);
             for extra in &react_extra {
                 r_srcs.push(extra.clone());
             }
@@ -1299,9 +1298,9 @@ impl PreparedRun {
             let names = (0..n_total)
                 .map(|index| match ch.keys.get(index) {
                     Some(key) => name_of(key.0, key.1),
-                    None if index == ch.leak => "leakage".to_string(),
-                    None if index == ch.unit => "unit".to_string(),
-                    None => "removed".to_string(),
+                    None if index == ch.leak => "leakage".to_owned(),
+                    None if index == ch.unit => "unit".to_owned(),
+                    None => "removed".to_owned(),
                 })
                 .collect();
             crate::prune::capture::record_states(energy_ev, names);
@@ -1425,13 +1424,13 @@ impl PreparedRun {
                 )?),
                 _ => None,
             };
-        let flux_relative_error: Option<Vec<f64>> = if !flux_channel_requested {
-            None
-        } else {
+        let flux_relative_error: Option<Vec<f64>> = if flux_channel_requested {
             Some(resolve_flux_relative_error(
                 &spec.spectrum,
                 flux_origin.as_ref(),
             )?)
+        } else {
+            None
         };
         let build_flux_channel =
             |dense_library: &library::Library,
@@ -1698,7 +1697,7 @@ impl PreparedRun {
                 let mut covered_parameter_positions =
                     Vec::with_capacity(n_covered_rows * n_spectra);
                 for spectrum in 0..n_spectra {
-                    for &row_index in collapsed.row_indices[..n_cov].iter() {
+                    for &row_index in &collapsed.row_indices[..n_cov] {
                         if let Some(&position) = position_of.get(&(spectrum, row_index)) {
                             covered_parameter_positions.push(position);
                         }
@@ -2167,7 +2166,7 @@ impl PreparedRun {
             |si: usize, rs: &[(usize, usize, C64)], multiplier: f64| -> Vec<(usize, usize, C64)> {
                 let mut trip = dsub.clone();
                 if multiplier > 0.0 {
-                    for (i, j, v) in rs.iter() {
+                    for (i, j, v) in rs {
                         trip.push((*i, *j, v * C64::new(multiplier, 0.0)));
                     }
                 }
@@ -2212,7 +2211,7 @@ impl PreparedRun {
                         .map(|(k, _)| k)
                         .collect();
                     let mut removed_atoms = partition_move(&mut y, &members, sink_position, kept);
-                    for (&(za, _), atoms) in absent_atoms.iter_mut() {
+                    for (&(za, _), atoms) in &mut absent_atoms {
                         if za / 1000 == z {
                             let moved = *atoms * (1.0 - kept);
                             *atoms -= moved;
@@ -2221,7 +2220,7 @@ impl PreparedRun {
                         }
                     }
                     if let Some(runtime) = uncertainty_runtime.as_mut() {
-                        for tangent in runtime.tangents.iter_mut() {
+                        for tangent in &mut runtime.tangents {
                             partition_move(tangent, &members, sink_position, kept);
                         }
                         partition_move(&mut runtime.alternate_y, &members, sink_position, kept);
@@ -2243,10 +2242,10 @@ impl PreparedRun {
             // reservoir nuclide as its constant bulk plus any tracked delta (the gas and damage
             // folds read inventories the same way)
             let atoms_of = |g: usize, state: &[f64]| -> f64 {
-                let tracked = if pos[g] != usize::MAX {
-                    state[pos[g]]
-                } else {
+                let tracked = if pos[g] == usize::MAX {
                     0.0
+                } else {
+                    state[pos[g]]
                 };
                 if mode == "coupled" {
                     tracked
@@ -2371,7 +2370,7 @@ impl PreparedRun {
             if fission_count_options.is_some() {
                 // Fissions in this step: the two counters accumulate edge-rate times population
                 // over the step from the pre-step state, in a solve that only they read.
-                let mut augmented = trip.clone();
+                let mut augmented = trip;
                 if fl.get() > 0.0 {
                     let spectrum_index = step_spectrum_id[si].map_or(0, |id| id + 1);
                     for &(column, rate) in &induced_edges[spectrum_index] {
@@ -2489,9 +2488,8 @@ impl PreparedRun {
                     continue;
                 }
                 let key = ch.keys[g];
-                let nu = match nuclides.get(&key) {
-                    Some(n) => n,
-                    None => continue,
+                let Some(nu) = nuclides.get(&key) else {
+                    continue;
                 };
                 let nm = name_of(key.0, key.1);
                 inv.push(NuclideOut {
@@ -2623,10 +2621,10 @@ impl PreparedRun {
                         atoms,
                         initial: initial(&key),
                     }));
-                    let leakage_atoms = if pos[ch.leak] != usize::MAX {
-                        y.get(pos[ch.leak]).copied().unwrap_or(0.0)
-                    } else {
+                    let leakage_atoms = if pos[ch.leak] == usize::MAX {
                         0.0
+                    } else {
+                        y.get(pos[ch.leak]).copied().unwrap_or(0.0)
                     };
                     Some(summary::build(
                         options,
@@ -2728,7 +2726,7 @@ impl PreparedRun {
                     // composition-resolved target atoms: the constant reservoir in trace mode
                     // (plus any explicitly fed tracked population), evolved states in coupled mode
                     let mut atoms = bulk_inv.clone();
-                    for (&key, target_atoms) in atoms.iter_mut() {
+                    for (&key, target_atoms) in &mut atoms {
                         match ch.index.get(&key) {
                             Some(&g) if pos[g] != usize::MAX => {
                                 if mode == "coupled" {
@@ -2743,7 +2741,7 @@ impl PreparedRun {
                     let mut out = prepared.table.fold(plan, &atoms, phi, fl.get());
                     damage_cumulative += out.dpa_rate_per_s * dt.get();
                     out.dpa = damage_cumulative;
-                    for (name, element) in out.elements.iter_mut() {
+                    for (name, element) in &mut out.elements {
                         let cumulative =
                             damage_cumulative_elements.entry(name.clone()).or_default();
                         *cumulative += element.dpa_rate_per_s * dt.get();
@@ -2894,16 +2892,16 @@ impl PreparedRun {
                 inventory: inv,
                 activity_Bq_per_g: act,
                 heat_W_per_g: heat,
-                leakage_atoms_per_g: if pos[ch.leak] != usize::MAX {
-                    y.get(pos[ch.leak]).copied().unwrap_or(0.0)
-                } else {
+                leakage_atoms_per_g: if pos[ch.leak] == usize::MAX {
                     0.0
+                } else {
+                    y.get(pos[ch.leak]).copied().unwrap_or(0.0)
                 },
                 removed_atoms_per_g: removed.map(|sink| {
-                    if pos[sink] != usize::MAX {
-                        y.get(pos[sink]).copied().unwrap_or(0.0)
-                    } else {
+                    if pos[sink] == usize::MAX {
                         0.0
+                    } else {
+                        y.get(pos[sink]).copied().unwrap_or(0.0)
                     }
                 }),
                 negative_atoms_zeroed: zeroed,
@@ -3012,7 +3010,7 @@ impl PreparedRun {
                         for (k, ((row, _), rates)) in labels.iter().enumerate() {
                             trip.push((pos[*row], m + k, C64::new(rates[spectrum] * fl, 0.0)));
                         }
-                        for (i, j, v) in rsubs[spectrum].iter() {
+                        for (i, j, v) in &rsubs[spectrum] {
                             if *i != pos[ch.unit] && *j != pos[ch.unit] {
                                 trip.push((*i, *j, v * C64::new(fl, 0.0)));
                             }
@@ -3055,7 +3053,7 @@ impl PreparedRun {
                 }
                 // closure is measured on the complete decomposition, before any chain is dropped for reporting
                 closure = closure.max(closure_gap(&steps[pathways.len()].inventory, &per));
-                for (nuclide, v) in per.iter_mut() {
+                for (nuclide, v) in &mut per {
                     if let Some(bad) = v.iter().find(|p| !p.atoms_per_g.is_finite()) {
                         return Err(format!(
                             "pathway decomposition of {nuclide} has a non-finite chain amount ({}) via {}",
@@ -3786,7 +3784,7 @@ impl PreparedRun {
         }
         if has_feed || has_removal {
             let mut fed_atoms_per_g: BTreeMap<String, f64> = BTreeMap::new();
-            for step in sched.iter() {
+            for step in sched {
                 for ((za, liso), rate) in &step.feed {
                     *fed_atoms_per_g.entry(name_of(*za, *liso)).or_insert(0.0) +=
                         rate * step.duration().get();
@@ -4091,7 +4089,7 @@ impl PreparedRun {
                 "covered_elements": plan
                     .covered_elements
                     .keys()
-                    .map(|z| composition::symbol_of(*z).to_string())
+                    .map(|z| composition::symbol_of(*z).to_owned())
                     .collect::<Vec<_>>(),
                 "uncovered_targets": &plan.uncovered_targets,
                 "model": "NRT: dpa_rate_per_s = 0.8 * damage_energy_eV_per_s_per_atom / (2 * E_d); damage targets are the material's composition-resolved nuclides; transmutation products are not damage targets",

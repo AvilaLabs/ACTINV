@@ -17,7 +17,7 @@ pub fn revoked_templates(path: &Path) -> Result<Vec<String>, String> {
         .iter()
         .map(|x| {
             x.as_str()
-                .map(str::to_string)
+                .map(str::to_owned)
                 .ok_or_else(|| "revocations: entries must be strings".into())
         })
         .collect()

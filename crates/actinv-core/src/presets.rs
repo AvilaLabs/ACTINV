@@ -14,7 +14,7 @@ const MATERIALS_SCHEMA: &str = "actinv-materials-1";
 const BASES: [&str; 3] = ["nominal", "specification_maxima", "measured_heat"];
 const SUM_TOLERANCE: f64 = 1e-9;
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MaterialSource {
     pub citation: String,
@@ -128,19 +128,19 @@ pub enum SpectrumShape {
 }
 
 impl SpectrumShape {
-    pub const ALL: [SpectrumShape; 4] = [
-        SpectrumShape::Fusion14MeV,
-        SpectrumShape::Fission,
-        SpectrumShape::Thermal,
-        SpectrumShape::OneOverE,
+    pub const ALL: [Self; 4] = [
+        Self::Fusion14MeV,
+        Self::Fission,
+        Self::Thermal,
+        Self::OneOverE,
     ];
 
     pub fn id(self) -> &'static str {
         match self {
-            SpectrumShape::Fusion14MeV => "fusion-14mev",
-            SpectrumShape::Fission => "fission",
-            SpectrumShape::Thermal => "thermal",
-            SpectrumShape::OneOverE => "one-over-e",
+            Self::Fusion14MeV => "fusion-14mev",
+            Self::Fission => "fission",
+            Self::Thermal => "thermal",
+            Self::OneOverE => "one-over-e",
         }
     }
 
@@ -159,25 +159,25 @@ impl SpectrumShape {
 
     pub fn label(self) -> &'static str {
         match self {
-            SpectrumShape::Fusion14MeV => "generic D-T 14.1 MeV line",
-            SpectrumShape::Fission => "generic fission (Watt) spectrum",
-            SpectrumShape::Thermal => "generic thermal (Maxwellian) spectrum",
-            SpectrumShape::OneOverE => "generic 1/E slowing-down spectrum",
+            Self::Fusion14MeV => "generic D-T 14.1 MeV line",
+            Self::Fission => "generic fission (Watt) spectrum",
+            Self::Thermal => "generic thermal (Maxwellian) spectrum",
+            Self::OneOverE => "generic 1/E slowing-down spectrum",
         }
     }
 
     pub fn description(self) -> &'static str {
         match self {
-            SpectrumShape::Fusion14MeV => {
+            Self::Fusion14MeV => {
                 "A generic shape, not a facility's spectrum: all flux in the group containing 14.1 MeV."
             }
-            SpectrumShape::Fission => {
+            Self::Fission => {
                 "A generic shape, not a facility's spectrum: a Watt spectrum for U-235 thermal fission (a = 0.988 MeV, b = 2.249 per MeV)."
             }
-            SpectrumShape::Thermal => {
+            Self::Thermal => {
                 "A generic shape, not a facility's spectrum: a Maxwellian at kT = 0.0253 eV."
             }
-            SpectrumShape::OneOverE => {
+            Self::OneOverE => {
                 "A generic shape, not a facility's spectrum: flux per unit energy proportional to 1/E from 0.5 eV to 1 MeV, zero outside."
             }
         }
@@ -205,8 +205,8 @@ fn maxwell_cdf(x: f64) -> f64 {
         let mut power = x * x / 2.0; // (-x)^2 / 2!
         let mut sum = power;
         for n in 3..60 {
-            power *= -x / n as f64;
-            sum += power * (n - 1) as f64;
+            power *= -x / f64::from(n);
+            sum += power * f64::from(n - 1);
             if power.abs() < 1e-20 * sum.abs() {
                 break;
             }

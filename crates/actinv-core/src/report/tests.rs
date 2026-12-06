@@ -220,7 +220,7 @@ fn base_fields_alone_give_atoms_and_activity_and_name_the_missing_columns() {
         vec![
             "columns omitted because the result does not carry them (add a `summary` \
              section to the spec): mass_g_per_g, atoms, mass_g"
-                .to_string()
+                .to_owned()
         ]
     );
     let tab2 = table(&result, TableKind::Tab2, FIRST, &[]).unwrap();
@@ -236,7 +236,7 @@ fn base_fields_alone_give_atoms_and_activity_and_name_the_missing_columns() {
             "columns omitted because the result does not carry them (add a `summary` \
              section to the spec): heat_W_per_g, alpha_W_per_g, beta_W_per_g, \
              gamma_W_per_g, half_life_s, activity_Bq, heat_W"
-                .to_string()
+                .to_owned()
         ]
     );
 }
@@ -425,7 +425,7 @@ fn partial_summaries_degrade_to_the_base_columns() {
     assert_eq!(elements.rows.len(), 3);
     assert_eq!(
         elements.notes,
-        vec!["steps without an element table: 2".to_string()]
+        vec!["steps without an element table: 2".to_owned()]
     );
 }
 
@@ -443,7 +443,7 @@ fn summary_trimming_is_reported() {
         vec![
             "1 inventory entries are not in summary.nuclides (min_atoms or include_stable); \
              the table lists the summary rows"
-                .to_string()
+                .to_owned()
         ]
     );
 }
@@ -501,7 +501,7 @@ fn tab4_lists_photon_groups_and_names_steps_without_a_source() {
     );
     assert_eq!(
         tab4.notes,
-        vec!["steps without a photon source: 2".to_string()]
+        vec!["steps without a photon source: 2".to_owned()]
     );
     let reason = table(&result_json(false), TableKind::Tab4, StepSelect::All, &[]);
     assert!(reason.unwrap_err().contains("no `photon_source` groups"));
@@ -759,7 +759,7 @@ fn depletion_lists_the_initial_nuclides_with_their_removal_channels() {
     );
     assert_eq!(
         depletion.notes,
-        vec!["steps without a depletion table: 2".to_string()]
+        vec!["steps without a depletion table: 2".to_owned()]
     );
     let text = render(&depletion, Format::Text);
     assert!(text.starts_with("Depletion of the initial nuclides\nstep  time_s"));
@@ -770,8 +770,8 @@ fn depletion_lists_the_initial_nuclides_with_their_removal_channels() {
     assert_eq!(
         with.headers[with.headers.len() - 2..],
         [
-            "removal_rate_relative_standard_uncertainty".to_string(),
-            "channels".to_string()
+            "removal_rate_relative_standard_uncertainty".to_owned(),
+            "channels".to_owned()
         ]
     );
     assert_eq!(with.rows[0][with.headers.len() - 2], Cell::Num(0.05));
@@ -792,7 +792,7 @@ fn depletion_names_what_it_cannot_supply() {
         absent.notes,
         vec![
             "not in the depletion table (it follows the initial-material nuclides only): Co60"
-                .to_string()
+                .to_owned()
         ]
     );
 }

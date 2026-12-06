@@ -38,11 +38,11 @@ pub(super) fn dominant(steps: &[StepView]) -> Result<Built, String> {
                 .ok_or_else(|| format!("{context} lacks 'top'"))?;
             for (rank, entry) in top.iter().enumerate() {
                 let mut cells = head(step);
-                cells.push(Cell::Text(quantity.to_string()));
+                cells.push(Cell::Text(quantity.to_owned()));
                 cells.push(Cell::Int(rank as u64 + 1));
-                cells.push(Cell::Text(text(entry, "nuclide", &context)?.to_string()));
+                cells.push(Cell::Text(text(entry, "nuclide", &context)?.to_owned()));
                 cells.push(Cell::Num(num(entry, "value", &context)?));
-                cells.push(Cell::Text(unit.to_string()));
+                cells.push(Cell::Text(unit.to_owned()));
                 cells.push(Cell::Num(num(entry, "percent", &context)?));
                 cells.push(Cell::Num(num(entry, "cumulative_percent", &context)?));
                 cells.push(Cell::Num(total));
@@ -103,7 +103,7 @@ pub(super) fn elements(steps: &[StepView]) -> Result<Built, String> {
                 .ok_or_else(|| format!("{context} lacks 'Z'"))?;
             let mut cells = head(step);
             cells.push(Cell::Int(z));
-            cells.push(Cell::Text(text(entry, "symbol", &context)?.to_string()));
+            cells.push(Cell::Text(text(entry, "symbol", &context)?.to_owned()));
             for key in [
                 "atoms",
                 "grams",

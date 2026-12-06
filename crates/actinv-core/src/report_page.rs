@@ -187,7 +187,7 @@ fn history_svg(series: &Series, unit: &str, log_x: bool) -> String {
         // a short span also marks 2 and 5 within each decade, so the axis can be read
         let multiples: &[f64] = if decades <= 2 { &[1., 2., 5.] } else { &[1.] };
         for m in multiples {
-            let v = (e as f64) + m.log10();
+            let v = f64::from(e) + m.log10();
             if v > y1 + 1e-9 {
                 break;
             }

@@ -32,7 +32,7 @@ fn entry_status(conversion: &Conversion, keyword: &str) -> Vec<String> {
     entries(conversion)
         .iter()
         .filter(|entry| entry["keyword"] == keyword)
-        .map(|entry| entry["status"].as_str().unwrap().to_string())
+        .map(|entry| entry["status"].as_str().unwrap().to_owned())
         .collect()
 }
 
@@ -393,9 +393,9 @@ END
     assert_eq!(
         conversion.unsupported,
         vec![
-            ("FROBNICATE".to_string(), 5),
-            ("SSFGEOMETRY".to_string(), 6),
-            ("IRON".to_string(), 7)
+            ("FROBNICATE".to_owned(), 5),
+            ("SSFGEOMETRY".to_owned(), 6),
+            ("IRON".to_owned(), 7)
         ]
     );
     // the numbers were arguments of SSFGEOMETRY, not keywords of their own
@@ -618,9 +618,9 @@ fn files_file_and_flux_file_parsing() {
     assert_eq!(
         parse_files_file(files),
         vec![
-            ("xs_endf".to_string(), "/data/gxs-709".to_string()),
-            ("fluxes".to_string(), "my_fluxes".to_string()),
-            ("arb_flux".to_string(), "spectra".to_string()),
+            ("xs_endf".to_owned(), "/data/gxs-709".to_owned()),
+            ("fluxes".to_owned(), "my_fluxes".to_owned()),
+            ("arb_flux".to_owned(), "spectra".to_owned()),
         ]
     );
     // 7 values, a wall loading and a title: the last group-value line holds a single word
@@ -668,7 +668,7 @@ fn entry_detail(conversion: &Conversion, keyword: &str) -> String {
     entries(conversion)
         .iter()
         .find(|entry| entry["keyword"] == keyword)
-        .map(|entry| entry["detail"].as_str().unwrap().to_string())
+        .map(|entry| entry["detail"].as_str().unwrap().to_owned())
         .unwrap_or_default()
 }
 
@@ -1757,7 +1757,7 @@ fn p155_usefission_without_yield_files_names_the_option() {
     assert_eq!(entry_status(&conversion, "USEFISSION"), vec!["unsupported"]);
     assert!(entry_detail(&conversion, "USEFISSION").contains("--fission-yields"));
     assert!(conversion.spec.get("fission_yields").is_none());
-    assert_eq!(conversion.unsupported, vec![("USEFISSION".to_string(), 5)]);
+    assert_eq!(conversion.unsupported, vec![("USEFISSION".to_owned(), 5)]);
 }
 
 #[test]
@@ -2560,7 +2560,7 @@ fn p156_displacement_energies_without_a_table_use_the_catalog_table() {
     // installed: the energies are compared at import, as for --damage
     let installed = ImportContext {
         damage_energies_ev: Some(
-            [("Fe".to_string(), 40.0), ("Cr".to_string(), 40.0)]
+            [("Fe".to_owned(), 40.0), ("Cr".to_owned(), 40.0)]
                 .into_iter()
                 .collect(),
         ),

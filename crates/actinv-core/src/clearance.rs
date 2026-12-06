@@ -29,7 +29,7 @@ pub struct LimitsTable {
 
 impl LimitsTable {
     pub fn bundled() -> Result<Self, String> {
-        Self::parse(BUNDLED_LIMITS.to_string())
+        Self::parse(BUNDLED_LIMITS.to_owned())
     }
 
     pub fn parse(text: String) -> Result<Self, String> {
@@ -42,7 +42,7 @@ impl LimitsTable {
             .get("source")
             .and_then(Value::as_str)
             .unwrap_or("unspecified")
-            .to_string();
+            .to_owned();
         let obj = doc
             .get("limits")
             .and_then(Value::as_object)
@@ -59,7 +59,7 @@ impl LimitsTable {
         }
         limits.sort_by(|a, b| a.0.cmp(&b.0));
         let sha256 = sha256_hex(text.as_bytes());
-        Ok(LimitsTable {
+        Ok(Self {
             limits,
             source,
             sha256,
@@ -96,9 +96,9 @@ pub fn table_key(nuclide: &str) -> Option<String> {
     let mass = &rest[..digits_end];
     let iso = match iso.as_str() {
         "" => String::new(),
-        "m1" => "m".to_string(),
-        "m2" => "m2".to_string(),
-        other => other.to_string(),
+        "m1" => "m".to_owned(),
+        "m2" => "m2".to_owned(),
+        other => other.to_owned(),
     };
     Some(format!("{elem}-{mass}{iso}"))
 }
@@ -200,7 +200,7 @@ impl NationalTable {
                 .get("id")
                 .and_then(Value::as_str)
                 .ok_or_else(|| format!("national table {name} has a response without an id"))?;
-            routes.push(id.to_string());
+            routes.push(id.to_owned());
             if let Some(coefficients) = response.get("coefficients").and_then(Value::as_object) {
                 listed_in_table.extend(coefficients.keys().filter_map(|k| table_key(k)));
             }
@@ -223,7 +223,7 @@ impl NationalTable {
             .get("id")
             .and_then(Value::as_str)
             .unwrap_or_default()
-            .to_string();
+            .to_owned();
         let coefficients = response
             .get("coefficients")
             .and_then(Value::as_object)
@@ -257,11 +257,11 @@ impl NationalTable {
             node.get(key)
                 .and_then(Value::as_str)
                 .unwrap_or_default()
-                .to_string()
+                .to_owned()
         };
-        Ok(NationalTable {
-            code: code.to_string(),
-            table: name.to_string(),
+        Ok(Self {
+            code: code.to_owned(),
+            table: name.to_owned(),
             route: route_id,
             routes,
             title: text_of(&doc, "title"),
@@ -423,7 +423,7 @@ fn response_sigma(resp: &Value) -> f64 {
 fn cell_id_of(rec: &Value, index: usize) -> String {
     rec.get("id")
         .and_then(Value::as_str)
-        .map(str::to_string)
+        .map(str::to_owned)
         .unwrap_or_else(|| format!("cell-{index}"))
 }
 
@@ -567,7 +567,7 @@ fn evaluate_step(
             "deterministic_fail"
         };
         let p = if sum_ratio < 1.0 { 1.0 } else { 0.0 };
-        (p, p, det.to_string())
+        (p, p, det.to_owned())
     } else {
         let p_ind = normal_cdf((1.0 - sum_ratio) / sigma_ind.max(1e-300));
         let p_cons = normal_cdf((1.0 - sum_ratio) / sig_cons.max(1e-300));
@@ -579,7 +579,7 @@ fn evaluate_step(
         } else {
             "indeterminate"
         };
-        (lo, hi, cls.to_string())
+        (lo, hi, cls.to_owned())
     };
 
     let clears = match classification.as_str() {
@@ -743,7 +743,7 @@ pub fn emit_clearance_for(
     let mut n_indeterminate = 0usize;
     let mut n_deterministic = 0usize;
     let mut n_not_listed = 0usize;
-    for rec in records.iter() {
+    for rec in &records {
         let kind = rec.get("record").and_then(Value::as_str);
         let target = match kind {
             Some("cell") => Some(rec),
@@ -850,8 +850,8 @@ mod tests {
 
     fn select(code: &str, route: Option<&str>) -> NationalSelect {
         NationalSelect {
-            jurisdiction: code.to_string(),
-            route: route.map(str::to_string),
+            jurisdiction: code.to_owned(),
+            route: route.map(str::to_owned),
             negligible_bq_g: DEFAULT_NEGLIGIBLE_BQ_G,
         }
     }
@@ -1055,7 +1055,7 @@ mod tests {
         // U-238+ is 1 Bq/g, U-238sec is 0.01 Bq/g: the table keeps 0.01 and the secular chain is covered.
         let table = NationalTable::bundled("uk", None).unwrap();
         assert!(close(table.limits["U-238"], 0.01));
-        assert!(table.covered_by_parent["Ra-226"].contains(&"U-238".to_string()));
+        assert!(table.covered_by_parent["Ra-226"].contains(&"U-238".to_owned()));
         let out = evaluate(&[("U238", 0.005), ("Th234", 3.0)], &select("uk", None));
         assert!(close(out[1]["sum_ratio"].as_f64().unwrap(), 0.5));
         assert_eq!(out[1]["covered_by_parent"][0]["nuclide"], "Th234");

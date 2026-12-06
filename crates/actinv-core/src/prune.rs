@@ -310,7 +310,7 @@ fn prune_values<S: ScheduleValue>(
             multipliers: sched.iter().map(ScheduleValue::flux_multiplier).collect(),
             rate_mode,
             bmin,
-            edges: edges.clone(),
+            edges,
             bounds,
             outcome: outcome.clone(),
             energy_ev: Vec::new(),
@@ -680,7 +680,7 @@ struct Sweep {
 impl Sweep {
     fn new(internal: &[Vec<(usize, BoundEdge)>], t_total: f64) -> Self {
         let edges: usize = internal.iter().map(Vec::len).sum();
-        let mut sweep = Sweep {
+        let mut sweep = Self {
             offsets: Vec::with_capacity(internal.len() + 1),
             from: Vec::with_capacity(edges),
             rate_times_duration: Vec::with_capacity(edges),

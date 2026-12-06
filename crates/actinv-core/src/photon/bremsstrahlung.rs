@@ -177,13 +177,13 @@ pub fn add_bremsstrahlung(
         if per_decay_eV.is_none() {
             reasons.push(
                 "mean beta-minus energy (the decay record has no STYP=1 spectrum average energy)"
-                    .to_string(),
+                    .to_owned(),
             );
         }
         if electrons <= 0.0 {
             reasons.push(
                 "beta-minus electrons per decay (the decay record has no beta-minus decay mode)"
-                    .to_string(),
+                    .to_owned(),
             );
         }
         if let Err(reason) = z_eff {

@@ -114,16 +114,13 @@ pub fn decay_edge_labels(
             let mut names: Vec<&'static str> = Vec::new();
             let mut resolved = true;
             for digit in &digits {
-                match chain::step_of(*digit) {
-                    Some((dz, da)) => {
-                        zz += dz;
-                        aa += da;
-                        names.push(decay_mode_name(*digit));
-                    }
-                    None => {
-                        resolved = false;
-                        break;
-                    }
+                if let Some((dz, da)) = chain::step_of(*digit) {
+                    zz += dz;
+                    aa += da;
+                    names.push(decay_mode_name(*digit));
+                } else {
+                    resolved = false;
+                    break;
                 }
             }
             if let Some(row) = he4.filter(|_| digits.contains(&4)) {

@@ -208,12 +208,11 @@ pub fn source(document: &Value) -> Result<String, String> {
         ));
     }
     let structure = spectrum["structure"].as_str().unwrap_or("custom");
-    let flux = match spectrum["total"].as_f64() {
-        Some(total) => format!("normalized to {} /cm²/s", sci(total)),
-        None => {
-            let sum: f64 = groups.iter().map(number_of).sum();
-            format!("{} /cm²/s in total", sci(sum))
-        }
+    let flux = if let Some(total) = spectrum["total"].as_f64() {
+        format!("normalized to {} /cm²/s", sci(total))
+    } else {
+        let sum: f64 = groups.iter().map(number_of).sum();
+        format!("{} /cm²/s in total", sci(sum))
     };
     Ok(format!(
         "{}, {} groups ({structure}), {flux}",

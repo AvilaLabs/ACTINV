@@ -66,14 +66,14 @@ pub(crate) struct PhysicalInputs {
 impl Spec {
     pub(crate) fn physical_inputs(&self) -> Result<PhysicalInputs, String> {
         let mass = Grams::new(self.material.mass_g)
-            .map_err(|_| "material.mass_g must be positive".to_string())?;
+            .map_err(|_| "material.mass_g must be positive".to_owned())?;
         let temperature = Kelvin::new(self.options.temperature_K)
-            .map_err(|_| "options.temperature_K must be finite and nonnegative".to_string())?;
+            .map_err(|_| "options.temperature_K must be finite and nonnegative".to_owned())?;
         let bmin = AtomsPerGram::new(self.options.bmin_atoms_per_g)
-            .map_err(|_| "options.bmin_atoms_per_g must be finite and nonnegative".to_string())?;
+            .map_err(|_| "options.bmin_atoms_per_g must be finite and nonnegative".to_owned())?;
         let (base_flux, base_conversion) = self.spectrum.resolved_flux("spectrum")?;
         let flux = GroupFluxes::new(base_flux)
-            .map_err(|_| "group fluxes must be finite and nonnegative".to_string())?;
+            .map_err(|_| "group fluxes must be finite and nonnegative".to_owned())?;
         let (step_libraries, contexts) = self.resolve_step_libraries()?;
         let mut spectrum_conversions: Vec<serde_json::Value> =
             base_conversion.into_iter().collect();
@@ -91,14 +91,14 @@ impl Spec {
                     (Some(power), None) => Some(power),
                     (None, Some(power)) => {
                         let density = self.material.density_g_cm3.ok_or_else(|| {
-                            "schedule step power_W_cm3 requires material.density_g_cm3".to_string()
+                            "schedule step power_W_cm3 requires material.density_g_cm3".to_owned()
                         })?;
                         Some(power / density)
                     }
                     (None, None) => None,
                     (Some(_), Some(_)) => {
                         return Err(
-                            "schedule step declares both power_W_cm3 and power_W_per_g".to_string()
+                            "schedule step declares both power_W_cm3 and power_W_per_g".to_owned()
                         );
                     }
                 };
@@ -180,7 +180,7 @@ impl Spec {
                             ));
                         }
                         GroupFluxes::new(f)
-                            .map_err(|_| "schedule step spectrum group fluxes must be finite and nonnegative".to_string())
+                            .map_err(|_| "schedule step spectrum group fluxes must be finite and nonnegative".to_owned())
                     })
                     .transpose()?;
                 let multiplier = match step.wall_loading_MW_m2 {
@@ -222,7 +222,7 @@ impl Spec {
                     }
                 };
                 let multiplier = FluxMultiplier::new(multiplier)
-                    .map_err(|_| "flux multiplier must be finite and nonnegative".to_string())?;
+                    .map_err(|_| "flux multiplier must be finite and nonnegative".to_owned())?;
                 let partition = step
                     .partition
                     .iter()
@@ -257,17 +257,17 @@ impl Spec {
             .collect::<Result<Vec<_>, String>>()?;
         let photon_boundaries = EnergyBoundaries::new(self.photon_boundaries()).map_err(|_| {
             "photon.group_boundaries_eV must be finite, nonnegative and strictly increasing"
-                .to_string()
+                .to_owned()
         })?;
         let gamma_cutoff = ElectronVolts::new(self.photon.gamma_constant_cutoff_eV)
-            .map_err(|_| "photon.gamma_constant_cutoff_eV must be nonnegative".to_string())?;
+            .map_err(|_| "photon.gamma_constant_cutoff_eV must be nonnegative".to_owned())?;
         let fixed_fission_energy = self
             .fission_yields
             .fixed_energy_eV
             .map(ElectronVolts::new)
             .transpose()
             .map_err(|_| {
-                "fission_yields.fixed_energy_eV must be finite and nonnegative".to_string()
+                "fission_yields.fixed_energy_eV must be finite and nonnegative".to_owned()
             })?;
         Ok(PhysicalInputs {
             mass,

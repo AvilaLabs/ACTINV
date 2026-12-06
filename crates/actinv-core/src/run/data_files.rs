@@ -105,7 +105,7 @@ pub(super) fn read_verified(
         .lock()
         .map_err(|_| "SHA-256 cache lock poisoned")?
         .insert(
-            (path.to_string(), after.len(), modified_nanos(&after)),
+            (path.to_owned(), after.len(), modified_nanos(&after)),
             computed.clone(),
         );
     Ok((bytes, computed))
@@ -126,7 +126,7 @@ pub(super) fn file_sha256(path: &str) -> Result<String, String> {
         return Ok(format!("{:x}", Sha256::digest(&inputs?[path])));
     }
     let metadata = std::fs::metadata(path).map_err(|e| format!("cannot stat {path}: {e}"))?;
-    let key = (path.to_string(), metadata.len(), modified_nanos(&metadata));
+    let key = (path.to_owned(), metadata.len(), modified_nanos(&metadata));
     let cache = sha_cache();
     if let Some(value) = cache
         .lock()

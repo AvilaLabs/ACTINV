@@ -301,7 +301,7 @@ pub fn bootstrap_se(
     let mut pcts: Vec<Vec<f64>> = vec![Vec::with_capacity(resamples); percentiles.len()];
     let mut buf = vec![0.0; n];
     for _ in 0..resamples {
-        for slot in buf.iter_mut() {
+        for slot in &mut buf {
             *slot = x[rng.index(n)];
         }
         stds.push(std_dev(&buf));
@@ -436,7 +436,7 @@ fn beta_continued_fraction(x: f64, a: f64, b: f64) -> f64 {
     d = 1.0 / d;
     let mut h = d;
     for m in 1..=100_000 {
-        let m = m as f64;
+        let m = f64::from(m);
         let m2 = 2.0 * m;
         let even = m * (b - m) * x / ((qam + m2) * (a + m2));
         d = 1.0 + even * d;
@@ -709,7 +709,7 @@ mod tests {
 
     #[test]
     fn bootstrap_is_deterministic_and_sane() {
-        let x: Vec<f64> = (0..50).map(|i| ((i * 37) % 50) as f64).collect();
+        let x: Vec<f64> = (0..50).map(|i| f64::from((i * 37) % 50)).collect();
         let p = [50.0, 95.0];
         let a = bootstrap_se(&x, &p, 64, 11).unwrap();
         let b = bootstrap_se(&x, &p, 64, 11).unwrap();

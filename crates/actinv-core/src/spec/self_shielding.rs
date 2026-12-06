@@ -163,7 +163,7 @@ impl SelfShieldingGeometry {
 /// pointwise cross sections of the declared material's nuclides (narrow-resonance flux weighting with the
 /// mixture's own total), either reconstructed from ENDF-6 evaluations over their resolved ranges or given
 /// directly as pointwise tables at the run temperature.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SelfShieldingMixture {
     /// Hash-pinned raw (0 K) ENDF-6 neutron evaluations, one material per nuclide, carrying MF=2/MT=151

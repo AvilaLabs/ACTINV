@@ -775,7 +775,7 @@ mod tests {
 
     #[test]
     fn two_nuclides_are_never_underestimated() {
-        let fine: Vec<f64> = (0..=400).map(|i| i as f64 * 0.25).collect();
+        let fine: Vec<f64> = (0..=400).map(|i| f64::from(i) * 0.25).collect();
         let sum = |times: &[f64]| {
             let t: Vec<f64> = times.iter().map(|d| d * DAY_S).collect();
             let k1 = std::f64::consts::LN_2 / (0.6 * DAY_S);
@@ -829,7 +829,7 @@ mod tests {
                 per_person_Sv: 1.0,
                 per_outage_day: 1e3,
             }),
-            ..p.clone()
+            ..p
         };
         let quick = evaluate(&rising, &curves).unwrap();
         assert_eq!(quick.best.unwrap().wait_d, quick.earliest_wait_d.unwrap());

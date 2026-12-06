@@ -15,7 +15,7 @@ fn nuclide(za: (i32, i32), half_life: f64, modes: Vec<decay::Mode>) -> decay::Nu
     decay::Nuclide {
         mat: 0,
         za: za.0,
-        awr: (za.0 % 1000) as f64,
+        awr: f64::from(za.0 % 1000),
         liso: za.1,
         nst: if half_life > 0.0 { 0 } else { 1 },
         half_life,
@@ -34,7 +34,7 @@ fn spontaneous() -> PreparedSpontaneous {
             SF_PARENT,
             BTreeMap::from([(FRAGMENT_A, 1.0), (FRAGMENT_B, 1.0)]),
         )]),
-        nubar: BTreeMap::from([(SF_PARENT, (3.0, "test table".to_string()))]),
+        nubar: BTreeMap::from([(SF_PARENT, (3.0, "test table".to_owned()))]),
         nubar_inputs: Vec::new(),
     }
 }

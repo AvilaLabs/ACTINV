@@ -38,7 +38,7 @@ pub fn build_with_spontaneous(
     sf_yields: Option<&SpontaneousYields>,
 ) -> Chain {
     let mut keys: Vec<(i32, i32)> = nuclides.keys().copied().collect();
-    keys.sort();
+    keys.sort_unstable();
     let index: HashMap<(i32, i32), usize> = keys.iter().enumerate().map(|(i, k)| (*k, i)).collect();
     let n_nuc = keys.len();
     let (leak, unit) = (n_nuc, n_nuc + 1);
@@ -98,16 +98,13 @@ pub fn build_with_spontaneous(
                     bad = true;
                     break;
                 }
-                match step_of(d) {
-                    Some((dz, da)) => {
-                        zz += dz;
-                        aa += da;
-                    }
-                    None => {
-                        led.unknown_modes += 1;
-                        bad = true;
-                        break;
-                    }
+                if let Some((dz, da)) = step_of(d) {
+                    zz += dz;
+                    aa += da;
+                } else {
+                    led.unknown_modes += 1;
+                    bad = true;
+                    break;
                 }
             }
             if let Some(products) = sf_products {
@@ -117,17 +114,16 @@ pub fn build_with_spontaneous(
                     if product_rate == 0.0 {
                         continue;
                     }
-                    match index.get(&product) {
-                        Some(&row) => trip.push((row, k, product_rate)),
-                        None => {
-                            trip.push((leak, k, product_rate));
-                            led.sf_product_leakage.push(SpontaneousProductLeakage {
-                                parent: format!("{}_{}", key.0, key.1),
-                                product: format!("{}_{}", product.0, product.1),
-                                yield_value,
-                                production_rate_per_parent_s: product_rate,
-                            });
-                        }
+                    if let Some(&row) = index.get(&product) {
+                        trip.push((row, k, product_rate));
+                    } else {
+                        trip.push((leak, k, product_rate));
+                        led.sf_product_leakage.push(SpontaneousProductLeakage {
+                            parent: format!("{}_{}", key.0, key.1),
+                            product: format!("{}_{}", product.0, product.1),
+                            yield_value,
+                            production_rate_per_parent_s: product_rate,
+                        });
                     }
                 }
                 continue;

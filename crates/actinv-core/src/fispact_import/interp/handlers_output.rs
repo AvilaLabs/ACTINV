@@ -2,7 +2,7 @@
 
 use super::*;
 
-impl<'a> Interp<'a> {
+impl Interp<'_> {
     /// GRPCONVERT, CNVTYPE and LIMGRP are settled together in `finish`, once the spectrum is known.
     pub(super) fn apply_rebin(&mut self, cmd: &Command) {
         if cmd.phase == Phase::Inventory {

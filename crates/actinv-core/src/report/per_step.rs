@@ -22,7 +22,7 @@ fn pointer_column(steps: &[StepView], header: &str, pointer: &str, int: bool) ->
         })
         .collect();
     cells.map(|cells| Column {
-        header: header.to_string(),
+        header: header.to_owned(),
         cells,
     })
 }
@@ -221,7 +221,7 @@ pub(super) fn timeseries(steps: &[StepView], nuclides: &[String]) -> Built {
             .collect();
         if cells.iter().any(|cell| *cell != Cell::Empty) {
             columns.push(Column {
-                header: header.to_string(),
+                header: header.to_owned(),
                 cells,
             });
         }
@@ -240,7 +240,7 @@ pub(super) fn timeseries(steps: &[StepView], nuclides: &[String]) -> Built {
                 response.get("unit").and_then(Value::as_str),
             ) {
                 if !responses.iter().any(|(known, _)| known == id) {
-                    responses.push((id.to_string(), unit.to_string()));
+                    responses.push((id.to_owned(), unit.to_owned()));
                 }
             }
         }

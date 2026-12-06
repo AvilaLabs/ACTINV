@@ -149,7 +149,7 @@ impl MeshTotals {
 
 impl RebinLedger {
     pub(super) fn from_result(rebinned: &RebinResult) -> Self {
-        RebinLedger {
+        Self {
             method: if rebinned.exact_grid {
                 "copy"
             } else {

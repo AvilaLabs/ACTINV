@@ -498,25 +498,22 @@ impl PreparedRun {
                     "yields": kind.name(),
                     "energies_eV": grid,
                 });
-                match fission_mix::rate_weights(&grid, &groups) {
-                    Some(weights) => {
-                        let pairs: Vec<(f64, f64)> =
-                            grid.iter().copied().zip(weights.iter().copied()).collect();
-                        record["weights"] = serde_json::json!(weights);
-                        out.weights.push(record);
-                        data.mixed(kind, &pairs)?
-                    }
-                    None => {
-                        // no fission in this spectrum: the parent's rate is zero, so the existing
-                        // spectrum_average rule (which also finds no fission energy) applies and the
-                        // parent keeps no yields here
-                        record["weights"] = serde_json::Value::Null;
-                        record["fallback"] = "spectrum_average".into();
-                        out.weights.push(record);
-                        match fission_average_energy_eV(lib, lib_targets, phi, parent)? {
-                            Some(energy) => data.effective_kind(kind, energy)?,
-                            None => continue,
-                        }
+                if let Some(weights) = fission_mix::rate_weights(&grid, &groups) {
+                    let pairs: Vec<(f64, f64)> =
+                        grid.iter().copied().zip(weights.iter().copied()).collect();
+                    record["weights"] = serde_json::json!(weights);
+                    out.weights.push(record);
+                    data.mixed(kind, &pairs)?
+                } else {
+                    // no fission in this spectrum: the parent's rate is zero, so the existing
+                    // spectrum_average rule (which also finds no fission energy) applies and the
+                    // parent keeps no yields here
+                    record["weights"] = serde_json::Value::Null;
+                    record["fallback"] = "spectrum_average".into();
+                    out.weights.push(record);
+                    match fission_average_energy_eV(lib, lib_targets, phi, parent)? {
+                        Some(energy) => data.effective_kind(kind, energy)?,
+                        None => continue,
                     }
                 }
             } else {

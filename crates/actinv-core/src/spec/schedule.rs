@@ -162,7 +162,7 @@ impl TryFrom<StepWire> for Step {
                 );
             }
         };
-        Ok(Step {
+        Ok(Self {
             dt: wire.dt,
             flux,
             spectrum: wire.spectrum,
@@ -181,7 +181,7 @@ impl TryFrom<StepWire> for Step {
 
 impl From<Step> for StepWire {
     fn from(step: Step) -> Self {
-        StepWire {
+        Self {
             dt: step.dt,
             flux: step.wall_loading_MW_m2.is_none().then_some(step.flux),
             spectrum: step.spectrum,
@@ -365,12 +365,13 @@ impl Spec {
                             library: library.clone(),
                             projectile,
                         };
-                        let slot = match libraries.iter().position(|known| *known == candidate) {
-                            Some(slot) => slot,
-                            None => {
-                                libraries.push(candidate);
-                                libraries.len() - 1
-                            }
+                        let slot = if let Some(slot) =
+                            libraries.iter().position(|known| *known == candidate)
+                        {
+                            slot
+                        } else {
+                            libraries.push(candidate);
+                            libraries.len() - 1
                         };
                         let spectrum = step.spectrum.as_ref().ok_or_else(|| {
                             format!(

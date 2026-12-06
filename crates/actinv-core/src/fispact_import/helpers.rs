@@ -104,7 +104,7 @@ pub(super) fn simple_disposition(keyword: &str) -> Option<(Status, &'static str)
 pub(super) fn fispact_nuclide(raw: &str) -> Result<(String, i32, i32), String> {
     let name = match raw.strip_suffix(['n', 'N']) {
         Some(stem) if stem.ends_with(|c: char| c.is_ascii_digit()) => format!("{stem}m2"),
-        _ => raw.to_string(),
+        _ => raw.to_owned(),
     };
     match material_key(&name) {
         Ok(MaterialKey::Nuclide {
@@ -161,9 +161,8 @@ pub(super) fn partition_pairs(words: &[String]) -> Result<BTreeMap<String, f64>,
     }
     let mut kept = BTreeMap::new();
     for pair in body.chunks(2) {
-        let element = match material_key(&pair[0]) {
-            Ok(MaterialKey::Element(element)) => element,
-            _ => return Err(format!("'{}' is not an element symbol", pair[0])),
+        let Ok(MaterialKey::Element(element)) = material_key(&pair[0]) else {
+            return Err(format!("'{}' is not an element symbol", pair[0]));
         };
         let fraction = parse_number(&pair[1])
             .filter(|value| (0.0..=1.0).contains(value))
@@ -224,8 +223,7 @@ pub(super) fn fission_parent_selection(
     match list {
         Some((0, _)) => (
             Some(exclude_all()),
-            "FISYIELD 0: every parent with a yield file is excluded, so no fission products are produced"
-                .to_string(),
+            "FISYIELD 0: every parent with a yield file is excluded, so no fission products are produced".to_owned(),
         ),
         Some((count, nuclides)) => {
             let (kept, dropped) =
@@ -294,5 +292,5 @@ pub(super) fn build_damage_command(energies: &BTreeMap<String, f64>) -> String {
         flags.join(" ")
     )
     .trim_end()
-    .to_string()
+    .to_owned()
 }

@@ -289,7 +289,7 @@ pub fn summarize_kerma(
                 nuclide: name_of(entry.0 .0, entry.0 .1),
                 atoms_per_g: entry.1,
                 heating_W_per_g: entry.2,
-                fraction: if total != 0.0 { entry.2 / total } else { 0.0 },
+                fraction: if total == 0.0 { 0.0 } else { entry.2 / total },
             })
             .collect(),
         other_heating_W_per_g: total - listed,

@@ -18,14 +18,14 @@ pub(super) fn depletion(steps: &[StepView], nuclides: &[String]) -> Result<Built
             continue;
         };
         let context = format!("step {} summary.depletion", step.step);
-        let model = text(block, "model", &context)?.to_string();
+        let model = text(block, "model", &context)?.to_owned();
         let entries = block
             .get("nuclides")
             .and_then(Value::as_array)
             .ok_or_else(|| format!("{context} lacks 'nuclides'"))?;
         for entry in entries {
             let context = format!("step {} summary.depletion nuclide", step.step);
-            let name = text(entry, "nuclide", &context)?.to_string();
+            let name = text(entry, "nuclide", &context)?.to_owned();
             listed.insert(name.clone());
             if !nuclides.is_empty() && !nuclides.contains(&name) {
                 continue;

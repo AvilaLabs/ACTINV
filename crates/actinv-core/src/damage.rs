@@ -175,7 +175,7 @@ impl RecoilCumulative {
         if let Some(recoil) = out.recoil.as_mut() {
             add(&mut self.total, recoil, dt);
         }
-        for (name, element) in out.elements.iter_mut() {
+        for (name, element) in &mut out.elements {
             if let Some(recoil) = element.recoil.as_mut() {
                 add(self.elements.entry(name.clone()).or_default(), recoil, dt);
             }
@@ -233,7 +233,7 @@ impl DamagePlan {
         for (z, source) in &self.displacement_sources {
             if *source == "table" {
                 energies.insert(
-                    composition::symbol_of(*z).to_string(),
+                    composition::symbol_of(*z).to_owned(),
                     self.covered_elements[z],
                 );
             }
@@ -245,7 +245,7 @@ impl DamagePlan {
     pub fn energy_sources(&self) -> BTreeMap<String, &'static str> {
         self.displacement_sources
             .iter()
-            .map(|(z, source)| (composition::symbol_of(*z).to_string(), *source))
+            .map(|(z, source)| (composition::symbol_of(*z).to_owned(), *source))
             .collect()
     }
 }
@@ -723,7 +723,7 @@ impl PreparedDamageTable {
                 he_appm_per_dpa: None,
             });
             elements.insert(
-                composition::symbol_of(z).to_string(),
+                composition::symbol_of(z).to_owned(),
                 DamageElementOut {
                     atoms_per_g: atoms_z,
                     damage_energy_eV_per_g_s: energy_rate_z,
@@ -900,7 +900,7 @@ mod tests {
             ((26057, 0), 2.119e-2),
             ((26058, 0), 2.82e-3),
         ]);
-        let ed = BTreeMap::from([("Fe".to_string(), 40.0)]);
+        let ed = BTreeMap::from([("Fe".to_owned(), 40.0)]);
         let plan = table.plan(&composition, &ed, false).unwrap();
         assert_eq!(plan.uncovered_targets, vec!["Fe54", "Fe57", "Fe58"]);
         assert!(table.plan(&composition, &ed, true).is_err());
@@ -917,7 +917,7 @@ mod tests {
         )
         .unwrap();
         let composition = BTreeMap::from([((26056, 0), 2.0e22), ((26054, 0), 1.0e20)]);
-        let ed = BTreeMap::from([("Fe".to_string(), 40.0)]);
+        let ed = BTreeMap::from([("Fe".to_owned(), 40.0)]);
         let plan = table.plan(&composition, &ed, false).unwrap();
         let flux = [3.0, 5.0];
         let out = table.fold(&plan, &composition, &flux, 2.0);
@@ -965,12 +965,12 @@ mod tests {
             uncovered: vec![],
             failed: vec![],
             displacement: kinematic::Table2Displacement {
-                displacement_energy_eV: BTreeMap::from([("Fe".to_string(), 40.0)]),
+                displacement_energy_eV: BTreeMap::from([("Fe".to_owned(), 40.0)]),
                 arc_dpa: kinematic::Table2Arc {
                     citation: "paper".into(),
                     parameters: if with_arc {
                         BTreeMap::from([(
-                            "Fe".to_string(),
+                            "Fe".to_owned(),
                             kinematic::Table2ArcParameter {
                                 b: -0.568,
                                 c: 0.286,
@@ -983,7 +983,7 @@ mod tests {
                 },
             },
             model: serde_json::Value::Null,
-            targets: BTreeMap::from([("Fe56".to_string(), row)]),
+            targets: BTreeMap::from([("Fe56".to_owned(), row)]),
         };
         serde_json::to_string(&table).unwrap()
     }
@@ -998,7 +998,7 @@ mod tests {
         let two = PreparedDamageTable::from_json(&table2_json(true), "neutron").unwrap();
         assert!(two.has_recoil_data() && !one.has_recoil_data());
         let composition = BTreeMap::from([((26056, 0), 2.0e22), ((26054, 0), 1.0e20)]);
-        let ed = BTreeMap::from([("Fe".to_string(), 40.0)]);
+        let ed = BTreeMap::from([("Fe".to_owned(), 40.0)]);
         let plan_one = one.plan(&composition, &ed, false).unwrap();
         let plan_two = two.plan(&composition, &ed, false).unwrap();
         let flux = [3.0, 5.0];
@@ -1053,7 +1053,7 @@ mod tests {
     fn table2_refuses_a_different_displacement_energy() {
         let table = PreparedDamageTable::from_json(&table2_json(true), "neutron").unwrap();
         let composition = BTreeMap::from([((26056, 0), 2.0e22)]);
-        let other = BTreeMap::from([("Fe".to_string(), 41.0)]);
+        let other = BTreeMap::from([("Fe".to_owned(), 41.0)]);
         let error = table.plan(&composition, &other, false).unwrap_err();
         assert!(error.contains("differs") && error.contains("Fe"), "{error}");
         // table 1 has no such constraint
@@ -1074,12 +1074,12 @@ mod tests {
         assert_eq!(plan.covered_elements[&26], 40.0);
         assert_eq!(plan.displacement_sources[&26], "table");
         // explicit and equal: source "spec", same fold
-        let ed = BTreeMap::from([("Fe".to_string(), 40.0)]);
+        let ed = BTreeMap::from([("Fe".to_owned(), 40.0)]);
         let explicit = table.plan(&composition, &ed, false).unwrap();
         assert_eq!(explicit.displacement_sources[&26], "spec");
         assert_eq!(explicit.covered_elements, plan.covered_elements);
         // explicit and different: still refused
-        let other = BTreeMap::from([("Fe".to_string(), 41.0)]);
+        let other = BTreeMap::from([("Fe".to_owned(), 41.0)]);
         assert!(table.plan(&composition, &other, false).is_err());
         // table 1 records no energy, so an omitted element is still refused
         let one = PreparedDamageTable::from_json(
@@ -1095,7 +1095,7 @@ mod tests {
     fn table2_without_arc_constants_omits_the_arc_outputs() {
         let table = PreparedDamageTable::from_json(&table2_json(false), "neutron").unwrap();
         let composition = BTreeMap::from([((26056, 0), 2.0e22)]);
-        let ed = BTreeMap::from([("Fe".to_string(), 40.0)]);
+        let ed = BTreeMap::from([("Fe".to_owned(), 40.0)]);
         let plan = table.plan(&composition, &ed, false).unwrap();
         let out = table.fold(&plan, &composition, &[3.0, 5.0], 1.0);
         let recoil = out.recoil.as_ref().unwrap();
@@ -1109,7 +1109,7 @@ mod tests {
     fn recoil_quantities_accumulate_over_steps() {
         let table = PreparedDamageTable::from_json(&table2_json(true), "neutron").unwrap();
         let composition = BTreeMap::from([((26056, 0), 2.0e22)]);
-        let ed = BTreeMap::from([("Fe".to_string(), 40.0)]);
+        let ed = BTreeMap::from([("Fe".to_owned(), 40.0)]);
         let plan = table.plan(&composition, &ed, false).unwrap();
         let mut cumulative = RecoilCumulative::default();
         let mut first = table.fold(&plan, &composition, &[3.0, 5.0], 1.0);

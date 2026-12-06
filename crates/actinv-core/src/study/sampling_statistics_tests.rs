@@ -126,10 +126,10 @@ fn fixture() -> Fixture {
     let x0 = [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0];
     let x1 = [3.0, 1.0, 4.0, 1.5, 5.0, 9.0, 2.0, 6.0];
     let times = BTreeMap::from([
-        (RESP.to_string(), vec![(3600.0, "3600".to_string(), 10.0)]),
+        (RESP.to_owned(), vec![(3600.0, "3600".to_owned(), 10.0)]),
         (
-            "decay_heat_w_per_g".to_string(),
-            vec![(3600.0, "3600".to_string(), 1.0)],
+            "decay_heat_w_per_g".to_owned(),
+            vec![(3600.0, "3600".to_owned(), 1.0)],
         ),
     ]);
     let values: Vec<Value> = x0
@@ -154,7 +154,7 @@ fn opts(v: Value) -> SamplingStatistics {
 }
 
 fn block(seed: u64, fx: &Fixture, values: &[Value], st: &SamplingStatistics, lvn: &Value) -> Value {
-    let responses = vec![RESP.to_string(), "decay_heat_w_per_g".to_string()];
+    let responses = vec![RESP.to_owned(), "decay_heat_w_per_g".to_owned()];
     sampling_statistics_block(seed, &responses, st, &fx.0, values, &fx.2, &fx.3, lvn)
 }
 

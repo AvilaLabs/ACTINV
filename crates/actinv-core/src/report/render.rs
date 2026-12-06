@@ -24,7 +24,7 @@ pub fn render_table(table: &Table) -> String {
             let cell = cells.get(column).map(String::as_str).unwrap_or("");
             text.push_str(&format!("{cell:<width$}"));
         }
-        text.trim_end().to_string()
+        text.trim_end().to_owned()
     };
     let mut out = String::new();
     if !table.title.is_empty() {
@@ -50,7 +50,7 @@ pub(super) fn delimited_cell(cell: &str, format: Format) -> String {
             format!("\"{}\"", cell.replace('"', "\"\""))
         }
         Format::Tsv => cell.replace(['\t', '\n', '\r'], " "),
-        _ => cell.to_string(),
+        _ => cell.to_owned(),
     }
 }
 
@@ -86,7 +86,7 @@ fn markdown(table: &ReportTable) -> String {
     out.push_str(&line(table.headers.clone()));
     out.push('\n');
     out.push_str(&line(
-        table.headers.iter().map(|_| "---".to_string()).collect(),
+        table.headers.iter().map(|_| "---".to_owned()).collect(),
     ));
     for row in &table.rows {
         out.push('\n');
@@ -100,7 +100,7 @@ fn markdown(table: &ReportTable) -> String {
 
 fn plain(table: &ReportTable) -> String {
     let mut out = render_table(&Table {
-        title: table.kind.title().to_string(),
+        title: table.kind.title().to_owned(),
         headers: table.headers.clone(),
         rows: table
             .rows
@@ -147,7 +147,7 @@ pub fn render_stream(outcomes: &[Outcome], format: Format) -> String {
             )),
             Ok(table) => parts.push(render(table, format)),
             Err(reason) if !delimited_format => {
-                parts.push(render_unavailable(outcome.kind, reason, format))
+                parts.push(render_unavailable(outcome.kind, reason, format));
             }
             Err(_) => {}
         }

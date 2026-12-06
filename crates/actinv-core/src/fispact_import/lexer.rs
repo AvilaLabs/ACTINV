@@ -1,7 +1,7 @@
 //! The deck lexer: lines, `<< ... >>` comments, `*` text lines and numbers into tokens.
 
 /// One lexical item of a deck: a whitespace-delimited word, or a whole `*` text line.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tok {
     /// the word; for a `*` line the text after the `*`, trimmed
     pub text: String,
@@ -61,7 +61,7 @@ pub fn lex(text: &str) -> Lexed {
         if comment_from.is_none() {
             if let Some(title) = rest.trim_start().strip_prefix('*') {
                 tokens.push(Tok {
-                    text: title.trim().to_string(),
+                    text: title.trim().to_owned(),
                     line,
                     star: true,
                 });

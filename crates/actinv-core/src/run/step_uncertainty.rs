@@ -361,10 +361,10 @@ pub(super) fn resolve_flux_relative_error(
             .map(|errors| errors.to_vec())
             .ok_or_else(|| {
                 "uncertainty channel 'flux' requires the mesh cell's source relative_error"
-                    .to_string()
+                    .to_owned()
             }),
         None => spectrum.ascending_relative_error().ok_or_else(|| {
-            "uncertainty channel 'flux' requires spectrum.relative_error".to_string()
+            "uncertainty channel 'flux' requires spectrum.relative_error".to_owned()
         }),
     }
 }

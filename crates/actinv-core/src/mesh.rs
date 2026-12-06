@@ -225,7 +225,7 @@ fn write_mesh_body(
                     prepared.warm_mixture_plan(
                         cell_materials[index],
                         spec.options.require_shielding_complete,
-                    )
+                    );
                 });
             }
         }
@@ -380,7 +380,7 @@ pub fn run_mesh(spec: &MeshSpec, output: impl AsRef<Path>) -> Result<MeshSummary
     if !label_matches {
         return Err(format!(
             "canonical flux particle label {} does not match {} projectile",
-            particle_label.map_or_else(|| "(none)".to_string(), |label| format!("'{label}'")),
+            particle_label.map_or_else(|| "(none)".to_owned(), |label| format!("'{label}'")),
             spec.projectile.name()
         ));
     }

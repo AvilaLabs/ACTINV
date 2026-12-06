@@ -158,14 +158,11 @@ fn assemble_reaction_rates<L: ReactionLibrary + ?Sized>(
             Some(t) => *t,
             None => continue,
         };
-        let col = match chain.index.get(&tgt) {
-            Some(&c) => c,
-            None => {
-                if seen_absent.insert(tgt) {
-                    led.targets_absent_from_decay_lib.push(tgt);
-                }
-                continue;
+        let Some(&col) = chain.index.get(&tgt) else {
+            if seen_absent.insert(tgt) {
+                led.targets_absent_from_decay_lib.push(tgt);
             }
+            continue;
         };
         if r.zap == -1 {
             if rate != 0.0 {
@@ -220,61 +217,58 @@ fn assemble_reaction_rates<L: ReactionLibrary + ?Sized>(
                         continue;
                     }
                     let product_rate = yield_value * rate;
-                    match chain.index.get(&product) {
-                        Some(&row) => {
-                            mapped_yield_sum += yield_value;
+                    if let Some(&row) = chain.index.get(&product) {
+                        mapped_yield_sum += yield_value;
+                        if product_rate != 0.0 {
+                            trip.push((row, col, product_rate));
+                        }
+                        if let Some(derivatives) = derivatives.as_mut() {
+                            derivatives.push(ReactionDerivative {
+                                library_row: i,
+                                row,
+                                column: col,
+                                per_barn_s: yield_value * rate_per_barn_s,
+                            });
+                        }
+                        if let Some(yield_derivatives) = yield_derivatives.as_mut() {
                             if product_rate != 0.0 {
-                                trip.push((row, col, product_rate));
-                            }
-                            if let Some(derivatives) = derivatives.as_mut() {
-                                derivatives.push(ReactionDerivative {
-                                    library_row: i,
+                                yield_derivatives.push(YieldDerivative {
+                                    parent: tgt,
+                                    product,
                                     row,
                                     column: col,
-                                    per_barn_s: yield_value * rate_per_barn_s,
+                                    per_yield_s: rate,
                                 });
-                            }
-                            if let Some(yield_derivatives) = yield_derivatives.as_mut() {
-                                if product_rate != 0.0 {
-                                    yield_derivatives.push(YieldDerivative {
-                                        parent: tgt,
-                                        product,
-                                        row,
-                                        column: col,
-                                        per_yield_s: rate,
-                                    });
-                                }
                             }
                         }
-                        None => {
-                            leakage_yield_sum += yield_value;
+                    } else {
+                        leakage_yield_sum += yield_value;
+                        if product_rate != 0.0 {
+                            trip.push((chain.leak, col, product_rate));
+                            led.fission_product_leakage.push(FissionProductLeakage {
+                                parent: parent.clone(),
+                                product: format!("{}_{}", product.0, product.1),
+                                yield_value,
+                                production_rate_per_parent_s: product_rate,
+                            });
+                        }
+                        if let Some(derivatives) = derivatives.as_mut() {
+                            derivatives.push(ReactionDerivative {
+                                library_row: i,
+                                row: chain.leak,
+                                column: col,
+                                per_barn_s: yield_value * rate_per_barn_s,
+                            });
+                        }
+                        if let Some(yield_derivatives) = yield_derivatives.as_mut() {
                             if product_rate != 0.0 {
-                                trip.push((chain.leak, col, product_rate));
-                                led.fission_product_leakage.push(FissionProductLeakage {
-                                    parent: parent.clone(),
-                                    product: format!("{}_{}", product.0, product.1),
-                                    yield_value,
-                                    production_rate_per_parent_s: product_rate,
-                                });
-                            }
-                            if let Some(derivatives) = derivatives.as_mut() {
-                                derivatives.push(ReactionDerivative {
-                                    library_row: i,
+                                yield_derivatives.push(YieldDerivative {
+                                    parent: tgt,
+                                    product,
                                     row: chain.leak,
                                     column: col,
-                                    per_barn_s: yield_value * rate_per_barn_s,
+                                    per_yield_s: rate,
                                 });
-                            }
-                            if let Some(yield_derivatives) = yield_derivatives.as_mut() {
-                                if product_rate != 0.0 {
-                                    yield_derivatives.push(YieldDerivative {
-                                        parent: tgt,
-                                        product,
-                                        row: chain.leak,
-                                        column: col,
-                                        per_yield_s: rate,
-                                    });
-                                }
                             }
                         }
                     }
@@ -344,16 +338,15 @@ fn assemble_reaction_rates<L: ReactionLibrary + ?Sized>(
         }
         let row = match chain.index.get(&(r.zap, r.lfs)) {
             Some(&j) => j,
-            None => match chain.index.get(&(r.zap, 0)) {
-                Some(&j) => {
+            None => {
+                if let Some(&j) = chain.index.get(&(r.zap, 0)) {
                     if r.lfs != 0 && rate != 0.0 {
                         *led.isomer_fell_back_to_ground
                             .entry(format!("{}_m{}", r.zap, r.lfs))
                             .or_insert(0.0) += rate;
                     }
                     j
-                }
-                None => {
+                } else {
                     if rate != 0.0 {
                         *led.products_no_decay_data
                             .entry(format!("{}_{}", r.zap, r.lfs))
@@ -361,7 +354,7 @@ fn assemble_reaction_rates<L: ReactionLibrary + ?Sized>(
                     }
                     chain.leak
                 }
-            },
+            }
         };
         if rate != 0.0 {
             trip.push((row, col, rate));

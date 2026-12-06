@@ -44,7 +44,7 @@ pub fn ensure_light_states(chain: Chain) -> (Chain, Vec<(i32, i32)>) {
             i
         }
     };
-    for t in decay.iter_mut() {
+    for t in &mut decay {
         t.0 = remap(t.0);
         t.1 = remap(t.1);
     }
@@ -83,9 +83,8 @@ pub fn add_gas_decay_edges(nuclides: &HashMap<(i32, i32), Nuclide>, chain: &mut 
     };
     let mut extra: Vec<(usize, usize, f64)> = Vec::new();
     for (k, key) in chain.keys.iter().enumerate() {
-        let nu = match nuclides.get(key) {
-            Some(nu) => nu,
-            None => continue,
+        let Some(nu) = nuclides.get(key) else {
+            continue;
         };
         let l = nu.lambda();
         if l == 0.0 {

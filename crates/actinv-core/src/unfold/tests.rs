@@ -315,7 +315,7 @@ fn refusals_name_the_problem() {
         ),
         (
             spec_with(|v| {
-                v["uncertainty"] = json!({"channels": ["flux"], "responses": ["activity:Mn56"]})
+                v["uncertainty"] = json!({"channels": ["flux"], "responses": ["activity:Mn56"]});
             }),
             "only covariance and confidence_level",
         ),

@@ -285,17 +285,17 @@ fn emit_mcnp(src: &Source) -> Result<String, String> {
             out.push_str(&format!("SP{d} 0 1\n"));
         }
         let probs = normalized_probs(&c.groups);
-        if !c.groups.is_empty() {
+        if c.groups.is_empty() {
+            // zero-strength cell: degenerate single-line distribution keeps
+            // the deck syntactically complete; WGT=0 means it never samples
+            out.push_str(&format!("SI{de} L 1000000\n"));
+            out.push_str(&format!("SP{de} 1\n"));
+        } else {
             // MCNP energies are MeV; centroids arrive in eV
             let xs: Vec<String> = c.groups.iter().map(|g| fmt(g.0 / 1.0e6)).collect();
             let ps: Vec<String> = probs.iter().map(|p| fmt(*p)).collect();
             out.push_str(&format!("SI{de} L {}\n", xs.join(" ")));
             out.push_str(&format!("SP{de} {}\n", ps.join(" ")));
-        } else {
-            // zero-strength cell: degenerate single-line distribution keeps
-            // the deck syntactically complete; WGT=0 means it never samples
-            out.push_str(&format!("SI{de} L 1000000\n"));
-            out.push_str(&format!("SP{de} 1\n"));
         }
     }
     Ok(out)
@@ -456,7 +456,7 @@ pub fn export_source_alara(r2s_bytes: &[u8], shutdown_t_s: f64) -> Result<AlaraE
         ));
     }
     let time_token = if cooling == 0.0 {
-        "shutdown".to_string()
+        "shutdown".to_owned()
     } else {
         format!("{} s", fmt(cooling))
     };

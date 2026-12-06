@@ -3,7 +3,7 @@
 
 use super::*;
 
-impl<'a> Interp<'a> {
+impl Interp<'_> {
     /// ALLDISPEN energy, ATDISPEN count (element energy)...: the displacement energies, settled in
     /// `finish` once the deck's elements and the `--damage` table are known.
     pub(super) fn apply_displacement(&mut self, cmd: &Command) {
@@ -22,7 +22,7 @@ impl<'a> Interp<'a> {
             if cmd.keyword == "ALLDISPEN" {
                 return match cmd.args.as_slice() {
                     [word] => Ok((Some(energy(word)?), Vec::new())),
-                    _ => Err("ALLDISPEN takes one displacement energy in eV".to_string()),
+                    _ => Err("ALLDISPEN takes one displacement energy in eV".to_owned()),
                 };
             }
             let count = arg_whole(cmd, 0, "element count")?;
@@ -35,9 +35,8 @@ impl<'a> Interp<'a> {
             }
             let mut pairs = Vec::new();
             for pair in words.chunks(2) {
-                let symbol = match material_key(&pair[0]) {
-                    Ok(MaterialKey::Element(symbol)) => symbol,
-                    _ => return Err(format!("ATDISPEN '{}' is not an element symbol", pair[0])),
+                let Ok(MaterialKey::Element(symbol)) = material_key(&pair[0]) else {
+                    return Err(format!("ATDISPEN '{}' is not an element symbol", pair[0]));
                 };
                 pairs.push((symbol, energy(&pair[1])?));
             }

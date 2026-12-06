@@ -31,7 +31,7 @@ pub struct Csc {
 
 impl Csc {
     /// Build from triplets (duplicates summed), n x n.
-    pub fn from_triplets(n: usize, trip: &[(usize, usize, C64)]) -> Csc {
+    pub fn from_triplets(n: usize, trip: &[(usize, usize, C64)]) -> Self {
         let mut cols: Vec<Vec<(usize, C64)>> = vec![Vec::new(); n];
         for &(i, j, v) in trip {
             cols[j].push((i, v));
@@ -40,7 +40,7 @@ impl Csc {
         let mut rowidx = Vec::new();
         let mut vals = Vec::new();
         colptr.push(0);
-        for c in cols.iter_mut() {
+        for c in &mut cols {
             c.sort_by_key(|e| e.0);
             let mut last: Option<usize> = None;
             for &(i, v) in c.iter() {
@@ -55,7 +55,7 @@ impl Csc {
             }
             colptr.push(rowidx.len());
         }
-        Csc {
+        Self {
             n,
             colptr,
             rowidx,
@@ -65,7 +65,7 @@ impl Csc {
     /// M = a*A + s*I  (a, s complex). Direct CSC construction: the input's
     /// sorted pattern is preserved, the diagonal is merged in place when
     /// present and inserted at its sorted position otherwise.
-    pub fn scale_shift(&self, a: C64, s: C64) -> Csc {
+    pub fn scale_shift(&self, a: C64, s: C64) -> Self {
         let mut colptr = Vec::with_capacity(self.n + 1);
         let mut rowidx = Vec::with_capacity(self.vals.len() + self.n);
         let mut vals = Vec::with_capacity(self.vals.len() + self.n);
@@ -94,7 +94,7 @@ impl Csc {
             }
         }
         colptr.push(rowidx.len());
-        Csc {
+        Self {
             n: self.n,
             colptr,
             rowidx,
@@ -150,9 +150,7 @@ fn reach(
 ) -> usize {
     w.stamp = w.stamp.wrapping_add(1);
     if w.stamp == 0 {
-        for m in w.mark.iter_mut() {
-            *m = 0;
-        }
+        w.mark.fill(0);
         w.stamp = 1;
     }
     let stamp = w.stamp;
@@ -166,7 +164,7 @@ fn reach(
         w.pstack.clear();
         w.mark[r] = stamp;
         let jj = pinv[r];
-        w.pstack.push(if jj != usize::MAX { lp[jj] } else { 0 });
+        w.pstack.push(if jj == usize::MAX { 0 } else { lp[jj] });
         while let Some(&j) = w.stack.last() {
             let d = w.stack.len() - 1;
             let jj = pinv[j];
@@ -182,7 +180,7 @@ fn reach(
                         w.pstack[d] = p;
                         w.stack.push(i);
                         let ij = pinv[i];
-                        w.pstack.push(if ij != usize::MAX { lp[ij] } else { 0 });
+                        w.pstack.push(if ij == usize::MAX { 0 } else { lp[ij] });
                         done = false;
                         break;
                     }
@@ -258,7 +256,7 @@ pub fn lu(a: &Csc) -> Result<Lu, String> {
             }
         }
         if ipiv == usize::MAX || amax <= 0.0 {
-            return Err(format!("singular at column {}", k));
+            return Err(format!("singular at column {k}"));
         }
         if pinv[k] == usize::MAX && w.x[k].norm() >= amax * 1.0 {
             ipiv = k;
@@ -280,7 +278,7 @@ pub fn lu(a: &Csc) -> Result<Lu, String> {
     }
     lp[n] = li.len();
     up[n] = ui.len();
-    for v in li.iter_mut() {
+    for v in &mut li {
         *v = pinv[*v];
     }
     Ok(Lu {

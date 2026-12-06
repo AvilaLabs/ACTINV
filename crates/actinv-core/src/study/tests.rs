@@ -260,7 +260,7 @@ fn comparison_counts_undefined_groups() {
     for (i, id) in s.case_ids().iter().enumerate() {
         let mut pt = Map::new();
         pt.insert(
-            "0".to_string(),
+            "0".to_owned(),
             json!({"total_activity_bq_per_g": if i % 2 == 0 {2.0} else {1.0}}),
         );
         per_case.push(json!({

@@ -231,7 +231,7 @@ fn default_resource_limit() -> u32 {
     4
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TemplateRef {
     pub id: String,
@@ -335,7 +335,7 @@ pub struct DecisionRule {
 
 impl Study {
     pub fn from_json(text: &str) -> Result<Self, String> {
-        let study: Study = serde_json::from_str(text).map_err(|e| format!("study parse: {e}"))?;
+        let study: Self = serde_json::from_str(text).map_err(|e| format!("study parse: {e}"))?;
         study.validate()?;
         Ok(study)
     }
@@ -512,9 +512,9 @@ impl Study {
         }
         for s in &self.cases.spectra {
             check_name("spectrum", &s.name)?;
-            let forms = s.spec_ref.is_some() as u8
-                + s.flux_file.is_some() as u8
-                + s.flux_per_group.is_some() as u8;
+            let forms = u8::from(s.spec_ref.is_some())
+                + u8::from(s.flux_file.is_some())
+                + u8::from(s.flux_per_group.is_some());
             if forms != 1 {
                 return Err(format!(
                     "spectrum '{}': exactly one of spec_ref, flux_file, \

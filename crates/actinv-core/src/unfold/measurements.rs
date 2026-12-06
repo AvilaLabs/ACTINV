@@ -296,7 +296,7 @@ impl Context<'_> {
         let mut anchor: Vec<Option<f64>> = vec![None; n_meas];
         let mut modes = Vec::new();
         let relative_error: Vec<f64> = (0..ngroups)
-            .map(|g| if position[g] != usize::MAX { 1.0 } else { 0.0 })
+            .map(|g| if position[g] == usize::MAX { 0.0 } else { 1.0 })
             .collect();
         for (foil, base) in self.foil_specs.iter().enumerate() {
             let mut spec = base.clone();

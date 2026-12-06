@@ -224,7 +224,7 @@ pub fn inner_solve(
         let Some(next) = accepted else {
             return Err(
                 "unfold: the inner solve stalled: no damped Newton step lowers the objective"
-                    .to_string(),
+                    .to_owned(),
             );
         };
         let step = next

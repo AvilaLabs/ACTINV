@@ -36,7 +36,7 @@ pub(super) fn hdf5_f64(file: &Hdf5File, path: &str) -> Result<Vec<f64>, String> 
 }
 
 pub(super) fn clean_hdf5_string(value: String) -> String {
-    value.trim_matches('\0').trim().to_string()
+    value.trim_matches('\0').trim().to_owned()
 }
 
 pub(super) fn hdf5_strings(file: &Hdf5File, path: &str) -> Result<Vec<String>, String> {

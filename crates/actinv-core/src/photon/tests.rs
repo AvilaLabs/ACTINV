@@ -17,7 +17,7 @@ fn interpolation_moments_match_dense_reference() {
         let (x0, x1, y0, y1) = (1.0_f64, 4.0_f64, 2.0_f64, 7.0_f64);
         let (n, e) = segment_moments(x0, y0, x1, y1, law, 1.3, 3.7).unwrap();
         let m = 200_000;
-        let dx = (3.7 - 1.3) / m as f64;
+        let dx = (3.7 - 1.3) / f64::from(m);
         let y = |x: f64| match law {
             1 => y0,
             2 => y0 + (y1 - y0) * (x - x0) / (x1 - x0),
@@ -28,7 +28,7 @@ fn interpolation_moments_match_dense_reference() {
         let mut nr = 0.0;
         let mut er = 0.0;
         for i in 0..m {
-            let x = 1.3 + (i as f64 + 0.5) * dx;
+            let x = 1.3 + (f64::from(i) + 0.5) * dx;
             nr += y(x) * dx;
             er += x * y(x) * dx;
         }
@@ -59,7 +59,7 @@ mod subthreshold {
     /// at a tabulated energy has an exact response: air/H = 2 at 10 keV, 0.5 at 1 MeV.
     fn response() -> PhotonResponse {
         let mut elements = BTreeMap::new();
-        elements.insert("H".to_string(), curve([4500.0, 5.0, 0.06, 0.03]));
+        elements.insert("H".to_owned(), curve([4500.0, 5.0, 0.06, 0.03]));
         PhotonResponse {
             schema: "actinv-photon-response-1".into(),
             provenance: serde_json::Value::Null,
@@ -207,16 +207,13 @@ mod subthreshold {
             let ungrouped = src.ungrouped_power_W_g;
             let got =
                 contact_proxy_of_groups(&response(), &fractions, 2.0, &grouped(&src), ungrouped);
-            match src.contact_gamma_air_dose_proxy_Gy_h {
-                Some(expected) => {
-                    let value = got.proxy_Gy_h.unwrap();
-                    assert!(close(value, expected), "{lines:?}: {value} vs {expected}");
-                    assert!(got.unavailable_reason.is_none());
-                }
-                None => {
-                    assert!(got.proxy_Gy_h.is_none(), "{lines:?}");
-                    assert!(got.unavailable_reason.is_some());
-                }
+            if let Some(expected) = src.contact_gamma_air_dose_proxy_Gy_h {
+                let value = got.proxy_Gy_h.unwrap();
+                assert!(close(value, expected), "{lines:?}: {value} vs {expected}");
+                assert!(got.unavailable_reason.is_none());
+            } else {
+                assert!(got.proxy_Gy_h.is_none(), "{lines:?}");
+                assert!(got.unavailable_reason.is_some());
             }
         }
     }
@@ -277,7 +274,7 @@ mod subthreshold {
         let n = nuclide(&[(500.0, 1.0e-6), (1.0e6, 1.0)]);
         let (src, diag) = run(&[("A", &n, 1.0)], &["H", "Xx"], false);
         assert!(src.contact_gamma_air_dose_proxy_Gy_h.is_none());
-        assert_eq!(diag.response_missing_elements, vec!["Xx".to_string()]);
+        assert_eq!(diag.response_missing_elements, vec!["Xx".to_owned()]);
         assert!(diag.response_excluded_power_W_g > 0.0);
     }
 
@@ -357,7 +354,7 @@ mod parity {
     /// Air mu_en/rho 0.03 and element "H" mu/rho 0.06 cm2/g at 1 MeV; air mu/rho 0.06 there.
     fn response(with_air_attenuation: bool) -> PhotonResponse {
         let mut elements = BTreeMap::new();
-        elements.insert("H".to_string(), curve([4500.0, 5.0, 0.06, 0.03]));
+        elements.insert("H".to_owned(), curve([4500.0, 5.0, 0.06, 0.03]));
         PhotonResponse {
             schema: "actinv-photon-response-1".into(),
             provenance: serde_json::Value::Null,
@@ -368,7 +365,7 @@ mod parity {
     }
 
     fn fractions() -> BTreeMap<String, f64> {
-        BTreeMap::from([("H".to_string(), 1.0)])
+        BTreeMap::from([("H".to_owned(), 1.0)])
     }
 
     fn line(energy: f64, intensity: f64) -> DiscreteRadiation {
@@ -750,7 +747,7 @@ mod parity {
             &mut src,
             &[("X", &no_beta, 1.0)],
             &brems(&["X", "Y"]),
-            &Err("no data for Tc".to_string()),
+            &Err("no data for Tc".to_owned()),
             1.0,
             Some(&r),
             &fractions(),
@@ -775,7 +772,7 @@ mod parity {
             .missing
             .contains("material Z_eff: no data for Tc"));
         // "Y" was requested but is not in the active inventory.
-        assert_eq!(b.requested_nuclides_without_activity, vec!["Y".to_string()]);
+        assert_eq!(b.requested_nuclides_without_activity, vec!["Y".to_owned()]);
     }
 
     #[test]
@@ -785,7 +782,7 @@ mod parity {
         // H2O: (2*1 + 8) / 3 atoms.
         let water = BTreeMap::from([((1001, 0), 2.0), ((8016, 0), 1.0)]);
         assert!(close(material_z_eff(&water, &[]).unwrap(), 10.0 / 3.0));
-        assert!(material_z_eff(&water, &["Tc".to_string()])
+        assert!(material_z_eff(&water, &["Tc".to_owned()])
             .unwrap_err()
             .contains("Tc"));
         assert!(material_z_eff(&BTreeMap::new(), &[]).is_err());
@@ -946,7 +943,7 @@ mod p140 {
 
     fn response() -> PhotonResponse {
         let mut elements = BTreeMap::new();
-        elements.insert("H".to_string(), curve([4500.0, 5.0, 0.06, 0.03]));
+        elements.insert("H".to_owned(), curve([4500.0, 5.0, 0.06, 0.03]));
         PhotonResponse {
             schema: "actinv-photon-response-1".into(),
             provenance: serde_json::Value::Null,
@@ -957,7 +954,7 @@ mod p140 {
     }
 
     fn fractions() -> BTreeMap<String, f64> {
-        BTreeMap::from([("H".to_string(), 1.0)])
+        BTreeMap::from([("H".to_owned(), 1.0)])
     }
 
     fn gamma_line(energy: f64, intensity: f64) -> DiscreteRadiation {
@@ -1455,7 +1452,7 @@ mod estimate {
 
     fn response() -> PhotonResponse {
         let mut elements = BTreeMap::new();
-        elements.insert("H".to_string(), curve([4500.0, 5.0, 0.15, 0.06, 0.03]));
+        elements.insert("H".to_owned(), curve([4500.0, 5.0, 0.15, 0.06, 0.03]));
         PhotonResponse {
             schema: "actinv-photon-response-1".into(),
             provenance: serde_json::Value::Null,
@@ -1466,7 +1463,7 @@ mod estimate {
     }
 
     fn fractions() -> BTreeMap<String, f64> {
-        BTreeMap::from([("H".to_string(), 1.0)])
+        BTreeMap::from([("H".to_owned(), 1.0)])
     }
 
     fn build(
@@ -1501,10 +1498,10 @@ mod estimate {
         let (c, k, lo, hi) = (2.5, 4.0e-6, 3.0e5, 9.0e5);
         let (n, e) = exp_moments(c, k, lo, hi);
         let steps = 400_000;
-        let dx = (hi - lo) / steps as f64;
+        let dx = (hi - lo) / f64::from(steps);
         let (mut n_ref, mut e_ref) = (0.0, 0.0);
         for i in 0..steps {
-            let x = lo + (i as f64 + 0.5) * dx;
+            let x = lo + (f64::from(i) + 0.5) * dx;
             let y = c * (-k * x).exp();
             n_ref += y * dx;
             e_ref += x * y * dx;
@@ -1716,7 +1713,7 @@ mod estimate {
         // Over the whole table no energy leaves the extrema.
         let (lo, hi) = contact_extrema(&r, &f, 2.0, 1.0e3, 1.0e7).unwrap();
         for i in 0..=4000 {
-            let e = 1.0e3 * 1.0e4_f64.powf(i as f64 / 4000.0);
+            let e = 1.0e3 * 1.0e4_f64.powf(f64::from(i) / 4000.0);
             let v = contact_rho(e.min(1.0e7));
             assert!(
                 v >= lo * (1.0 - 1e-12) && v <= hi * (1.0 + 1e-12),
@@ -1745,7 +1742,7 @@ mod estimate {
         // Dense scan: nothing exceeds the extrema.
         let (lo, hi) = extent(&values);
         for i in 0..=10_000 {
-            let e = 1.0e5 + (1.0e7 - 1.0e5) * i as f64 / 10_000.0;
+            let e = 1.0e5 + (1.0e7 - 1.0e5) * f64::from(i) / 10_000.0;
             assert!(end(e) >= lo * (1.0 - 1e-12) && end(e) <= hi * (1.0 + 1e-12));
         }
     }

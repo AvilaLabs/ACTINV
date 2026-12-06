@@ -135,7 +135,7 @@ pub enum StepSelect {
 
 /// Which tables to build, from which steps, and the nuclides `tab1`, `tab2`, `depletion` and
 /// `timeseries` restrict to (empty: all).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
     pub tables: Vec<TableKind>,
     pub step: StepSelect,
@@ -143,7 +143,7 @@ pub struct Request {
 }
 
 /// A fixed-width table: left-aligned columns separated by two spaces.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Table {
     pub title: String,
     pub headers: Vec<String>,

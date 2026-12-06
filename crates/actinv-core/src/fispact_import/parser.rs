@@ -14,9 +14,9 @@ pub(super) enum Phase {
 impl Phase {
     pub(super) fn name(self) -> &'static str {
         match self {
-            Phase::Library => "library",
-            Phase::Initial => "initial",
-            Phase::Inventory => "inventory",
+            Self::Library => "library",
+            Self::Initial => "initial",
+            Self::Inventory => "inventory",
         }
     }
 }
@@ -39,7 +39,7 @@ pub(super) enum Node {
     Pulse {
         cmd: Command,
         count: u64,
-        body: Vec<Node>,
+        body: Vec<Self>,
     },
 }
 
@@ -112,7 +112,7 @@ impl<'a> Parser<'a> {
         args: Vec<String>,
     ) -> Command {
         Command {
-            keyword: keyword.to_string(),
+            keyword: keyword.to_owned(),
             known,
             line,
             phase: self.phase,
@@ -209,7 +209,7 @@ impl<'a> Parser<'a> {
                         return Err(format!("line {}: TIME needs a duration", token.line));
                     }
                     if let Some(unit) = self.peek_word().and_then(|next| time_unit(&next.text)) {
-                        args.push(unit.to_string());
+                        args.push(unit.to_owned());
                         self.pos += 1;
                     }
                     nodes.push(Node::Cmd(self.command(name, true, token.line, args)));

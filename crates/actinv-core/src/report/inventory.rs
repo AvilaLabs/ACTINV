@@ -28,7 +28,7 @@ pub(super) fn tab1(steps: &[StepView], nuclides: &[String]) -> Result<Built, Str
                 .flatten()
             {
                 rows.push(AtomsRow {
-                    name: text(entry, "nuclide", &context)?.to_string(),
+                    name: text(entry, "nuclide", &context)?.to_owned(),
                     atoms: num(entry, "atoms", &context)?,
                     grams: Some(num(entry, "grams", &context)?),
                 });
@@ -45,7 +45,7 @@ pub(super) fn tab1(steps: &[StepView], nuclides: &[String]) -> Result<Built, Str
             let context = format!("step {} inventory entry", step.step);
             for entry in entries {
                 rows.push(AtomsRow {
-                    name: text(entry, "nuclide", &context)?.to_string(),
+                    name: text(entry, "nuclide", &context)?.to_owned(),
                     atoms: num(entry, "atoms_per_g", &context)?,
                     grams: None,
                 });
@@ -145,7 +145,7 @@ pub(super) fn tab2(steps: &[StepView], nuclides: &[String]) -> Result<Built, Str
                 let activity = num(entry, "activity_Bq", &context)?;
                 if activity > 0.0 {
                     rows.push(ActivityRow {
-                        name: text(entry, "nuclide", &context)?.to_string(),
+                        name: text(entry, "nuclide", &context)?.to_owned(),
                         activity,
                         heat: Some([
                             num(entry, "alpha_W", &context)?,
@@ -273,7 +273,7 @@ pub(super) fn tab3(steps: &[StepView]) -> Result<Built, String> {
         for response in responses {
             let unit = text(response, "unit", &context)?;
             if !unit.starts_with("Sv") {
-                other_units.insert(unit.to_string());
+                other_units.insert(unit.to_owned());
                 continue;
             }
             let missing: Vec<&str> = response
@@ -284,9 +284,9 @@ pub(super) fn tab3(steps: &[StepView]) -> Result<Built, String> {
                 .filter_map(Value::as_str)
                 .collect();
             let mut cells = head(step);
-            cells.push(Cell::Text(text(response, "id", &context)?.to_string()));
+            cells.push(Cell::Text(text(response, "id", &context)?.to_owned()));
             cells.push(Cell::Num(num(response, "value", &context)?));
-            cells.push(Cell::Text(unit.to_string()));
+            cells.push(Cell::Text(unit.to_owned()));
             for key in [
                 "covered_activity_Bq_per_g",
                 "missing_activity_Bq_per_g",
