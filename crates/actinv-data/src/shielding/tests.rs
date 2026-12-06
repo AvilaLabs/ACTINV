@@ -188,3 +188,293 @@ fn knots_merge_overlapping_windows() {
     sorted.sort_by(f64::total_cmp);
     assert_eq!(knots, sorted);
 }
+
+// ---------------------------------------------------------------------------
+// Group collapse and the per-evaluation driver on hand-built inputs.
+// ---------------------------------------------------------------------------
+
+use crate::activation::{Evaluation, Projectile, TargetMetadata};
+use crate::groups::{GroupStructure, Tabulated};
+use std::collections::{BTreeMap, BTreeSet};
+
+fn shield_near(actual: f64, expected: f64, relative: f64) -> bool {
+    (actual - expected).abs() <= relative * expected.abs()
+}
+
+/// An evaluation whose MF=3 total/elastic/fission/capture sections are the constants in `backgrounds`.
+fn flat_evaluation(
+    resonance: Option<resonance::ResonanceEvaluation>,
+    backgrounds: [f64; 4],
+) -> Evaluation {
+    let mut mf3 = BTreeMap::new();
+    for (mt, value) in [1, 2, 18, 102].into_iter().zip(backgrounds) {
+        mf3.insert(
+            mt,
+            Tabulated {
+                interpolation: vec![(2, 2)],
+                x: vec![1.0, 1.0e6],
+                y: vec![value, value],
+            },
+        );
+    }
+    Evaluation {
+        metadata: TargetMetadata {
+            mat: 2631,
+            za: 26056,
+            awr: 55.0,
+            elis_ev: 0.0,
+            lis: 0,
+            liso: 0,
+            awi: 1.0,
+            nsub: 10,
+            projectile: Projectile::Neutron,
+            evaluation_temperature_k: 293.6,
+        },
+        mf2_sections: BTreeSet::new(),
+        resonance,
+        mf3,
+        mf6: BTreeMap::new(),
+        mf8: BTreeMap::new(),
+        mf9: BTreeMap::new(),
+        mf10: BTreeMap::new(),
+    }
+}
+
+fn collapse_node(
+    energy: f64,
+    covered: bool,
+    sigma_p: f64,
+    inf: [f64; 4],
+    shielded_scale: f64,
+) -> ShieldNode {
+    // sigma0 = [1e10, 10], one temperature: the dilute column is the infinite-dilution value.
+    let sigf = (0..4)
+        .map(|c| vec![vec![inf[c]], vec![inf[c] * shielded_scale]])
+        .collect();
+    ShieldNode {
+        energy_ev: energy,
+        covered,
+        sigma_p_b: sigma_p,
+        infinite_dilution_b: inf,
+        sigf: Some(sigf),
+        ptable: None,
+        sigf_direct: None,
+        mean_unshielded: [0.0; 4],
+        ladder_sigma_percent: [0.0; 4],
+        ladder_count: 0,
+        resonances_per_ladder: 0,
+    }
+}
+
+#[test]
+fn group_collapse_averages_nodes_and_folds_in_the_background() {
+    let sig0 = [1.0e10, 10.0];
+    let temps = [300.0];
+    let background = [8.0, 5.0, 0.5, 2.0];
+    let eval = flat_evaluation(None, background);
+    let inf = [[10.0, 6.0, 1.0, 3.0], [20.0, 12.0, 2.0, 6.0]];
+    let (sigma_p, scale) = ([4.0, 2.0], [0.5, 0.25]);
+    // The node at 500 eV is flagged uncovered and must not enter the segment mean.
+    let nodes = [
+        collapse_node(100.0, true, sigma_p[0], inf[0], scale[0]),
+        collapse_node(500.0, false, 1.0e6, [1.0e6; 4], 0.1),
+        collapse_node(1000.0, true, sigma_p[1], inf[1], scale[1]),
+    ];
+    let structure = GroupStructure {
+        name: "collapse-test".into(),
+        boundaries_ev: vec![1.0, 10.0, 1000.0, 1.0e5],
+    };
+    let out = collapse_to_groups(
+        &nodes,
+        &[(100.0, 1000.0)],
+        &[],
+        &structure,
+        &sig0,
+        &temps,
+        &eval,
+    )
+    .unwrap();
+    // Only [10, 1000] meets the unresolved range [100, 1000] over a finite width.
+    assert_eq!(out.len(), 1);
+    let group = &out[0];
+    assert_eq!(group.group, 1);
+    assert!(shield_near(group.overlap_fraction, 0.5, 1e-13));
+    assert_eq!(group.resolved_overlap_fraction, 0.0);
+    // The nodes sit on the segment edges, so each segment mean is the plain average of the two.
+    let mean = |a: f64, b: f64| 0.5 * (a + b);
+    assert!(shield_near(
+        group.sigma_p_b,
+        mean(sigma_p[0], sigma_p[1]),
+        1e-13
+    ));
+    let weight = |node: usize, s0: f64| s0 / (s0 + inf[node][0]);
+    let weight_mean = mean(weight(0, 10.0), weight(1, 10.0));
+    let w_rest = 10.0 / (10.0 + background[0]);
+    assert!(shield_near(group.weight_mean[1][0], weight_mean, 1e-13));
+    for c in 0..4 {
+        let dilute = mean(inf[0][c], inf[1][c]);
+        let shielded = mean(inf[0][c] * scale[0], inf[1][c] * scale[1]);
+        let unshielded = 0.5 * dilute + 0.5 * background[c];
+        assert!(
+            shield_near(group.infinite_dilution_b[c], dilute, 1e-13),
+            "c={c}"
+        );
+        assert!(
+            shield_near(group.background_b[c], background[c], 1e-13),
+            "c={c}"
+        );
+        assert!(
+            shield_near(group.shielded_b[c][0][0], dilute, 1e-13),
+            "c={c}"
+        );
+        assert!(
+            shield_near(group.shielded_b[c][1][0], shielded, 1e-13),
+            "c={c}"
+        );
+        assert!(shield_near(group.factors[c][0][0], 1.0, 1e-13), "c={c}");
+        assert!(
+            shield_near(group.factors[c][1][0], shielded / dilute, 1e-13),
+            "c={c}"
+        );
+        // Full-group values: covered half at the node means, uncovered half at the smooth background.
+        assert!(
+            shield_near(group.group_unshielded_b[c], unshielded, 1e-13),
+            "c={c}"
+        );
+        assert!(
+            shield_near(group.group_shielded_b[c][0][0], unshielded, 1e-13),
+            "c={c}"
+        );
+        assert_eq!(group.group_factors[c][0][0], 1.0);
+        let xw = mean(inf[0][c] * weight(0, 10.0), inf[1][c] * weight(1, 10.0));
+        let expected = (xw + background[c] * w_rest) / (weight_mean + w_rest);
+        assert!(
+            shield_near(group.group_shielded_b[c][1][0], expected, 1e-13),
+            "c={c}"
+        );
+        assert!(
+            shield_near(group.group_factors[c][1][0], expected / unshielded, 1e-13),
+            "c={c}"
+        );
+    }
+}
+
+fn unresolved_test_range() -> ResonanceRange {
+    ResonanceRange {
+        energy_min: 10.0,
+        energy_max: 20.0,
+        lru: 2,
+        lrf: 2,
+        naps: 1,
+        scattering_radius: None,
+        data: RangeData::Unresolved(resonance::Unresolved {
+            spin: 0.5,
+            ap: 0.5,
+            add_to_background: true,
+            case: resonance::UnresolvedCase::C,
+            sequences: vec![resonance::UnresolvedSequence {
+                awri: 100.0,
+                l: 0,
+                spin: 0.5,
+                interpolation: 2,
+                competitive_dof: 1,
+                neutron_dof: 1,
+                fission_dof: 1,
+                points: vec![
+                    resonance::UnresolvedPoint {
+                        energy: Some(10.0),
+                        spacing: 1.0,
+                        competitive: 0.2,
+                        neutron: 0.02,
+                        capture: 0.1,
+                        fission: 0.3,
+                    },
+                    resonance::UnresolvedPoint {
+                        energy: Some(20.0),
+                        spacing: 5.0,
+                        competitive: 2.0,
+                        neutron: 0.5,
+                        capture: 3.0,
+                        fission: 1.0,
+                    },
+                ],
+            }],
+            interpolation_energies: vec![10.0, 20.0],
+        }),
+    }
+}
+
+fn single_range_resonances(range: ResonanceRange) -> resonance::ResonanceEvaluation {
+    resonance::ResonanceEvaluation {
+        za: 26056,
+        awr: 55.0,
+        isotopes: vec![resonance::ResonanceIsotope {
+            zai: 26056,
+            abundance: 1.0,
+            fission_widths: false,
+            ranges: vec![range],
+        }],
+    }
+}
+
+#[test]
+fn shield_evaluation_builds_consistent_nodes() {
+    let sig0 = [1.0e10, 10.0];
+    let temps = [300.0];
+    let ladders = 4;
+    let background = [8.0, 5.0, 0.5, 2.0];
+    // Without resonance data, or with only a resolved range, there is nothing to shield.
+    let none = flat_evaluation(None, background);
+    assert!(shield_evaluation(&none, &sig0, &temps, ladders)
+        .unwrap()
+        .is_empty());
+    let resolved = flat_evaluation(
+        Some(single_range_resonances(bw_range(1000.0, 0.5, 0.5))),
+        background,
+    );
+    assert!(shield_evaluation(&resolved, &sig0, &temps, ladders)
+        .unwrap()
+        .is_empty());
+
+    let eval = flat_evaluation(
+        Some(single_range_resonances(unresolved_test_range())),
+        background,
+    );
+    let nodes = shield_evaluation(&eval, &sig0, &temps, ladders).unwrap();
+    assert!(!nodes.is_empty());
+    assert!(nodes
+        .windows(2)
+        .all(|pair| pair[0].energy_ev < pair[1].energy_ev));
+    let mut shielded_nodes = 0;
+    for node in &nodes {
+        let Some(sigf) = &node.sigf else {
+            // Outside the unresolved parameters only the smooth MF=3 background remains.
+            assert_eq!(node.ladder_count, 0);
+            assert_eq!(node.infinite_dilution_b, background);
+            continue;
+        };
+        shielded_nodes += 1;
+        assert!(node.covered);
+        assert_eq!(node.ladder_count, ladders);
+        assert!(node.resonances_per_ladder > 0);
+        assert!(node.sigma_p_b > 0.0);
+        // Channels: total, elastic, fission, capture and the P1-weighted total.
+        assert_eq!(sigf.len(), 5);
+        assert!(sigf
+            .iter()
+            .all(|channel| channel.len() == 2 && channel[0].len() == 1));
+        assert_eq!(node.ptable.as_ref().map(Vec::len), Some(1));
+        assert_eq!(node.sigf_direct.as_ref().map(Vec::len), Some(5));
+        // total = elastic + fission + capture + (background total - background partials).
+        let inf = node.infinite_dilution_b;
+        let residual = inf[0] - inf[1] - inf[2] - inf[3];
+        assert!(
+            (residual - 0.5).abs() <= 1e-9 * inf[0],
+            "residual {residual}"
+        );
+        assert!(inf[1] > background[1] && inf[3] > background[3]);
+        // Shielding can only lower the total cross section as sigma0 falls.
+        assert!(sigf[0][1][0] <= sigf[0][0][0] * (1.0 + 1e-9));
+    }
+    assert!(shielded_nodes > 0);
+}

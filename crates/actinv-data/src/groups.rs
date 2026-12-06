@@ -1233,3 +1233,6 @@ mod tests {
         assert!(!GroupStructure::is_neutron_named("custom"));
     }
 }
+
+#[cfg(test)]
+mod numeric_tests;

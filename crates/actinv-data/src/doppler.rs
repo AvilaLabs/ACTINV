@@ -288,3 +288,6 @@ mod tests {
         assert!(broadened.windows(2).all(|pair| pair[1] <= pair[0] + 1e-12));
     }
 }
+
+#[cfg(test)]
+mod numeric_tests;
