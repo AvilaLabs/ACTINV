@@ -568,6 +568,256 @@ mod tests {
             ["50 nuclides took their decay data from the fallback library, not the primary one."]
         );
     }
+
+    fn near(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-12 * b.abs().max(1e-300)
+    }
+
+    #[test]
+    fn a_step_is_cooling_only_when_nothing_irradiates() {
+        // A power target always irradiates, whatever the flux says.
+        assert!(!is_cooling(&json!({"flux": 0.0, "power_W_cm3": 5.0})));
+        assert!(!is_cooling(&json!({"flux": 0.0, "power_W_per_g": 2.0})));
+        // A null power is not declared.
+        assert!(is_cooling(&json!({"flux": 0.0, "power_W_cm3": null})));
+        // A wall loading replaces the flux.
+        assert!(is_cooling(&json!({"flux": 1.0, "wall_loading_MW_m2": 0.0})));
+        assert!(!is_cooling(
+            &json!({"flux": 0.0, "wall_loading_MW_m2": 1.5})
+        ));
+        // A plain flux multiplier.
+        assert!(is_cooling(&json!({"flux": 0.0})));
+        assert!(!is_cooling(&json!({"flux": 1.0})));
+    }
+
+    #[test]
+    fn numbers_and_names_read_plainly() {
+        assert_eq!(number(0.0), "0");
+        assert_eq!(number(2.5), "2.5");
+        assert_eq!(number(1e7), "1.00e7");
+        assert_eq!(number(1e-5), "1.00e-5");
+        assert_eq!(display_name("FE"), "Fe");
+        assert_eq!(display_name("Fe55"), "Fe55");
+        // Longer than two letters, or not all letters: left alone.
+        assert_eq!(display_name("FEE"), "FEE");
+        assert_eq!(display_name("1H"), "1H");
+    }
+
+    #[test]
+    fn a_material_line_names_units_drops_zeros_and_counts_the_rest() {
+        let atoms = json!({"material": {"basis": "atom_fraction",
+            "composition": {"FE": 70.0, "CR": 0.0}}});
+        assert_eq!(material(&atoms).unwrap(), "Fe 70 atom fraction");
+        let per_g = json!({"material": {"basis": "atoms_per_g", "composition": {"FE": 2.5}}});
+        assert_eq!(material(&per_g).unwrap(), "Fe 2.5 atoms/g");
+        let none = json!({"material": {"basis": "wt_percent", "composition": {"FE": 0.0}}});
+        assert!(material(&none).is_err());
+        // Exactly three components: no "and 0 more".
+        let three = json!({"material": {"basis": "wt_percent",
+            "composition": {"FE": 70.0, "CR": 20.0, "NI": 10.0}}});
+        assert_eq!(material(&three).unwrap(), "Fe 70 wt%, Cr 20 wt%, Ni 10 wt%");
+    }
+
+    #[test]
+    fn a_schedule_counts_irradiating_steps_and_single_cooling() {
+        let doc = json!({"schedule": [
+            {"dt": "1 h", "flux": 1.0},
+            {"dt": "1 h", "flux": 1.0},
+            {"dt": "1 d", "flux": 0.0},
+        ]});
+        assert_eq!(
+            schedule(&doc).unwrap(),
+            "2 h irradiation in 2 steps, then cooling for 1 d"
+        );
+        let one = json!({"schedule": [{"dt": "1 h", "flux": 1.0}]});
+        assert_eq!(schedule(&one).unwrap(), "1 h irradiation, no cooling");
+    }
+
+    #[test]
+    fn a_source_line_names_projectile_groups_and_flux() {
+        let doc = json!({"projectile": "deuteron", "spectrum": {"structure": "fispact-709",
+            "total": 1.12e10, "flux_per_group": [1.0, 2.0]}});
+        assert_eq!(
+            source(&doc).unwrap(),
+            "Deuteron, 2 groups (fispact-709), normalized to 1.12e10 /cm²/s"
+        );
+        let summed = json!({"spectrum": {"flux_per_group": [1.0, 2.0, 0.0]}});
+        assert_eq!(
+            source(&summed).unwrap(),
+            "Neutron, 3 groups (custom), 3.00e0 /cm²/s in total"
+        );
+        for groups in [json!([0.0, 0.0]), json!([0.0]), json!([-1.0]), json!([])] {
+            let error = source(&json!({"spectrum": {"flux_per_group": groups}})).unwrap_err();
+            assert!(error.contains("no positive group value"), "{error}");
+            assert!(error.starts_with("The neutron spectrum"), "{error}");
+        }
+    }
+
+    #[test]
+    fn the_outputs_line_lists_what_the_problem_asks_for() {
+        assert_eq!(
+            outputs(&json!({})).unwrap(),
+            "activity, decay heat, inventory, photons and dose and pathways"
+        );
+        let doc = json!({"options": {"outputs": []}, "damage": {}, "uncertainty": {},
+            "summary": {}});
+        assert_eq!(
+            outputs(&doc).unwrap(),
+            "activity, decay heat, inventory, dpa, uncertainty and step summary"
+        );
+    }
+
+    #[test]
+    fn the_shutdown_step_is_the_last_irradiating_one() {
+        let steps = vec![
+            json!({"t_s": 1.0, "flux": 0.0}),
+            json!({"t_s": 2.0, "flux": 1.0}),
+            json!({"t_s": 3.0, "flux": 0.0}),
+        ];
+        assert_eq!(shutdown_step(&steps), Some(1));
+        let powered = vec![
+            json!({"t_s": 1.0, "flux": 0.0, "power": {}}),
+            json!({"t_s": 2.0}),
+        ];
+        assert_eq!(shutdown_step(&powered), Some(0));
+        assert_eq!(shutdown_step(&[json!({"t_s": 1.0, "flux": 0.0})]), None);
+        assert!(landmarks(&[json!({"t_s": 1.0, "flux": 0.0})]).is_empty());
+    }
+
+    fn cooled(t0: f64, offsets: &[f64]) -> Vec<Value> {
+        let mut steps = vec![json!({"t_s": t0, "flux": 1.0})];
+        steps.extend(offsets.iter().map(|o| json!({"t_s": t0 + o, "flux": 0.0})));
+        steps
+    }
+
+    #[test]
+    fn landmarks_reach_each_round_time_the_result_covers() {
+        let steps = cooled(300., &[HOUR, DAY, 7. * DAY, YEAR, 10. * YEAR, 100. * YEAR]);
+        let marks = landmarks(&steps);
+        let expected = [
+            ("At shutdown", 0),
+            ("~1 h", 1),
+            ("~1 d", 2),
+            ("~1 week", 3),
+            ("~1 y", 4),
+            ("~10 y", 5),
+            ("~100 y", 6),
+        ];
+        assert_eq!(marks.len(), expected.len(), "{marks:?}");
+        for (mark, (label, index)) in marks.iter().zip(expected) {
+            assert_eq!((mark.0.as_str(), mark.1), (label, index));
+        }
+    }
+
+    #[test]
+    fn landmarks_pick_the_nearest_step_and_close_with_the_last() {
+        // Offsets 3000, 3600 and 4200 s after shutdown at t = 300 s: 3600 is the nearest to 1 h.
+        let steps = cooled(300., &[3000., 3600., 4200.]);
+        assert_eq!(
+            landmarks(&steps),
+            [
+                ("At shutdown".to_owned(), 0),
+                ("~1 h".to_owned(), 2),
+                ("Last step".to_owned(), 3)
+            ]
+        );
+        // A result 100 s long never reaches 1 h, however late shutdown is.
+        let short = cooled(1e6, &[100.]);
+        assert_eq!(
+            landmarks(&short),
+            [("At shutdown".to_owned(), 0), ("Last step".to_owned(), 1)]
+        );
+        // A result 2400 s long reaches 1 h exactly at the 1.5-times allowance.
+        let edge = cooled(300., &[2400.]);
+        assert_eq!(
+            landmarks(&edge),
+            [("At shutdown".to_owned(), 0), ("~1 h".to_owned(), 1)]
+        );
+    }
+
+    #[test]
+    fn top_activity_gives_shares_of_the_total_largest_first() {
+        let step = json!({"activity_Bq_per_g": {"A": 3.0, "B": 1.0, "Z": 0.0}});
+        let top = top_activity(&step, 5);
+        assert_eq!(top.len(), 2, "{top:?}");
+        assert_eq!(top[0].0, "A");
+        assert!(near(top[0].1, 75.0), "{top:?}");
+        assert_eq!(top[1].0, "B");
+        assert!(near(top[1].1, 25.0), "{top:?}");
+        assert_eq!(top_activity(&step, 1).len(), 1);
+        // A zero total (cancelling entries) is not divided by.
+        let cancel = json!({"activity_Bq_per_g": {"A": 1.0, "B": -1.0}});
+        assert_eq!(top_activity(&cancel, 5), [("A".to_owned(), 1.0)]);
+    }
+
+    #[test]
+    fn top_heat_prefers_the_summary_then_photon_power() {
+        let summary = json!({"summary": {"dominant": {"heat": {"top": [
+            {"nuclide": "Co60", "percent": 60.0},
+            {"nuclide": "Mn54", "percent": 30.0},
+            {"nuclide": "Fe55"},
+        ]}}}});
+        let (caption, list) = top_heat(&summary, 2).unwrap();
+        assert_eq!(caption, "Decay heat");
+        assert_eq!(list, [("Co60".to_owned(), 60.0), ("Mn54".to_owned(), 30.0)]);
+
+        let photons = json!({"photon_source": {"by_nuclide": [
+            {"nuclide": "B", "source_power_W_g": 1.0},
+            {"nuclide": "A", "source_power_W_g": 3.0},
+            {"nuclide": "C", "source_power_W_g": 0.0},
+        ]}});
+        let (caption, list) = top_heat(&photons, 5).unwrap();
+        assert_eq!(caption, "Photon power");
+        assert_eq!(list.len(), 2, "{list:?}");
+        assert_eq!(list[0].0, "A");
+        assert!(near(list[0].1, 75.0), "{list:?}");
+        assert_eq!(list[1].0, "B");
+        assert!(near(list[1].1, 25.0), "{list:?}");
+        assert_eq!(top_heat(&photons, 1).unwrap().1.len(), 1);
+
+        let zero = json!({"photon_source": {"by_nuclide": [
+            {"nuclide": "A", "source_power_W_g": 0.0}]}});
+        assert!(top_heat(&zero, 5).is_none());
+        assert!(top_heat(&json!({}), 5).is_none());
+    }
+
+    #[test]
+    fn caveats_name_missing_daughters_composition_and_unknown_elements() {
+        let result = json!({"ledger": {
+            "decay_daughters_missing": 3,
+            "composition_not_summing_to_100": true,
+            "composition_weight_percent_total": 105.0,
+            "composition_elements_unknown": ["Xx", "Yy"],
+        }});
+        assert_eq!(
+            caveats(&result),
+            [
+                "3 decay daughters are missing from the decay data (decay_daughters_missing).",
+                "The weight percentages total 105 %, not 100; they were used as entered.",
+                "Elements the natural-abundance table does not know: Xx, Yy."
+            ]
+        );
+        let empty = json!({"ledger": {"composition_elements_unknown": []}});
+        assert!(caveats(&empty).is_empty());
+    }
+
+    #[test]
+    fn caveats_state_coverage_only_below_their_thresholds() {
+        let low = json!({"steps": [{"photon_source": {"represented_gamma_power_fraction": 0.5},
+            "damage": {"covered_atom_fraction": 0.5}}]});
+        assert_eq!(
+            caveats(&low),
+            [
+                "The photon groups represent 50.0% of the gamma power at the last step.",
+                "The damage table covers 50.0% of the atoms; the rest add nothing to dpa."
+            ]
+        );
+        // Exactly at a threshold is fine, as is a closure gap exactly at 1 %.
+        let edge = json!({"pathway_closure": 0.01, "steps": [
+            {"photon_source": {"represented_gamma_power_fraction": 0.99},
+             "damage": {"covered_atom_fraction": 0.999}}]});
+        assert!(caveats(&edge).is_empty(), "{:?}", caveats(&edge));
+    }
 }
 
 #[cfg(test)]

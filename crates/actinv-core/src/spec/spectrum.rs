@@ -426,3 +426,255 @@ impl Spec {
         self.spectrum.ascending_flux()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn spectrum(structure: &str, flux: Vec<f64>) -> Spectrum {
+        Spectrum {
+            structure: structure.into(),
+            flux_per_group: flux,
+            total: None,
+            boundaries_eV: None,
+            descending: false,
+            relative_error: None,
+            rebin: None,
+            wall_loading_MW_m2: None,
+        }
+    }
+
+    fn custom(flux: Vec<f64>, boundaries: Vec<f64>) -> Spectrum {
+        Spectrum {
+            boundaries_eV: Some(boundaries),
+            ..spectrum("custom", flux)
+        }
+    }
+
+    fn rebinned(flux: Vec<f64>, boundaries: Vec<f64>) -> Spectrum {
+        Spectrum {
+            boundaries_eV: Some(boundaries),
+            rebin: Some(SpectrumRebin {
+                convention: "equal_lethargy".into(),
+                emin_eV: None,
+                emax_eV: None,
+            }),
+            ..spectrum("fispact-709", flux)
+        }
+    }
+
+    fn half_life(value: f64, units: Option<&str>) -> NamedOverride {
+        NamedOverride {
+            nuclide: "Fe55".into(),
+            kind: "half_life".into(),
+            mt: None,
+            value,
+            units: units.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn omitted_structure_defaults_to_the_709_group_grid() {
+        let parsed: Spectrum = serde_json::from_str(r#"{"flux_per_group": [1.0]}"#).unwrap();
+        assert_eq!(parsed.structure, "fispact-709");
+    }
+
+    #[test]
+    fn half_life_converts_units_and_rejects_nonfinite_or_nonpositive_times() {
+        assert_eq!(half_life(2.0, Some("d")).half_life_seconds(), Ok(172_800.0));
+        assert_eq!(half_life(5.0, None).half_life_seconds(), Ok(5.0));
+        for bad in [f64::INFINITY, f64::NAN, 0.0, -3.0] {
+            let error = half_life(bad, None).half_life_seconds().unwrap_err();
+            assert!(error.contains("finite positive time"), "{bad}: {error}");
+        }
+        assert!(half_life(1.0, Some("fortnight"))
+            .half_life_seconds()
+            .unwrap_err()
+            .contains("unknown time unit"));
+    }
+
+    #[test]
+    fn positive_total_needs_a_nonzero_shape_but_zero_total_does_not() {
+        let mut flat = spectrum("custom", vec![0.0]);
+        flat.total = Some(0.0);
+        flat.check_total_has_shape("spectrum").unwrap();
+        flat.total = Some(1.0e10);
+        let error = flat.check_total_has_shape("spectrum").unwrap_err();
+        assert!(error.contains("spectrum.total is positive"), "{error}");
+        assert!(error.contains("no shape to scale"), "{error}");
+        flat.flux_per_group = vec![0.5];
+        flat.check_total_has_shape("spectrum").unwrap();
+    }
+
+    #[test]
+    fn custom_structure_needs_finite_strictly_ascending_boundaries() {
+        let good = custom(vec![1.0, 1.0], vec![1.0, 2.0, 3.0]);
+        good.check_structure_for(Projectile::Neutron, "step")
+            .unwrap();
+        // a non-finite boundary alone is refused (NaN and descending comparisons are false)
+        let error = custom(vec![1.0, 1.0], vec![1.0, f64::NAN, 3.0])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap_err();
+        assert!(error.contains("finite and strictly ascending"), "{error}");
+        let error = custom(vec![1.0, 1.0], vec![1.0, f64::INFINITY, f64::INFINITY])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap_err();
+        assert!(error.contains("finite and strictly ascending"), "{error}");
+        // a finite but non-ascending list alone is refused
+        let error = custom(vec![1.0, 1.0], vec![1.0, 3.0, 2.0])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap_err();
+        assert!(error.contains("finite and strictly ascending"), "{error}");
+        // the count rule
+        let error = custom(vec![1.0, 1.0], vec![1.0, 2.0])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap_err();
+        assert!(error.contains("2 groups need 3"), "{error}");
+        assert!(spectrum("custom", vec![1.0])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap_err()
+            .contains("needs boundaries_eV"));
+    }
+
+    #[test]
+    fn refined_162_structure_counts_162_times_the_refinement_groups() {
+        let ok = spectrum("fispact-162x2", vec![1.0; 324]);
+        ok.check_structure_for(Projectile::Proton, "step").unwrap();
+        let error = spectrum("fispact-162x2", vec![1.0; 162])
+            .check_structure_for(Projectile::Proton, "step")
+            .unwrap_err();
+        assert!(
+            error.contains("requires 324 flux values, got 162"),
+            "{error}"
+        );
+        // the unrefined grid is 162 groups, and a neutron projectile does not suit it
+        spectrum("fispact-162", vec![1.0; 162])
+            .check_structure_for(Projectile::Proton, "step")
+            .unwrap();
+        let error = spectrum("fispact-162", vec![1.0; 162])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap_err();
+        assert!(error.contains("does not suit"), "{error}");
+        // the 709 grid is a neutron structure
+        spectrum("fispact-709", vec![1.0; 709])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap();
+        let error = spectrum("not-a-grid", vec![1.0])
+            .check_structure_for(Projectile::Neutron, "step")
+            .unwrap_err();
+        assert!(
+            error.contains("unknown step structure 'not-a-grid'"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn ascending_flux_reverses_descending_input_and_scales_to_total() {
+        let mut shaped = custom(vec![1.0, 3.0], vec![1.0, 2.0, 3.0]);
+        shaped.descending = true;
+        shaped.total = Some(8.0);
+        // reversed to [3, 1], sum 4, factor 2
+        assert_eq!(shaped.ascending_flux(), vec![6.0, 2.0]);
+        // an all-zero shape cannot be scaled and stays zero
+        let mut empty = custom(vec![0.0, 0.0], vec![1.0, 2.0, 3.0]);
+        empty.total = Some(5.0);
+        assert_eq!(empty.ascending_flux(), vec![0.0, 0.0]);
+    }
+
+    #[test]
+    fn ascending_flux_falls_back_when_the_scaled_group_overflows() {
+        // The shape sums to 1e300, so the factor to 1e308 is 1e8, but 2e300 * 1e8 overflows: the
+        // ordinary scaling is refused and the normalised fallback runs, which carries the
+        // overflow through as signed infinities instead of returning a half-scaled vector.
+        let mut overflowing = custom(vec![2.0e300, -1.0e300], vec![1.0, 2.0, 3.0]);
+        overflowing.total = Some(1.0e308);
+        assert_eq!(
+            overflowing.ascending_flux(),
+            vec![f64::INFINITY, f64::NEG_INFINITY]
+        );
+    }
+
+    #[test]
+    fn rebin_with_no_source_flux_is_not_an_error() {
+        let silent = rebinned(vec![0.0, 0.0, 0.0], vec![1.0, 10.0, 100.0, 1000.0]);
+        let (flux, record) = silent.resolved_flux("spectrum").unwrap();
+        assert_eq!(flux.len(), 709);
+        assert!(flux.iter().all(|value| *value == 0.0));
+        assert!(record.is_some());
+        // flux that lands outside the destination grid is an error
+        let lost = rebinned(vec![1.0, 1.0, 1.0], vec![1.0e-12, 1.0e-11, 1.0e-10, 1.0e-9]);
+        let error = lost.resolved_flux("spectrum").unwrap_err();
+        assert!(error.contains("none of the supplied flux lands"), "{error}");
+    }
+
+    #[test]
+    fn rebin_checks_name_the_offending_field() {
+        let mut wall = rebinned(vec![1.0, 1.0, 1.0], vec![1.0, 10.0, 100.0, 1000.0]);
+        wall.check_rebin("spectrum").unwrap();
+        for bad in [f64::NAN, f64::INFINITY, 0.0, -1.0] {
+            wall.wall_loading_MW_m2 = Some(bad);
+            let error = wall.check_rebin("spectrum").unwrap_err();
+            assert!(
+                error.contains("spectrum.wall_loading_MW_m2 must be finite and positive"),
+                "{bad}: {error}"
+            );
+        }
+        let mut limits = rebinned(vec![1.0, 1.0, 1.0], vec![1.0, 10.0, 100.0, 1000.0]);
+        for bad in [f64::NAN, f64::INFINITY, 0.0, -1.0] {
+            limits.rebin.as_mut().unwrap().emin_eV = Some(bad);
+            let error = limits.check_rebin("spectrum").unwrap_err();
+            assert!(
+                error.contains("spectrum.rebin.emin_eV must be finite and positive"),
+                "{bad}: {error}"
+            );
+        }
+        limits.rebin.as_mut().unwrap().emin_eV = None;
+        for bad in [f64::NAN, f64::INFINITY, 0.0, -1.0] {
+            limits.rebin.as_mut().unwrap().emax_eV = Some(bad);
+            let error = limits.check_rebin("spectrum").unwrap_err();
+            assert!(
+                error.contains("spectrum.rebin.emax_eV must be finite and positive"),
+                "{bad}: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn rebin_source_boundaries_must_be_finite_positive_and_ascending() {
+        for boundaries in [
+            vec![1.0, f64::INFINITY],
+            vec![f64::NAN, 10.0],
+            vec![-1.0, 10.0],
+            vec![10.0, 1.0],
+        ] {
+            let error = rebinned(vec![1.0], boundaries)
+                .check_rebin("spectrum")
+                .unwrap_err();
+            assert!(
+                error.contains(
+                    "spectrum.boundaries_eV must be finite, positive and strictly ascending"
+                ),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
+    fn flux_ascending_of_a_spec_uses_the_spectrum_order_and_total() {
+        let spec: Spec = serde_json::from_value(serde_json::json!({
+            "spec": "actinv-spec-1",
+            "decay": {"primary": "decay.endf"},
+            "material": {"composition": {"FE": 100.0}},
+            "spectrum": {
+                "structure": "custom",
+                "boundaries_eV": [1.0, 2.0, 3.0],
+                "flux_per_group": [1.0, 3.0],
+                "descending": true,
+                "total": 8.0,
+            },
+            "schedule": [{"dt": "1 s", "flux": 1.0}],
+        }))
+        .unwrap();
+        assert_eq!(spec.flux_ascending(), vec![6.0, 2.0]);
+    }
+}

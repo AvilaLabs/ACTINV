@@ -771,6 +771,95 @@ mod tests {
     }
 
     #[test]
+    fn coefficients_that_are_not_a_map_name_the_expected_shape() {
+        let text = table("").replace(
+            r#""coefficients":{"Co60":0.25}"#,
+            r#""coefficients":[0.25]"#,
+        );
+        let error = PreparedRadiologicalTable::from_json(&text, &[]).unwrap_err();
+        assert!(
+            error.contains("expected a map of canonical nuclide names to positive coefficients"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn activities_must_be_finite_nonnegative_and_sum_finite() {
+        let prepared = PreparedRadiologicalTable::from_json(&table(""), &[]).unwrap();
+        for bad in [f64::NAN, f64::INFINITY, -1.0] {
+            let activity = BTreeMap::from([("Co60".to_owned(), bad)]);
+            let error = prepared.evaluate(&activity, false).unwrap_err();
+            assert!(
+                error.contains("activity for 'Co60' must be finite and nonnegative"),
+                "{bad}: {error}"
+            );
+        }
+        // zero is a legal activity and contributes nothing
+        let zero = BTreeMap::from([("Co60".to_owned(), 0.0)]);
+        let out = prepared.evaluate(&zero, true).unwrap();
+        assert_eq!(out.responses[0].value, 0.0);
+        assert_eq!(out.responses[0].contributing_nuclide_count, 0);
+        // each activity is finite but their sum overflows
+        let huge = BTreeMap::from([("Co60".to_owned(), 1.0e308), ("Cs137".to_owned(), 1.0e308)]);
+        let error = prepared.evaluate(&huge, false).unwrap_err();
+        assert!(error.contains("total activity is not finite"), "{error}");
+    }
+
+    #[test]
+    fn a_response_value_that_overflows_is_an_error_naming_the_response() {
+        // 1000 * 1e306 / 4 overflows although the activity itself is finite
+        let prepared = PreparedRadiologicalTable::from_json(&table(""), &[]).unwrap();
+        let activity = BTreeMap::from([("Co60".to_owned(), 1.0e306)]);
+        let error = prepared.evaluate(&activity, false).unwrap_err();
+        assert!(
+            error.contains("radiological response 'clear' overflowed"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_parent_without_activity_does_not_cover_its_progeny() {
+        let text = exemption_table(r#","covered_by_parent":{"Y90":["Sr90"]}"#);
+        let prepared = PreparedRadiologicalTable::from_json(&text, &[]).unwrap();
+        let activity = inventory(&[("Y90", 6.0), ("Sr90", 0.0)]);
+        let out = &prepared.evaluate(&activity, true).unwrap().responses[0];
+        // Y90's own row applies: 6 / 3
+        assert_eq!(out.value, 2.0);
+        assert!(out.covered_by_parent.is_empty());
+        assert_eq!(out.contributing_nuclide_count, 1);
+        // with Sr90 present the progeny is covered and contributes nothing
+        let present = inventory(&[("Y90", 6.0), ("Sr90", 3.0)]);
+        let out = &prepared.evaluate(&present, true).unwrap().responses[0];
+        assert_eq!(out.value, 3.0 / 3.0);
+        assert_eq!(out.covered_by_parent.len(), 1);
+    }
+
+    #[test]
+    fn each_exemption_list_alone_counts_as_exemptions() {
+        let unlimited = exemption_table(r#","unlimited":["Mn53"]"#);
+        assert!(PreparedRadiologicalTable::from_json(&unlimited, &[])
+            .unwrap()
+            .has_exemptions());
+        let covered = exemption_table(r#","covered_by_parent":{"Y90":["Sr90"]}"#);
+        assert!(PreparedRadiologicalTable::from_json(&covered, &[])
+            .unwrap()
+            .has_exemptions());
+    }
+
+    #[test]
+    fn only_activity_limit_responses_report_an_activity_limit() {
+        let a2 = PreparedRadiologicalTable::from_json(&exemption_table(""), &[]).unwrap();
+        assert!(a2.has_a2());
+        assert!(!a2.has_activity_limit());
+        let index = PreparedRadiologicalTable::from_json(&table(""), &[]).unwrap();
+        assert!(!index.has_activity_limit());
+        let limit = table("").replace(r#""kind":"clearance_index""#, r#""kind":"activity_limit""#);
+        let limit = PreparedRadiologicalTable::from_json(&limit, &[]).unwrap();
+        assert!(limit.has_activity_limit());
+        assert!(!limit.has_a2());
+    }
+
+    #[test]
     fn selectors_preserve_file_order() {
         let prepared =
             PreparedRadiologicalTable::from_json(&table(""), &["ingest".into(), "clear".into()])

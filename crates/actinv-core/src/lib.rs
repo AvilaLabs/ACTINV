@@ -70,6 +70,8 @@ pub mod source_adapter;
     reason = "byte-identical to the solver source the fusion-isotope-001 receipt hashes (results/fusion-isotope-001); edit only with a re-seated receipt"
 )]
 pub mod sparse;
+#[cfg(test)]
+mod sparse_tests;
 pub mod spec;
 pub mod study;
 pub mod summary;

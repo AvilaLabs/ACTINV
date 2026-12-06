@@ -715,3 +715,382 @@ fn p140_pf_f1_beta_delayed_fission_is_not_spontaneous_fission() {
     assert_eq!(genuine.ledger.sf_decay.len(), 1);
     assert_eq!(genuine.ledger.sf_branches, 1);
 }
+
+// ---- mutation-pinned behaviour ----
+
+use actinv_data::fission::EffectiveYields;
+
+fn assert_close(got: f64, want: f64) {
+    assert!(
+        (got - want).abs() <= 1e-12 * want.abs().max(1e-300),
+        "{got} vs {want}"
+    );
+}
+
+/// Values of the triplets at (row, col), in insertion order.
+fn edge_values(triplets: &[(usize, usize, f64)], row: usize, col: usize) -> Vec<f64> {
+    triplets
+        .iter()
+        .filter(|t| t.0 == row && t.1 == col)
+        .map(|t| t.2)
+        .collect()
+}
+
+#[test]
+fn elementary_decay_steps_move_charge_and_mass_by_their_modes() {
+    assert_eq!(step_of(1), Some((1, 0))); // beta-
+    assert_eq!(step_of(2), Some((-1, 0))); // beta+ / EC
+    assert_eq!(step_of(3), Some((0, 0))); // isomeric transition
+    assert_eq!(step_of(4), Some((-2, -4))); // alpha
+    assert_eq!(step_of(5), Some((0, -1))); // neutron emission
+    assert_eq!(step_of(7), Some((-1, -1))); // proton emission
+    assert_eq!(step_of(6), None);
+    assert_eq!(step_of(0), None);
+}
+
+#[test]
+fn decay_daughters_resolve_by_mode_with_isomer_fallback_and_missing_booked_to_leakage() {
+    let l = std::f64::consts::LN_2 / 10.0;
+    // Parent Sn-120 with five modes of distinct branching ratios (sum 1).
+    let chain = network(vec![
+        nuclide(
+            50_120,
+            0,
+            10.0,
+            &[
+                (1.0, 1.0, 0.1),  // beta- to the Sb-120 isomer 1, present
+                (4.0, 0.0, 0.2),  // alpha to Cd-116, present
+                (2.0, 2.0, 0.3),  // beta+ to In-120 isomer 2, absent: falls back to ground
+                (5.0, 0.0, 0.15), // neutron emission to Sn-119, absent altogether
+                (7.0, 0.0, 0.25), // proton emission to In-119, present
+            ],
+        ),
+        nuclide(51_120, 0, 0.0, &[]),
+        nuclide(51_120, 1, 0.0, &[]),
+        nuclide(48_116, 0, 0.0, &[]),
+        nuclide(49_120, 0, 0.0, &[]),
+        nuclide(49_119, 0, 0.0, &[]),
+    ]);
+    // Six states sorted by (ZA, LISO); leakage and unit follow them.
+    assert_eq!(chain.keys.len(), 6);
+    assert_eq!(chain.leak, 6);
+    assert_eq!(chain.unit, 7);
+    assert_eq!(chain.n, 8);
+    let parent = chain.index[&(50_120, 0)];
+    let to = |za: (i32, i32)| edge_values(&chain.decay, chain.index[&za], parent);
+    assert_eq!(to((51_120, 1)).len(), 1);
+    assert_close(to((51_120, 1))[0], l * 0.1);
+    assert!(to((51_120, 0)).is_empty());
+    assert_close(to((48_116, 0))[0], l * 0.2);
+    assert_close(to((49_120, 0))[0], l * 0.3);
+    assert_close(to((49_119, 0))[0], l * 0.25);
+    assert_eq!(edge_values(&chain.decay, chain.leak, parent).len(), 1);
+    assert_close(edge_values(&chain.decay, chain.leak, parent)[0], l * 0.15);
+    assert_eq!(chain.ledger.daughters_missing.len(), 1);
+    let (za, liso, rate) = chain.ledger.daughters_missing[0];
+    assert_eq!((za, liso), (50_119, 0));
+    assert_close(rate, l * 0.15);
+}
+
+#[test]
+fn spontaneous_fission_products_carry_rate_times_their_own_yield() {
+    let l = std::f64::consts::LN_2 / 10.0;
+    // Yields other than 1 tell a product from its yield divided into the rate.
+    let yields: SpontaneousYields = HashMap::from([(
+        (98_252, 0),
+        BTreeMap::from([((54_140, 0), 0.5), ((38_094, 0), 1.5)]),
+    )]);
+    let chain = network_with_sf(sf_parent_and_fragments(), &yields);
+    let parent = chain.index[&(98_252, 0)];
+    let xe = edge_values(&chain.decay, chain.index[&(54_140, 0)], parent);
+    let sr = edge_values(&chain.decay, chain.index[&(38_094, 0)], parent);
+    assert_eq!(xe.len(), 1);
+    assert_eq!(sr.len(), 1);
+    assert_close(xe[0], l * 0.25 * 0.5);
+    assert_close(sr[0], l * 0.25 * 1.5);
+}
+
+#[test]
+fn gas_decay_edges_split_by_branching_ratio_and_rescale_only_a_real_excess() {
+    let l = std::f64::consts::LN_2 / 10.0;
+    let nuclides: HashMap<(i32, i32), Nuclide> = vec![
+        // Positive branching sums to 1.2: both edges are scaled by 1/1.2. The negative branch
+        // is not counted in the sum and adds no alpha.
+        nuclide(
+            94_238,
+            0,
+            10.0,
+            &[(4.0, 0.0, 0.6), (7.0, 0.0, 0.6), (4.0, 0.0, -0.5)],
+        ),
+        // A sum of 1.000001 is within the rounding tolerance: left exact, not rescaled.
+        nuclide(96_242, 0, 10.0, &[(4.0, 0.0, 1.000001)]),
+    ]
+    .into_iter()
+    .map(|n| ((n.za, n.liso), n))
+    .collect();
+    let (mut chain, _) = ensure_light_states(build(&nuclides));
+    add_gas_decay_edges(&nuclides, &mut chain);
+    let he4 = chain.index[&gas::HE4];
+    let h1 = chain.index[&gas::H1];
+    let excess = chain.index[&(94_238, 0)];
+    let rounding = chain.index[&(96_242, 0)];
+
+    let alphas = edge_values(&chain.decay, he4, excess);
+    assert_eq!(alphas.len(), 1);
+    assert_close(alphas[0], l * 0.5); // 0.6 / 1.2 = 0.5
+    let protons = edge_values(&chain.decay, h1, excess);
+    assert_eq!(protons.len(), 1);
+    assert_close(protons[0], l * 0.5);
+    assert_eq!(
+        edge_values(&chain.decay, he4, rounding),
+        vec![l * 1.000001 * 1.0]
+    );
+}
+
+/// A one-group library; a flux of 2e24 per cm² per second gives a rate per barn-second of 2.
+fn one_group_library(rows: Vec<(Row, f64)>) -> Library {
+    Library {
+        sig: rows.iter().map(|r| r.1).collect(),
+        rows: rows.into_iter().map(|r| r.0).collect(),
+        ngroups: 1,
+        bounds: vec![1.0, 2.0],
+    }
+}
+
+fn row(mt: i32, zap: i32, lfs: i32, lmf: i32) -> Row {
+    Row {
+        target: 0,
+        mt,
+        zap,
+        lfs,
+        lmf,
+    }
+}
+
+fn chain_of(keys: Vec<(i32, i32)>) -> Chain {
+    let n_nuc = keys.len();
+    Chain {
+        index: keys.iter().enumerate().map(|(i, k)| (*k, i)).collect(),
+        lambda: vec![0.0; n_nuc],
+        keys,
+        decay: Vec::new(),
+        leak: n_nuc,
+        unit: n_nuc + 1,
+        n: n_nuc + 2,
+        ledger: ChainLedger::default(),
+    }
+}
+
+const RPB: f64 = 2.0;
+const TARGET: [(i32, i32); 1] = [(26_056, 0)];
+
+#[test]
+fn gas_ejectile_edges_and_derivatives_scale_by_multiplicity_and_uncovered_rates_accumulate() {
+    // Index: Fe-56 0, Co-57 1, He-4 2; leakage 3.
+    let chain = chain_of(vec![(26_056, 0), (27_057, 0), gas::HE4]);
+    // MT 23 emits three alphas; MT 18 (fission) has no ejectile entry.
+    let library = one_group_library(vec![(row(23, 27_057, 0, 3), 5.0), (row(18, 0, 0, 3), 4.0)]);
+    let mut led = RateLedger::default();
+    let assembly = reaction_rates_with_derivatives(
+        &library,
+        &TARGET,
+        &[2.0e24],
+        &chain,
+        &HashMap::new(),
+        &mut led,
+        None,
+        None,
+        true,
+    );
+    // rate = 5 b * RPB = 10 per atom per second.
+    let residual = edge_values(&assembly.triplets, 1, 0);
+    assert_eq!(residual.len(), 1);
+    assert_close(residual[0], 5.0 * RPB);
+    let alphas = edge_values(&assembly.triplets, 2, 0);
+    assert_eq!(alphas.len(), 1);
+    assert_close(alphas[0], 3.0 * 5.0 * RPB);
+    // Derivatives: the residual row, then the alpha row at three times the rate per barn-second.
+    let d = &assembly.derivatives;
+    assert_eq!((d[0].library_row, d[0].row, d[0].column), (0, 1, 0));
+    assert_close(d[0].per_barn_s, RPB);
+    assert_eq!((d[1].library_row, d[1].row, d[1].column), (0, 2, 0));
+    assert_close(d[1].per_barn_s, 3.0 * RPB);
+    // Fission with no yields: leakage, and its rate booked as uncovered gas under MT 18.
+    assert_eq!(led.gas_uncovered.len(), 1);
+    assert_close(led.gas_uncovered["18"], 4.0 * RPB);
+    assert_close(led.fission_rate_per_atom[&0], 4.0 * RPB);
+}
+
+fn fission_yields(
+    products: &[((i32, i32), f64)],
+    sum: f64,
+) -> HashMap<(i32, i32), EffectiveYields> {
+    HashMap::from([(
+        (26_056, 0),
+        EffectiveYields {
+            requested_energy_ev: 0.0,
+            lower_energy_ev: 0.0,
+            upper_energy_ev: 0.0,
+            upper_weight: 0.0,
+            clamped: false,
+            products: products.iter().copied().collect(),
+            uncertainties: BTreeMap::new(),
+            sum,
+        },
+    )])
+}
+
+#[test]
+fn fission_yields_route_rate_times_yield_to_mapped_products_and_leakage() {
+    // Index: Fe-56 0, Sr-94 1, Cs-140 2; leakage 3. Sn-130 is absent from the chain.
+    let chain = chain_of(vec![(26_056, 0), (38_094, 0), (55_140, 0)]);
+    let (sr, cs) = (1, 2);
+    let library = one_group_library(vec![(row(18, 0, 0, 3), 3.0)]);
+    let yields = fission_yields(
+        &[
+            ((36_090, 0), 0.0), // a zero yield is skipped outright
+            ((38_094, 0), 1.5),
+            ((50_130, 0), 0.2), // not in the chain: leaks
+            ((55_140, 0), 0.3),
+        ],
+        2.0,
+    );
+    let mut led = RateLedger::default();
+    let assembly = reaction_rates_with_derivatives(
+        &library,
+        &TARGET,
+        &[2.0e24],
+        &chain,
+        &yields,
+        &mut led,
+        None,
+        None,
+        false,
+    );
+    let rate = 3.0 * RPB;
+    let t = &assembly.triplets;
+    assert_eq!(t.len(), 3);
+    assert_close(edge_values(t, sr, 0)[0], 1.5 * rate);
+    assert_close(edge_values(t, cs, 0)[0], 0.3 * rate);
+    assert_close(edge_values(t, chain.leak, 0)[0], 0.2 * rate);
+    // Per-barn derivatives: yield times the rate per barn-second, one per nonzero yield.
+    let d = &assembly.derivatives;
+    assert_eq!(d.len(), 3);
+    let per_barn = |r: usize| d.iter().find(|x| x.row == r).unwrap().per_barn_s;
+    assert_close(per_barn(sr), 1.5 * RPB);
+    assert_close(per_barn(cs), 0.3 * RPB);
+    assert_close(per_barn(chain.leak), 0.2 * RPB);
+    // Yield derivatives equal the parent's fission rate.
+    let y = &assembly.yield_derivatives;
+    assert_eq!(y.len(), 3);
+    assert!(y.iter().all(|x| x.parent == (26_056, 0) && x.column == 0));
+    for x in y {
+        assert_close(x.per_yield_s, rate);
+    }
+    // Ledger: mapped and leaked yield sums add up, the leaked product is named.
+    let b = &led.fission_balance["26056_0"];
+    assert_close(b.fission_rate_per_parent_s, rate);
+    assert_eq!(b.raw_yield_sum, 2.0);
+    assert_close(b.mapped_yield_sum, 1.8);
+    assert_close(b.leakage_yield_sum, 0.2);
+    assert_eq!(led.fission_product_leakage.len(), 1);
+    let leaked = &led.fission_product_leakage[0];
+    assert_eq!(leaked.parent, "26056_0");
+    assert_eq!(leaked.product, "50130_0");
+    assert_eq!(leaked.yield_value, 0.2);
+    assert_close(leaked.production_rate_per_parent_s, 0.2 * rate);
+    assert_close(led.fission_rate_per_atom[&0], rate);
+}
+
+#[test]
+fn a_zero_rate_fission_row_under_flux_adds_derivatives_but_no_triplets_or_ledger_balance() {
+    let chain = chain_of(vec![(26_056, 0), (38_094, 0), (55_140, 0)]);
+    let library = one_group_library(vec![(row(18, 0, 0, 3), 0.0)]);
+    let yields = fission_yields(&[((38_094, 0), 1.0), ((50_130, 0), 1.0)], 2.0);
+    let mut led = RateLedger::default();
+    let assembly = reaction_rates_with_derivatives(
+        &library,
+        &TARGET,
+        &[2.0e24],
+        &chain,
+        &yields,
+        &mut led,
+        None,
+        None,
+        false,
+    );
+    // The cross section is zero but the flux is not, so the row's derivatives still exist.
+    assert!(assembly.triplets.is_empty());
+    assert_eq!(assembly.derivatives.len(), 2);
+    assert!(assembly.yield_derivatives.is_empty());
+    assert!(led.fission_balance.is_empty());
+    assert!(led.fission_product_leakage.is_empty());
+    assert!(led.fission_rate_per_atom.is_empty());
+}
+
+#[test]
+fn rows_under_zero_flux_are_skipped_entirely() {
+    let chain = chain_of(vec![(26_056, 0), (27_057, 0)]);
+    let library = one_group_library(vec![(row(102, 27_057, 0, 3), 5.0), (row(1, -1, 0, 3), 5.0)]);
+    let mut led = RateLedger::default();
+    let assembly = reaction_rates_with_derivatives(
+        &library,
+        &TARGET,
+        &[0.0],
+        &chain,
+        &HashMap::new(),
+        &mut led,
+        None,
+        None,
+        false,
+    );
+    assert!(assembly.triplets.is_empty());
+    assert!(assembly.derivatives.is_empty());
+    assert_eq!(led, RateLedger::default());
+}
+
+#[test]
+fn product_routing_books_unmapped_isomer_and_missing_products_by_name() {
+    // Index: Fe-56 0, Co-57 1, Ni-59 2; leakage 3.
+    let chain = chain_of(vec![(26_056, 0), (27_057, 0), (28_059, 0)]);
+    let library = one_group_library(vec![
+        (row(102, 27_057, 1, 3), 5.0), // 0: isomer 1 absent, falls back to Co-57 ground (scaled)
+        (row(102, 27_057, 2, 3), 0.0), // 1: same fallback at zero rate: no ledger entry
+        (row(16, 99_999, 0, 3), 3.0),  // 2: product has no decay data: leaks
+        (row(17, 88_888, 0, 3), 0.0),  // 3: the same at zero rate: no ledger entry
+        (row(105, 123, 0, -2), 2.0),   // 4: unmapped product: leaks
+        (row(102, 0, 0, 3), 1.0),      // 5: ZA 0 on a capture row is not fission
+        (row(18, 28_059, 0, 3), 1.0),  // 6: MT 18 with a product is an ordinary product row
+        (row(102, 27_057, 0, 2), 1.0), // 7: LMF 2 is a mapped product, not the unmapped marker
+    ]);
+    let scale = HashMap::from([(0, 0.25)]);
+    let mut led = RateLedger::default();
+    let trip = reaction_rates(
+        &library,
+        &TARGET,
+        &[2.0e24],
+        &chain,
+        &HashMap::new(),
+        &mut led,
+        None,
+        Some(&scale),
+        false,
+    );
+    assert_eq!(trip.len(), 6);
+    // Row 0: 5 b * RPB * 0.25 = 2.5 into the Co-57 ground state; row 7 adds 2.
+    let co = edge_values(&trip, 1, 0);
+    assert_eq!(co.len(), 2);
+    assert_close(co[0], 5.0 * RPB * 0.25);
+    assert_close(co[1], RPB);
+    assert_eq!(led.isomer_fell_back_to_ground.len(), 1);
+    assert_close(led.isomer_fell_back_to_ground["27057_m1"], 5.0 * RPB * 0.25);
+    assert_close(edge_values(&trip, 2, 0)[0], RPB); // row 6
+    assert_eq!(led.products_no_decay_data.len(), 2);
+    assert_close(led.products_no_decay_data["99999_0"], 3.0 * RPB);
+    assert_close(led.products_no_decay_data["0_0"], RPB);
+    assert_eq!(led.products_unmapped.len(), 1);
+    assert_close(led.products_unmapped["26056_0_MT105"], 2.0 * RPB);
+    assert_eq!(edge_values(&trip, chain.leak, 0).len(), 3);
+    assert!(led.fission_no_yields.is_empty());
+    assert!(led.fission_rate_per_atom.is_empty());
+}

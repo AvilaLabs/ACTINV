@@ -128,3 +128,22 @@ impl Spec {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn omitted_photon_fields_take_the_documented_defaults() {
+        for options in [
+            serde_json::from_str::<PhotonOptions>("{}").unwrap(),
+            PhotonOptions::default(),
+        ] {
+            assert_eq!(options.group_structure, "fispact-24");
+            assert_eq!(options.build_up_factor, 2.0);
+            assert_eq!(options.gamma_constant_cutoff_eV, 2.0e4);
+            assert_eq!(options.missing_spectra, MissingSpectra::Report);
+            assert!(!options.exclude_xrays);
+        }
+    }
+}

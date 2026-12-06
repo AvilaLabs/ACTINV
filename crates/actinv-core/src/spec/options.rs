@@ -248,3 +248,22 @@ impl Default for Options {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn omitted_option_fields_take_the_documented_defaults() {
+        for options in [
+            serde_json::from_str::<Options>("{}").unwrap(),
+            Options::default(),
+        ] {
+            assert_eq!(options.bmin_atoms_per_g, 1e-8);
+            assert_eq!(options.temperature_K, 293.6);
+            assert_eq!(options.cram_order, 16);
+            assert_eq!(options.mode, "auto");
+            assert_eq!(options.prune, "rate");
+        }
+    }
+}

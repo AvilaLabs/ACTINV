@@ -409,3 +409,136 @@ impl Spec {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    const HEX64: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    fn spec_with_schedule(schedule: Value) -> Spec {
+        serde_json::from_value(json!({
+            "spec": "actinv-spec-1",
+            "library": {"path": "base.npz"},
+            "decay": {"primary": "decay.endf"},
+            "material": {"composition": {"FE": 100.0}},
+            "spectrum": {
+                "structure": "custom",
+                "boundaries_eV": [1.0, 2.0],
+                "flux_per_group": [1.0],
+            },
+            "schedule": schedule,
+        }))
+        .unwrap()
+    }
+
+    fn own_spectrum() -> Value {
+        json!({
+            "structure": "custom",
+            "boundaries_eV": [1.0, 2.0],
+            "flux_per_group": [1.0],
+        })
+    }
+
+    #[test]
+    fn schedule_seconds_lists_each_step_duration_and_flux() {
+        let spec = spec_with_schedule(json!([
+            {"dt": "2 h", "flux": 3.0},
+            {"dt": "1 d", "flux": 0.0},
+            {"dt": "not a duration", "flux": 0.5},
+        ]));
+        // an unparsable duration reads as zero seconds here (validation rejects it elsewhere)
+        assert_eq!(
+            spec.schedule_seconds(),
+            vec![(7200.0, 3.0), (86400.0, 0.0), (0.0, 0.5)]
+        );
+    }
+
+    #[test]
+    fn power_target_beside_a_nonzero_flux_is_refused_but_beside_zero_flux_is_accepted() {
+        let error =
+            serde_json::from_value::<Step>(json!({"dt": "1 s", "flux": 2.0, "power_W_per_g": 1.0}))
+                .unwrap_err()
+                .to_string();
+        assert!(error.contains("both flux and a power target"), "{error}");
+        let step =
+            serde_json::from_value::<Step>(json!({"dt": "1 s", "flux": 0.0, "power_W_per_g": 1.0}))
+                .unwrap();
+        assert!(step.is_power_driven());
+        assert_eq!(step.flux, 0.0);
+        let step =
+            serde_json::from_value::<Step>(json!({"dt": "1 s", "power_W_cm3": 1.0})).unwrap();
+        assert!(step.is_power_driven());
+        assert_eq!(step.flux, 0.0);
+    }
+
+    #[test]
+    fn duration_length_limit_is_64_characters_inclusive() {
+        // exactly 64 characters: "1", sixty-two spaces, "s"
+        let at_limit = format!("1{}s", " ".repeat(62));
+        assert_eq!(at_limit.len(), 64);
+        assert_eq!(parse_duration(&at_limit), Ok(1.0));
+        let over_limit = format!("1{}s", " ".repeat(63));
+        assert!(parse_duration(&over_limit)
+            .unwrap_err()
+            .contains("longer than 64 characters"));
+    }
+
+    #[test]
+    fn step_library_errors_name_the_one_based_step() {
+        let spec = spec_with_schedule(json!([
+            {"dt": "1 s", "flux": 1.0},
+            {"dt": "1 s", "flux": 1.0, "projectile": "proton"},
+        ]));
+        let error = spec.resolve_step_libraries().unwrap_err();
+        assert!(
+            error.contains("schedule step 2: projectile is only valid"),
+            "{error}"
+        );
+        let spec = spec_with_schedule(json!([
+            {"dt": "1 s", "flux": 1.0, "library": {"path": ""}},
+        ]));
+        let error = spec.resolve_step_libraries().unwrap_err();
+        assert!(
+            error.contains("schedule step 1: library.path is empty"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn step_library_hash_must_be_64_hexadecimal_digits() {
+        let step = |sha: &str| {
+            json!([{
+                "dt": "1 s",
+                "flux": 1.0,
+                "library": {"path": "other.npz", "sha256": sha},
+                "spectrum": own_spectrum(),
+            }])
+        };
+        let spec = spec_with_schedule(step(HEX64));
+        let (libraries, contexts) = spec.resolve_step_libraries().unwrap();
+        assert_eq!(libraries.len(), 1);
+        assert_eq!(libraries[0].library.path, "other.npz");
+        assert_eq!(contexts[0].library, Some(0));
+        // wrong length, all hexadecimal
+        let too_long = format!("{HEX64}0");
+        for bad in ["abcd", &HEX64[..63], too_long.as_str()] {
+            let error = spec_with_schedule(step(bad))
+                .resolve_step_libraries()
+                .unwrap_err();
+            assert!(
+                error
+                    .contains("schedule step 1: library.sha256 must contain 64 hexadecimal digits"),
+                "{bad}: {error}"
+            );
+        }
+        // right length, one non-hexadecimal character
+        let bad = format!("g{}", &HEX64[1..]);
+        assert_eq!(bad.len(), 64);
+        let error = spec_with_schedule(step(&bad))
+            .resolve_step_libraries()
+            .unwrap_err();
+        assert!(error.contains("64 hexadecimal digits"), "{error}");
+    }
+}

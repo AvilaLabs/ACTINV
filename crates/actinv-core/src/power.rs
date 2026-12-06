@@ -578,6 +578,53 @@ mod tests {
     }
 
     #[test]
+    fn mean_multiplier_is_the_arithmetic_mean_of_the_substep_multipliers() {
+        let solved = burning(0.5, 5.0e-2, 64).unwrap();
+        assert!(solved.substeps() > 1);
+        let mean = solved.mean_multiplier();
+        let first = *solved.multipliers.first().unwrap();
+        let last = *solved.multipliers.last().unwrap();
+        assert!(mean >= first && mean <= last, "{first} <= {mean} <= {last}");
+        let total: f64 = solved.multipliers.iter().sum();
+        assert!((mean * solved.substeps() as f64 - total).abs() <= 1e-12 * total);
+        let two = PowerSolve {
+            state: vec![],
+            multipliers: vec![1.0, 3.0],
+            substep_s: 1.0,
+            max_drift: 0.0,
+            converged: true,
+            refinement: vec![],
+            zeroed_atoms: 0.0,
+        };
+        assert_eq!(two.mean_multiplier(), 2.0);
+        let none = PowerSolve {
+            multipliers: vec![],
+            ..two
+        };
+        assert_eq!(none.mean_multiplier(), 0.0);
+    }
+
+    #[test]
+    fn non_finite_heating_reports_as_not_finite_and_never_as_missing_coverage() {
+        let keep = |y: &[f64], _: f64, _: f64| Ok((y.to_vec(), 0.0));
+        for rate in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let error = solve_power_step(&[1.0], 1.0, 1.0, 1e-3, 4, |_| rate, keep).unwrap_err();
+            assert!(
+                error.contains(
+                    "the kerma heating at the start of sub-interval 1 of 1 is not finite"
+                ),
+                "{error}"
+            );
+            assert!(!error.contains("negative"), "{error}");
+            assert!(!error.contains("no kerma heating"), "{error}");
+        }
+        // a first attempt (one sub-interval) has no coarser attempt to mention
+        let dead = solve_power_step(&[0.0], 1.0, 1.0, 1e-3, 4, |y| y[0], keep).unwrap_err();
+        assert!(!dead.contains("refinement"), "{dead}");
+        assert!(!dead.contains("coarser"), "{dead}");
+    }
+
+    #[test]
     fn p140_pf_f5_heating_that_vanishes_during_refinement_names_the_refinement() {
         // one sub-interval completes (and drifts by 50 %), so the solver refines; the two-way
         // split then reaches zero heating at the start of its second sub-interval

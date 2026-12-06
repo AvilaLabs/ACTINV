@@ -283,3 +283,68 @@ impl Spec {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    fn spec_with(projectile: &str, schedule: Value) -> Spec {
+        serde_json::from_value(json!({
+            "spec": "actinv-spec-1",
+            "projectile": projectile,
+            "library": {"path": "activation.npz"},
+            "decay": {"primary": "decay.endf"},
+            "material": {"composition": {"FE": 100.0}},
+            "spectrum": {
+                "structure": "custom",
+                "boundaries_eV": [1.0, 2.0],
+                "flux_per_group": [1.0],
+            },
+            "schedule": schedule,
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn with_multiplier_replaces_only_the_multiplier() {
+        let spec = spec_with("neutron", json!([{"dt": "2 s", "flux": 1.0}]));
+        let step = spec.physical_inputs().unwrap().schedule.remove(0);
+        assert_eq!(step.multiplier().get(), 1.0);
+        let replaced = step.with_multiplier(FluxMultiplier::new(7.0).unwrap());
+        assert_eq!(replaced.multiplier().get(), 7.0);
+        assert_eq!(replaced.duration().get(), 2.0);
+        // the original is untouched
+        assert_eq!(step.multiplier().get(), 1.0);
+    }
+
+    #[test]
+    fn zero_wall_loading_is_a_cooling_step_for_any_projectile() {
+        let zero = spec_with("proton", json!([{"dt": "1 s", "wall_loading_MW_m2": 0.0}]));
+        let inputs = zero.physical_inputs().unwrap();
+        assert_eq!(inputs.schedule[0].multiplier().get(), 0.0);
+        assert_eq!(inputs.wall_conversions.len(), 1);
+        assert_eq!(
+            inputs.wall_conversions[0]["basis"],
+            "14_MeV_current_equivalence"
+        );
+        assert_eq!(inputs.wall_conversions[0]["flux_multiplier"], 0.0);
+    }
+
+    #[test]
+    fn positive_wall_loading_needs_a_reference_for_a_charged_projectile() {
+        let proton = spec_with("proton", json!([{"dt": "1 s", "wall_loading_MW_m2": 1.0}]));
+        let error = proton.physical_inputs().unwrap_err();
+        assert!(
+            error.contains("schedule step 1: wall_loading_MW_m2"),
+            "{error}"
+        );
+        assert!(error.contains("14 MeV neutron current"), "{error}");
+        assert!(error.contains("proton projectile"), "{error}");
+        // the same step on a neutron library takes the 14 MeV stand-in
+        let neutron = spec_with("neutron", json!([{"dt": "1 s", "wall_loading_MW_m2": 1.0}]));
+        let inputs = neutron.physical_inputs().unwrap();
+        // multiplier = wall * 4.44e13 / total flux (1.0)
+        assert_eq!(inputs.schedule[0].multiplier().get(), 4.44e13);
+    }
+}

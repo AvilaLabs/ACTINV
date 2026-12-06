@@ -626,6 +626,77 @@ mod tests {
         );
     }
 
+    #[test]
+    fn nuclide_identity_splits_za_into_z_a_and_isomer_level() {
+        let americium = Tracked {
+            key: (95_242, 1),
+            ..tracked(0.0, None)
+        };
+        let mut tracker = DepletionTracker::new(
+            false,
+            true,
+            vec![tracked(0.0, None), americium],
+            vec![vec![]],
+            None,
+        );
+        let step = tracker.step(0, 1.0, 1.0, &|_| 1.0);
+        let find = |z: i32| step.nuclides.iter().find(|n| n.Z == z).unwrap();
+        let iron = find(26);
+        assert_eq!((iron.Z, iron.A, iron.LISO), (26, 56, 0));
+        assert_eq!(iron.nuclide, "Fe56");
+        let am = find(95);
+        assert_eq!((am.Z, am.A, am.LISO), (95, 242, 1));
+        assert_eq!(step.nuclides.len(), 2);
+    }
+
+    #[test]
+    fn a_zero_rate_loss_row_is_not_a_channel() {
+        // multiplier 1: the zero-rate (n,g) row contributes nothing; only the (n,2n) row remains
+        let rates = vec![loss(0, 102, 0.0), loss(1, 16, 0.5)];
+        let mut tracker =
+            DepletionTracker::new(false, true, vec![tracked(0.0, None)], vec![rates], None);
+        let step = tracker.step(0, 1.0, 1.0, &|_| 1.0e20);
+        let channels = &step.nuclides[0].channels;
+        assert_eq!(channels.len(), 1);
+        assert_eq!(channels[0].channel, "MT16");
+        close(step.nuclides[0].removal_rate_per_s, 0.5);
+    }
+
+    #[test]
+    fn an_empty_inventory_reports_zero_fractions_not_undefined_ones() {
+        let empty = Tracked {
+            initial_atoms: 0.0,
+            ..tracked(0.25, None)
+        };
+        // analytic: nothing to deplete, however large the removal rate
+        let mut analytic = DepletionTracker::new(true, true, vec![empty], vec![vec![]], None);
+        let step = analytic.step(0, 1.0, 4.0, &|_| 0.0);
+        assert_eq!(step.nuclides[0].depleted_fraction, 0.0);
+        assert_eq!(step.nuclides[0].depleted_atoms_per_g, 0.0);
+        // coupled: 0 of 0 is reported as 0, not NaN
+        let mut coupled = DepletionTracker::new(false, true, vec![empty], vec![vec![]], None);
+        let step = coupled.step(0, 1.0, 4.0, &|_| 0.0);
+        assert_eq!(step.nuclides[0].depleted_fraction, 0.0);
+        assert_eq!(step.nuclides[0].cumulative_depleted_fraction, 0.0);
+    }
+
+    #[test]
+    fn loss_variance_requires_a_positive_nominal_cross_section() {
+        let covariance = |sigma: f64| LossCovariance {
+            index: HashMap::from([((0, 5), 0)]),
+            sigma_b: vec![sigma],
+            covariance_barn2: vec![0.25],
+        };
+        // sigma 2 b, rate 4 s^-1: weight 2, variance 2 * 2 * 0.25 = 1
+        close(covariance(2.0).variance(0, &[(5, 4.0)]).unwrap(), 1.0);
+        assert!(covariance(0.0).variance(0, &[(5, 4.0)]).is_none());
+        assert!(covariance(-2.0).variance(0, &[(5, 4.0)]).is_none());
+        assert!(covariance(f64::NAN).variance(0, &[(5, 4.0)]).is_none());
+        // an uncovered row or another spectrum is not covered either
+        assert!(covariance(2.0).variance(0, &[(6, 4.0)]).is_none());
+        assert!(covariance(2.0).variance(1, &[(5, 4.0)]).is_none());
+    }
+
     /// Library of one target with two reactions, each a loss row plus a product row, 1 b in
     /// every group (MT102) and 2 b (MT16); four 1 eV wide groups.
     fn synthetic_library() -> Library {

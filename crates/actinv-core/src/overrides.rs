@@ -534,4 +534,178 @@ mod tests {
         )
         .is_err());
     }
+
+    fn close(actual: f64, expected: f64) -> bool {
+        (actual - expected).abs() <= 1e-12 * expected.abs()
+    }
+
+    fn absolute(value: f64) -> CrossSectionOverrides {
+        resolve_cross_sections(
+            &[item("cross_section", Some(102), value)],
+            library().rows(),
+            &TARGETS,
+        )
+        .unwrap()
+    }
+
+    fn scaled(factor: f64) -> CrossSectionOverrides {
+        resolve_cross_sections(
+            &[item("cross_section_scale", Some(102), factor)],
+            library().rows(),
+            &TARGETS,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn has_absolute_is_true_only_for_cross_section_entries() {
+        assert!(absolute(5.0).has_absolute());
+        assert!(!scaled(0.5).has_absolute());
+        assert!(!CrossSectionOverrides::default().has_absolute());
+    }
+
+    #[test]
+    fn zero_value_override_is_accepted_under_a_zero_spectrum() {
+        // A zero absolute value needs no split among product rows, so a spectrum that collapses
+        // the reaction to zero is not an error; a positive value is.
+        let library = library();
+        let zero = absolute(0.0);
+        OverriddenLibrary::new(&library, &zero)
+            .check_spectrum(&[0.0])
+            .unwrap();
+        let positive = absolute(1.0);
+        assert!(OverriddenLibrary::new(&library, &positive)
+            .check_spectrum(&[0.0])
+            .is_err());
+    }
+
+    #[test]
+    fn view_forwards_group_structure_and_raw_cross_sections() {
+        let library = library();
+        let resolved = scaled(0.25);
+        let view = OverriddenLibrary::new(&library, &resolved);
+        assert_eq!(view.group_count(), 1);
+        assert_eq!(view.boundaries_ev(), &[1.0, 2.0]);
+        // the groupwise cross sections are the library's, not the overridden collapse
+        assert_eq!(view.row_cross_section(0, 0), 10.0);
+        assert_eq!(view.row_cross_section(1, 0), 6.0);
+        assert_eq!(view.row_cross_section(2, 0), 4.0);
+        // one group [1, 2] eV: (high - low) / ln(high / low)
+        let energy = view.fission_average_energy_ev(0, &PHI).unwrap().unwrap();
+        assert!(close(energy, 1.0 / 2.0_f64.ln()), "{energy}");
+        assert_eq!(view.fission_average_energy_ev(0, &[0.0]).unwrap(), None);
+    }
+
+    #[test]
+    fn absolute_override_of_a_product_row_is_zero_when_the_loss_row_collapses_to_zero() {
+        let library = library();
+        let resolved = absolute(5.0);
+        let view = OverriddenLibrary::new(&library, &resolved);
+        // zero flux: the loss row collapses to zero, so the product rows get zero, not 0 * inf
+        assert_eq!(view.one_group(1, &[0.0]), 0.0);
+        assert_eq!(view.one_group(2, &[0.0]), 0.0);
+        // the loss row itself still takes the declared value
+        assert_eq!(view.one_group(0, &PHI), 5.0);
+    }
+
+    #[test]
+    fn shielded_collapse_applies_only_scale_overrides() {
+        let library = library();
+        // base collapse of row 1 with sigma_g scaled by 2: 6 * 2 * 1e14 / 1e14 = 12
+        let scale = |_group: usize| 2.0;
+        let resolved = scaled(0.25);
+        let view = OverriddenLibrary::new(&library, &resolved);
+        let collapsed = view.collapse_row_scaled(1, &PHI, 1.0e14, 0, 1, &scale);
+        assert!(close(collapsed, 3.0), "{collapsed}");
+        // an absolute override is not folded into the shielded collapse: row 0 stays 10 * 2 = 20
+        let resolved = absolute(5.0);
+        let view = OverriddenLibrary::new(&library, &resolved);
+        let collapsed = view.collapse_row_scaled(0, &PHI, 1.0e14, 0, 1, &scale);
+        assert!(close(collapsed, 20.0), "{collapsed}");
+        // a row with no rule is the base collapse
+        let none = CrossSectionOverrides::default();
+        let view = OverriddenLibrary::new(&library, &none);
+        let collapsed = view.collapse_row_scaled(1, &PHI, 1.0e14, 0, 1, &scale);
+        assert!(close(collapsed, 12.0), "{collapsed}");
+    }
+
+    #[test]
+    fn uncertainty_scale_reads_each_parameters_own_diagonal_variance() {
+        // Three covered parameters of Fe56 MT 102 with distinct variances and nonzero
+        // off-diagonals, so a wrong diagonal index changes the answer.
+        let covariance = [
+            1.0, 0.1, 0.2, //
+            0.1, 4.0, 0.3, //
+            0.2, 0.3, 9.0,
+        ];
+        let (scale, records) = uncertainty_scales(
+            &[item("cross_section_uncertainty", Some(102), 0.05)],
+            library().rows(),
+            &TARGETS,
+            &[0, 1, 2],
+            &[10.0, 6.0, 4.0],
+            &covariance,
+        )
+        .unwrap();
+        // factor = value * sigma_nominal / sqrt(variance)
+        assert!(close(scale[0], 0.05 * 10.0 / 1.0), "{scale:?}");
+        assert!(close(scale[1], 0.05 * 6.0 / 2.0), "{scale:?}");
+        assert!(close(scale[2], 0.05 * 4.0 / 3.0), "{scale:?}");
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0]["parameters_rescaled"], 3);
+        assert_eq!(records[0]["parameters_without_variance"], 0);
+        assert_eq!(records[0]["mt"], 102);
+        assert_eq!(records[0]["nuclide"], "Fe56");
+    }
+
+    #[test]
+    fn uncertainty_override_leaves_zero_variance_parameters_unscaled_and_counts_them() {
+        let covariance = [
+            4.0, 0.0, 0.0, //
+            0.0, 0.0, 0.0, //
+            0.0, 0.0, 9.0,
+        ];
+        let (scale, records) = uncertainty_scales(
+            &[item("cross_section_uncertainty", Some(102), 0.05)],
+            library().rows(),
+            &TARGETS,
+            &[0, 1, 2],
+            &[10.0, 6.0, 4.0],
+            &covariance,
+        )
+        .unwrap();
+        assert!(close(scale[0], 0.05 * 10.0 / 2.0), "{scale:?}");
+        assert_eq!(scale[1], 1.0);
+        assert!(close(scale[2], 0.05 * 4.0 / 3.0), "{scale:?}");
+        assert_eq!(records[0]["parameters_rescaled"], 2);
+        assert_eq!(records[0]["parameters_without_variance"], 1);
+    }
+
+    #[test]
+    fn uncertainty_bookkeeping_must_match_the_parameter_count() {
+        let library = library();
+        let overrides = [item("cross_section_uncertainty", Some(102), 0.05)];
+        // barns length wrong, covariance right
+        let error = uncertainty_scales(
+            &overrides,
+            library.rows(),
+            &TARGETS,
+            &[0, 1, 2],
+            &[10.0, 6.0],
+            &[1.0; 9],
+        )
+        .unwrap_err();
+        assert!(error.contains("inconsistent"), "{error}");
+        // covariance length 6 = n + n, not n * n = 9, barns right
+        let error = uncertainty_scales(
+            &overrides,
+            library.rows(),
+            &TARGETS,
+            &[0, 1, 2],
+            &[10.0, 6.0, 4.0],
+            &[1.0; 6],
+        )
+        .unwrap_err();
+        assert!(error.contains("inconsistent"), "{error}");
+    }
 }

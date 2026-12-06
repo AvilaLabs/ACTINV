@@ -22,3 +22,16 @@ fn one() -> f64 {
 fn wt() -> String {
     "wt_percent".into()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn omitted_basis_and_mass_default_to_weight_percent_and_one_gram() {
+        let material: Material = serde_json::from_str(r#"{"composition": {"FE": 100.0}}"#).unwrap();
+        assert_eq!(material.basis, "wt_percent");
+        assert_eq!(material.mass_g, 1.0);
+        assert_eq!(material.density_g_cm3, None);
+    }
+}

@@ -227,3 +227,61 @@ impl SelfShieldingMixture {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_material_density_is_rejected_when_the_geometry_has_none() {
+        for bad in [-1.0, 0.0, f64::NAN, f64::INFINITY] {
+            let error = resolve_geometry_density(None, Some(bad)).unwrap_err();
+            assert!(
+                error.contains("material.density_g_cm3 must be finite and positive"),
+                "{bad}: {error}"
+            );
+        }
+        assert_eq!(resolve_geometry_density(None, Some(7.87)).unwrap(), 7.87);
+    }
+
+    #[test]
+    fn invalid_geometry_density_is_rejected_even_beside_a_valid_material() {
+        let error = resolve_geometry_density(Some(-2.0), Some(7.87)).unwrap_err();
+        assert!(
+            error.contains("geometry.density_g_cm3 must be a positive finite number"),
+            "{error}"
+        );
+        let error = resolve_geometry_density(Some(f64::NAN), None).unwrap_err();
+        assert!(error.contains("positive finite number"), "{error}");
+    }
+
+    #[test]
+    fn densities_agree_within_one_part_in_a_billion_relative() {
+        // |own - material| = 1e-7 against a tolerance of 1e-9 * 1e3 = 1e-6: agree
+        let own = 1.0e3;
+        let material = own * (1.0 + 1.0e-10);
+        assert_eq!(resolve_geometry_density(Some(own), Some(material)), Ok(own));
+        // |own - material| = 1.0 is exactly 1e-9 * 1e9: the boundary is inclusive
+        assert_eq!(
+            resolve_geometry_density(Some(1.0e9), Some(1.0e9 - 1.0)),
+            Ok(1.0e9)
+        );
+        // 1.1 against 1.0 is far outside the tolerance
+        let error = resolve_geometry_density(Some(1.0), Some(1.1)).unwrap_err();
+        assert!(
+            error.contains("disagrees with material.density_g_cm3"),
+            "{error}"
+        );
+        // just beyond the tolerance at 1e3: |diff| = 1e-5 > 1e-6
+        let error = resolve_geometry_density(Some(own), Some(own * (1.0 + 1.0e-8))).unwrap_err();
+        assert!(error.contains("disagrees"), "{error}");
+    }
+
+    #[test]
+    fn one_declared_density_is_used_and_none_is_an_error() {
+        assert_eq!(resolve_geometry_density(Some(2.5), None), Ok(2.5));
+        assert_eq!(resolve_geometry_density(None, Some(3.5)), Ok(3.5));
+        let error = resolve_geometry_density(None, None).unwrap_err();
+        assert!(error.contains("needs density_g_cm3"), "{error}");
+    }
+}

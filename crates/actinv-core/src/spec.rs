@@ -1358,3 +1358,6 @@ mod photon_option_tests;
 #[cfg(test)]
 #[path = "spec/tests/property_tests.rs"]
 mod property_tests;
+#[cfg(test)]
+#[path = "spec/tests/validation_boundary_tests.rs"]
+mod validation_boundary_tests;
