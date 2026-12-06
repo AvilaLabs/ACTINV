@@ -4,6 +4,7 @@ a9c2f81362895b5d2988e1c9a0a15ea79c9d1184ba88eff48dd2cc92029a526f  ./.github/work
 f05f89bed6f52d32a271c939a34d3711781324fe788f4663f538b5b16191bf60  ./.github/workflows/fns-iron.yml
 4371ef11aaaaaa05e78f67ac065b6ada016dc74b129debec9374af2f6bc62015  ./.github/workflows/fusion-isotope.yml
 12e28720292fe35ecb8e57abb8b43c24231075ba4164bb8f1b069a2ebc7cc77f  ./.github/workflows/golden.yml
+821e965e85b24c6b53d0aa61e35fbf3bdb8295f19de6dee2be264fc57255035d  ./.github/workflows/mf32.yml
 e92c97fc43f625538a6df0e655c623f925644c6405a159f1fcf981ec04b37978  ./.github/workflows/mutants.yml
 faa1fa28b34846674c968fd05ddf79634cf3dc0f16ce7a517c368db2b01e590b  ./.github/workflows/openmc.yml
 35f32079ded01135a8956b457daaaf1de373be5c652e4d5701db47af21127df5  ./.github/workflows/publish-crates.yml
@@ -6972,6 +6973,8 @@ be23680249616710739ba26ad3286aa2b68123f3c54e8669ae2ec60c0e016ec7  ./scripts/fetc
 c329368582a3289af9201ebe5b764fc7d3e5a847944badb1abadb94162daae0b  ./scripts/git-hooks/pre-commit
 a02e7ff9b72c889ee07fda7f13459469b4135e9e5b732c2c831086a766fd4ad1  ./scripts/golden_outputs.py
 da1bd651ac1fc8b85ea279be7a7dae33a4fdc0ed5029b4df3180d9c9ceb05e85  ./scripts/install_verification_tools.py
+99eb7eae8b882dd673dd4226716d8326439f22fd8b8aa09ead30f46539e67a97  ./scripts/mf32/errorr.py
+1861f73df3b95f5aacd5a7582db83cfcc5921e9185c459856502ee846aa4eaa2  ./scripts/mf32/targets.json
 8897af2e435668c1f74c2d0144ffd991e7a93910b74cef6853b7e1e18360170b  ./scripts/openmc_ci_decay.py
 9298e13e22a11ab25fecd01e6bbdde78a5d83ce3e46c53e7112aad7b2cce7968  ./scripts/openmc_r2s_smoke.py
 36833eb3ea968e8574852d00e06c1bd857f56ae1dd4a827336ca7c7590646cc4  ./scripts/package_desktop.py

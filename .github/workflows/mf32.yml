@@ -1,0 +1,122 @@
+# TENDL-2025's MF=32 resonance-parameter covariances as 709-group capture covariances, with NJOY ERRORR
+# (scripts/mf32/errorr.py). About 90 CPU-hours: too long for the workstation, so it runs here, by hand.
+name: MF=32 covariances
+
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "Number of runner jobs"
+        default: "64"
+      only:
+        description: "Run only these shard numbers (JSON list, e.g. [0,63]); empty for all"
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  ARCHIVE_URL: https://tendl.imperial.ac.uk/tendl_2025/tar_files/TENDL-n.tgz
+  ARCHIVE_SHA256: e547527688506cbe09813364dcefa2aed11f474139bfa129d7cd4ca24fae21fa
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: python -m pip install numpy
+      # One download from the TENDL site, kept in the Actions cache for every shard and later runs.
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: TENDL-n.tgz
+          key: tendl-2025-n-${{ env.ARCHIVE_SHA256 }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 5 -o TENDL-n.tgz "$ARCHIVE_URL"
+          echo "$ARCHIVE_SHA256  TENDL-n.tgz" | sha256sum -c -
+      - id: plan
+        env:
+          SHARDS: ${{ inputs.shards }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          python scripts/mf32/errorr.py plan --shards "$SHARDS" --out plan.json
+          if [ -n "$ONLY" ]; then echo "shards=$ONLY" >> "$GITHUB_OUTPUT"
+          else echo "shards=$(python -c "import json; print(json.dumps(list(range($SHARDS))))")" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: mf32-plan, path: plan.json }
+
+  errorr:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-name: njoy
+          create-args: python=3.12 numpy njoy2016=2016.78
+          condarc: |
+            channels: [conda-forge]
+      - uses: actions/cache/restore@v4
+        with:
+          path: TENDL-n.tgz
+          key: tendl-2025-n-${{ env.ARCHIVE_SHA256 }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with: { name: mf32-plan }
+      - env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python scripts/mf32/errorr.py extract --archive TENDL-n.tgz --plan plan.json --shard "$SHARD" --out evaluations
+          rm TENDL-n.tgz
+          python scripts/mf32/errorr.py run --shard evaluations --out "out/shard-$SHARD" --jobs "$(nproc)" \
+            --njoy "$(command -v njoy)" --timeout 19800
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mf32-shard-${{ matrix.shard }}
+          path: out
+          if-no-files-found: ignore
+
+  merge:
+    needs: errorr
+    if: always() && needs.errorr.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: python -m pip install numpy
+      - uses: actions/download-artifact@v4
+        with: { pattern: mf32-shard-*, path: parts }
+      - run: |
+          python scripts/mf32/errorr.py merge --parts parts --out tendl-2025-mf32-capture-709g.npz || true
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open("tendl-2025-mf32-capture-709g.json"))
+          print(f"**{r['nuclides']} evaluations**: {r['status']}\n")
+          bad = [x for x in r["records"] if x["status"] in ("error", "timeout")]
+          for x in bad[:40]:
+              print(f"- {x['file']}: {x['status']} {x.get('error', '')[:200]}")
+          slow = sorted(r["records"], key=lambda x: -x.get("seconds", 0))[:10]
+          print("\nSlowest: " + ", ".join(f"{x['file']} {x['seconds']:.0f} s" for x in slow))
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tendl-2025-mf32-capture-709g
+          path: tendl-2025-mf32-capture-709g.*
