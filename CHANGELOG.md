@@ -29,6 +29,13 @@
   `ActinvR2SManager` shields every material with them by default (`self_shielding=None` turns it off). P178's copper
   case runs in 1.2 s instead of 71 s. P190 compared the mode with OpenMC's continuous-energy rates on P178's four
   models (see the OpenMC guide).
+- An output path of `-` writes to standard output for every command that writes one text, JSON or CSV document
+  (`waste`, `twin`, `eval-spread`, `maintenance`, `decide`, `budget`, `impurities`, `assimilate`, `reverse`, the
+  exports, `inspect`, `new` and more); when it does, the human summary goes to standard error, so
+  `actinv twin SPEC - | jq` works. Commands that write a directory or a binary file refuse `-` with a clear error.
+- Unknown options suggest the nearest one (`--tabel`: did you mean `--table`?), `--option=value` works wherever
+  `--option value` does, `--out`/`--output` and `--table`/`--tables` are accepted alike, and `--version` works after
+  any command.
 
 **Changed**
 
@@ -53,12 +60,29 @@
 - Mixture self-shielding computes the mixture's total cross section once per energy point, not once per nuclide,
   and walks each nuclide's grid instead of searching it. P178's Inconel 718 region (34 nuclides from pointwise tables)
   plans in 5 s instead of 70 s. Results are unchanged, byte for byte.
+- Argument errors read the same everywhere: `--x needs a value`, `--x was given more than once`, and a stray word
+  after a value is named as such (`unexpected 'b' after the value of --out`).
+- Problem-file errors name the file and schedule step, list the allowed units and bases, and suggest the nearest
+  field name for a misspelt one.
 
 **Fixed**
 
 - A spectrum whose group weights overflow or underflow when summed (for example two weights of 1e308) was normalized
   to zero flux. It is now rescaled first; ordinary spectra give the same bits as before.
 - The browser workbench's sidebar has a fixed width; a width saved in the browser could widen it over the page.
+- Several commands (`waste`, `twin`, `maintenance`, `eval-spread`, `mesh`, `doctor`, `reverse`) took an unknown
+  option for an output path and wrote a file by that name; they now refuse it.
+- `actinv study` counted a case as a contract gap when its error message happened to contain words like
+  "coverage" or "not found", so a missing file could be filed as a gap. A case is now a gap only when its run was
+  refused for missing data coverage (damage, KERMA or self-shielding tables, geometry or mixture resonance data, an
+  uncertainty channel); geometry and mixture coverage refusals, filed as failures before, now count as gaps.
+- The problem digest printed numbers between 0.001 and 0.1 with four fixed decimals, as few as one significant
+  figure (0.00105 read 0.0011); they now keep at least four.
+- `actinv build-library` lost digits when it collapsed a cross section times its product yields (MF=9 and MF=10
+  rows, isomer branches among them) over log-log or log-lin segments that fall by many decades: the slope was taken
+  as ln(1 + (y2 - y1)/y1), which cancels there, up to 1e-4 relative on a twelve-decade drop. It is now ln(y2/y1)
+  unless the segment changes by less than a factor of two, where results are unchanged bit for bit. Libraries
+  already built keep their values until rebuilt; the examples' outputs did not move.
 
 ## v1.7.2 — 2026-11-02
 
