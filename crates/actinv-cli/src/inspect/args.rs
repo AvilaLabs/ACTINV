@@ -122,19 +122,19 @@ pub(super) fn parse_options(
         if arg.starts_with("--") {
             if boolean.contains(&arg) {
                 if !options.flags.insert(arg.to_owned()) {
-                    return Err(format!("{arg} given more than once"));
+                    return Err(crate::flags::repeated_flag(arg));
                 }
             } else if valued.contains(&arg) {
                 index += 1;
                 let value = args
                     .get(index)
-                    .ok_or_else(|| format!("{arg} needs a value"))?;
+                    .ok_or_else(|| crate::flags::missing_value(arg))?;
                 if options
                     .values
                     .insert(arg.to_owned(), value.clone())
                     .is_some()
                 {
-                    return Err(format!("{arg} given more than once"));
+                    return Err(crate::flags::repeated_flag(arg));
                 }
             } else {
                 let known: Vec<&str> = valued.iter().chain(boolean).copied().collect();

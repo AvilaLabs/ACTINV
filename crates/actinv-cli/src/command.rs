@@ -53,6 +53,9 @@ fn study_command(args: &[String]) {
         .get(2)
         .filter(|s| !s.starts_with("--"))
         .map(String::as_str);
+    if let Some(outdir) = outdir_arg {
+        reject_dash_output("OUTDIR", outdir, "it names a directory");
+    }
     let opt_start = if outdir_arg.is_some() { 3 } else { 2 };
     let options = valued_options(&args[opt_start..]);
     reject_unknown(&options, &["--revocations"]);
@@ -151,9 +154,12 @@ pub fn main_from(a: Vec<String>) {
                             2,
                         );
                     }
-                    guard_out(a.get(5).map(String::as_str), &[a[4].as_str()]);
-                    crate::waste_composition_solve::run(&a[4], a.get(5).map(String::as_str))
-                        .unwrap_or_else(|e| die(e, 1));
+                    guard_out(output_file(a.get(5).map(String::as_str)), &[a[4].as_str()]);
+                    crate::waste_composition_solve::run(
+                        &a[4],
+                        output_file(a.get(5).map(String::as_str)),
+                    )
+                    .unwrap_or_else(|e| die(e, 1));
                 } else {
                     if a.len() < 4 || a.len() > 5 {
                         die(
@@ -161,8 +167,8 @@ pub fn main_from(a: Vec<String>) {
                             2,
                         );
                     }
-                    guard_out(a.get(4).map(String::as_str), &[a[3].as_str()]);
-                    crate::waste_composition::run(&a[3], a.get(4).map(String::as_str))
+                    guard_out(output_file(a.get(4).map(String::as_str)), &[a[3].as_str()]);
+                    crate::waste_composition::run(&a[3], output_file(a.get(4).map(String::as_str)))
                         .unwrap_or_else(|e| die(e, 1));
                 }
             } else if a.get(2).is_some_and(|arg| arg == "intrusion-screen") {
@@ -172,29 +178,29 @@ pub fn main_from(a: Vec<String>) {
                         2,
                     );
                 }
-                guard_out(a.get(4).map(String::as_str), &[a[3].as_str()]);
-                crate::waste_intrusion::run(&a[3], a.get(4).map(String::as_str))
+                guard_out(output_file(a.get(4).map(String::as_str)), &[a[3].as_str()]);
+                crate::waste_intrusion::run(&a[3], output_file(a.get(4).map(String::as_str)))
                     .unwrap_or_else(|e| die(e, 1));
             } else if a.get(2).is_some_and(|arg| arg == "uncertainty") {
                 if a.len() < 4 || a.len() > 5 {
                     die("usage: actinv waste uncertainty SPEC.json [OUT.json]", 2);
                 }
-                guard_out(a.get(4).map(String::as_str), &[a[3].as_str()]);
-                crate::waste_uncertainty::run(&a[3], a.get(4).map(String::as_str))
+                guard_out(output_file(a.get(4).map(String::as_str)), &[a[3].as_str()]);
+                crate::waste_uncertainty::run(&a[3], output_file(a.get(4).map(String::as_str)))
                     .unwrap_or_else(|e| die(e, 1));
             } else if a.get(2).is_some_and(|arg| arg == "package") {
                 if a.len() < 4 || a.len() > 5 {
                     die("usage: actinv waste package SPEC.json [OUT.json]", 2);
                 }
-                guard_out(a.get(4).map(String::as_str), &[a[3].as_str()]);
-                crate::waste_package::run(&a[3], a.get(4).map(String::as_str))
+                guard_out(output_file(a.get(4).map(String::as_str)), &[a[3].as_str()]);
+                crate::waste_package::run(&a[3], output_file(a.get(4).map(String::as_str)))
                     .unwrap_or_else(|e| die(e, 1));
             } else if a.get(2).is_some_and(|arg| arg == "bounds") {
                 if a.len() < 4 || a.len() > 5 {
                     die("usage: actinv waste bounds BOUNDS.json [OUT.json]", 2);
                 }
-                guard_out(a.get(4).map(String::as_str), &[a[3].as_str()]);
-                crate::waste_bounds::run(&a[3], a.get(4).map(String::as_str))
+                guard_out(output_file(a.get(4).map(String::as_str)), &[a[3].as_str()]);
+                crate::waste_bounds::run(&a[3], output_file(a.get(4).map(String::as_str)))
                     .unwrap_or_else(|e| die(e, 1));
             } else if a.get(2).is_some_and(|arg| arg == "budget")
                 && a.get(3).is_some_and(|arg| arg == "uncertainty")
@@ -205,9 +211,12 @@ pub fn main_from(a: Vec<String>) {
                         2,
                     );
                 }
-                guard_out(a.get(5).map(String::as_str), &[a[4].as_str()]);
-                let doc = crate::waste_budget_uncertainty::run(&a[4], a.get(5).map(String::as_str))
-                    .unwrap_or_else(|e| die(e, 1));
+                guard_out(output_file(a.get(5).map(String::as_str)), &[a[4].as_str()]);
+                let doc = crate::waste_budget_uncertainty::run(
+                    &a[4],
+                    output_file(a.get(5).map(String::as_str)),
+                )
+                .unwrap_or_else(|e| die(e, 1));
                 let code = crate::waste_budget_uncertainty::exit_code(&doc);
                 if code != 0 {
                     eprintln!("waste budget uncertainty: verification failed");
@@ -217,9 +226,10 @@ pub fn main_from(a: Vec<String>) {
                 if a.len() < 4 || a.len() > 5 {
                     die("usage: actinv waste budget BUDGET.json [OUT.json]", 2);
                 }
-                guard_out(a.get(4).map(String::as_str), &[a[3].as_str()]);
-                let doc = crate::waste_budget::run(&a[3], a.get(4).map(String::as_str))
-                    .unwrap_or_else(|e| die(e, 1));
+                guard_out(output_file(a.get(4).map(String::as_str)), &[a[3].as_str()]);
+                let doc =
+                    crate::waste_budget::run(&a[3], output_file(a.get(4).map(String::as_str)))
+                        .unwrap_or_else(|e| die(e, 1));
                 let code = crate::waste_budget::exit_code(&doc);
                 if code != 0 {
                     eprintln!("waste budget: verification failed");
@@ -229,8 +239,8 @@ pub fn main_from(a: Vec<String>) {
                 if a.len() < 3 || a.len() > 4 {
                     die("usage: actinv waste WASTE.json [OUT.json]", 2);
                 }
-                guard_out(a.get(3).map(String::as_str), &[a[2].as_str()]);
-                crate::waste::run(&a[2], a.get(3).map(String::as_str))
+                guard_out(output_file(a.get(3).map(String::as_str)), &[a[2].as_str()]);
+                crate::waste::run(&a[2], output_file(a.get(3).map(String::as_str)))
                     .unwrap_or_else(|e| die(e, 1));
             }
         }
@@ -279,6 +289,13 @@ pub fn main_from(a: Vec<String>) {
                 ),
             }
             .unwrap_or_else(|e| die(e, 2));
+            if out == "-" {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&spec).expect("example serialization")
+                );
+                return;
+            }
             let mut file = std::fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
@@ -369,7 +386,7 @@ pub fn main_from(a: Vec<String>) {
                     2,
                 );
             };
-            let out = args.next();
+            let out = output_file(args.next().map(String::as_str));
             if args.next().is_some() {
                 die(
                     "usage: actinv reverse PROBLEM.json MEASUREMENTS.json [OUT.json] [--segments]",
@@ -377,10 +394,7 @@ pub fn main_from(a: Vec<String>) {
                 );
             }
             let segments = a[2..].iter().any(|arg| arg == "--segments");
-            guard_out(
-                out.map(String::as_str),
-                &[problem.as_str(), measurements.as_str()],
-            );
+            guard_out(out, &[problem.as_str(), measurements.as_str()]);
             let problem_text =
                 crate::resolve_catalog_json(&read(problem)).unwrap_or_else(|e| die(e, 2));
             let spec = Spec::from_json(&problem_text).unwrap_or_else(|e| die(e, 2));
@@ -417,8 +431,7 @@ pub fn main_from(a: Vec<String>) {
             let (doc, summary) =
                 actinv_core::reverse::solve_qualified(&spec, &problem_text, &measurements_text)
                     .unwrap_or_else(|e| die(e, 1));
-            std::fs::write(positional[2], doc)
-                .unwrap_or_else(|e| die(format!("Cannot write {}: {e}", positional[2]), 1));
+            write_output(positional[2], doc).unwrap_or_else(|e| die(e, 1));
             eprintln!(
                 "qualified inverse: {} segments, {} measurements, {} forward runs -> {}",
                 summary["segments"],
@@ -474,6 +487,9 @@ pub fn main_from(a: Vec<String>) {
             {
                 die(OPT_USAGE, 2);
             }
+            if let Some(outdir) = positional.get(1) {
+                reject_dash_output("OUTDIR", outdir, "it names a directory");
+            }
             let summary = crate::optimize::run_optimize(
                 positional[0],
                 positional.get(1).map(|s| s.as_str()),
@@ -506,6 +522,16 @@ pub fn main_from(a: Vec<String>) {
             let assay = required_option(&options, "--assay");
             let out = options.get("--out").copied();
             let emit = options.get("--emit-result").copied();
+            // standard output holds one stream: the summary moves to standard error when it is the
+            // updated result that goes there
+            if out == Some("-") && emit == Some("-") {
+                die(
+                    "--out and --emit-result cannot both be '-' (standard output)",
+                    2,
+                );
+            }
+            let emit_to_stdout = emit == Some("-");
+            let out = output_file(out);
             guard_out(out, &[result, assay]);
             guard_out(emit, &[result, assay]);
             if let (Some(o), Some(e)) = (out, emit) {
@@ -513,13 +539,15 @@ pub fn main_from(a: Vec<String>) {
             }
             let summary = crate::assimilate::run(result, assay, out, emit)
                 .unwrap_or_else(|error| die(error, 1));
-            if out.is_none() {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&summary).expect("serialise assimilate summary")
-                );
+            let text = if out.is_none() {
+                serde_json::to_string_pretty(&summary).expect("serialise assimilate summary")
             } else {
-                println!("{}", serde_json::to_string(&summary).unwrap());
+                serde_json::to_string(&summary).unwrap()
+            };
+            if emit_to_stdout {
+                eprintln!("{text}");
+            } else {
+                println!("{text}");
             }
         }
         "eval-spread" => {
@@ -530,7 +558,7 @@ pub fn main_from(a: Vec<String>) {
                     2,
                 );
             }
-            let summary = crate::evalspread::run(&a[2], a.get(3).map(String::as_str))
+            let summary = crate::evalspread::run(&a[2], output_file(a.get(3).map(String::as_str)))
                 .unwrap_or_else(|e| die(e, 1));
             println!("{}", serde_json::to_string(&summary).unwrap());
         }
@@ -544,6 +572,9 @@ pub fn main_from(a: Vec<String>) {
             }
             match positional[0].as_str() {
                 "fit" if positional.len() == 2 || positional.len() == 3 => {
+                    if let Some(outdir) = positional.get(2) {
+                        reject_dash_output("OUTDIR", outdir, "it names a directory");
+                    }
                     // fit writes OUTDIR/surrogate.json (OUTDIR defaults to the cwd)
                     let artifact =
                         std::path::Path::new(positional.get(2).map_or(".", |s| s.as_str()))
@@ -569,20 +600,13 @@ pub fn main_from(a: Vec<String>) {
                     );
                 }
                 "eval" if positional.len() == 3 || positional.len() == 4 => {
-                    guard_out(
-                        positional.get(3).map(|s| s.as_str()),
-                        &[positional[1].as_str(), positional[2].as_str()],
-                    );
-                    let out = crate::surrogate::run_eval(
-                        positional[1],
-                        positional[2],
-                        positional.get(3).map(|s| s.as_str()),
-                    )
-                    .unwrap_or_else(|e| die(e, 1));
-                    if positional.get(3).is_none() {
-                        println!("{}", serde_json::to_string_pretty(&out).unwrap());
-                    } else {
-                        println!("surrogate eval -> {}", positional[3]);
+                    let target = output_file(positional.get(3).map(|s| s.as_str()));
+                    guard_out(target, &[positional[1].as_str(), positional[2].as_str()]);
+                    let out = crate::surrogate::run_eval(positional[1], positional[2], target)
+                        .unwrap_or_else(|e| die(e, 1));
+                    match target {
+                        None => println!("{}", serde_json::to_string_pretty(&out).unwrap()),
+                        Some(path) => println!("surrogate eval -> {path}"),
                     }
                 }
                 _ => die(SUR_USAGE, 2),
@@ -608,10 +632,11 @@ pub fn main_from(a: Vec<String>) {
             if positional.is_empty() || positional.len() > 2 {
                 die(BUDGET_USAGE, 2);
             }
-            guard_out(positional.get(1).copied(), &[positional[0]]);
-            let doc = crate::budget::run_budget(positional[0], positional.get(1).copied(), verify)
+            let target = output_file(positional.get(1).copied());
+            guard_out(target, &[positional[0]]);
+            let doc = crate::budget::run_budget(positional[0], target, verify)
                 .unwrap_or_else(|e| die(e, 1));
-            if let Some(out) = positional.get(1) {
+            if let Some(out) = target {
                 eprintln!(
                     "budget: {} element solves, {} targets, verification {} (max rel dev {}) -> {}",
                     doc["element_solves"].as_array().map_or(0, Vec::len),
@@ -652,14 +677,11 @@ pub fn main_from(a: Vec<String>) {
             if positional.is_empty() || positional.len() > 2 {
                 die(IMPURITIES_USAGE, 2);
             }
-            guard_out(positional.get(1).copied(), &[positional[0]]);
-            let doc = crate::impurities::run_impurities(
-                positional[0],
-                positional.get(1).copied(),
-                verify,
-            )
-            .unwrap_or_else(|e| die(e, 1));
-            if let Some(out) = positional.get(1) {
+            let target = output_file(positional.get(1).copied());
+            guard_out(target, &[positional[0]]);
+            let doc = crate::impurities::run_impurities(positional[0], target, verify)
+                .unwrap_or_else(|e| die(e, 1));
+            if let Some(out) = target {
                 eprintln!("{}", crate::impurities::summary_line(&doc, out));
             }
             if doc["verification"]["skipped"] != true && doc["verification"]["verified"] != true {
@@ -673,14 +695,11 @@ pub fn main_from(a: Vec<String>) {
             if positional.is_empty() || positional.len() > 2 || positional.len() != a.len() - 2 {
                 die(DECIDE_USAGE, 2);
             }
-            guard_out(
-                positional.get(1).map(|s| s.as_str()),
-                &[positional[0].as_str()],
-            );
+            let target = output_file(positional.get(1).map(|s| s.as_str()));
+            guard_out(target, &[positional[0].as_str()]);
             let doc =
-                crate::decide::run_decide(positional[0], positional.get(1).map(|s| s.as_str()))
-                    .unwrap_or_else(|e| die(e, 1));
-            if let Some(out) = positional.get(1) {
+                crate::decide::run_decide(positional[0], target).unwrap_or_else(|e| die(e, 1));
+            if let Some(out) = target {
                 let certified = doc["verdict"]["certified"].as_bool().unwrap_or(false);
                 eprintln!(
                     "decide: {} — {} constraints, {} binding -> {}",
@@ -704,6 +723,11 @@ pub fn main_from(a: Vec<String>) {
                 &crate::resolve_catalog_json(&read(&a[2])).unwrap_or_else(|e| die(e, 2)),
             )
             .unwrap_or_else(|error| die(error, 2));
+            reject_dash_output(
+                "OUT",
+                &a[3],
+                "the mesh result is a file and its summary is printed",
+            );
             let summary = run_mesh(&spec, &a[3]).unwrap_or_else(|error| die(error, 1));
             println!(
                 "{}",
@@ -718,9 +742,9 @@ pub fn main_from(a: Vec<String>) {
                     2,
                 );
             }
-            let summary = crate::twin::run(&a[2], if a.len() == 4 { Some(&a[3]) } else { None })
-                .unwrap_or_else(|error| die(error, 1));
-            if a.len() == 3 {
+            let target = output_file(a.get(3).map(String::as_str));
+            let summary = crate::twin::run(&a[2], target).unwrap_or_else(|error| die(error, 1));
+            if target.is_none() {
                 println!(
                     "{}",
                     serde_json::to_string_pretty(&summary).expect("serialise twin summary")
@@ -737,8 +761,8 @@ pub fn main_from(a: Vec<String>) {
             // An invalid plan or dose rate is bad input (2); only a failed write is 1.
             let result =
                 crate::maintenance::evaluate_file(&a[2]).unwrap_or_else(|error| die(error, 2));
-            if a.len() == 4 {
-                crate::maintenance::write(&result, &a[3]).unwrap_or_else(|error| die(error, 1));
+            if let Some(path) = output_file(a.get(3).map(String::as_str)) {
+                crate::maintenance::write(&result, path).unwrap_or_else(|error| die(error, 1));
             } else {
                 println!(
                     "{}",
@@ -892,8 +916,7 @@ pub fn main_from(a: Vec<String>) {
                 export_mcnp(&source)
             }
             .unwrap_or_else(|e| die(e, 1));
-            std::fs::write(&a[4], fragment)
-                .unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[4]), 1));
+            write_output(&a[4], fragment).unwrap_or_else(|e| die(e, 1));
             eprintln!("step {} photon source -> {}", a[3], a[4]);
         }
         "export-openmc-mesh" => {
@@ -908,8 +931,7 @@ pub fn main_from(a: Vec<String>) {
             }
             let cells = collect_mesh_photon_cells(&a[2], step);
             let fragment = export_openmc_mesh(&cells).unwrap_or_else(|e| die(e, 1));
-            std::fs::write(&a[4], fragment)
-                .unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[4]), 1));
+            write_output(&a[4], fragment).unwrap_or_else(|e| die(e, 1));
             eprintln!(
                 "step {} spatial photon source: {} cells -> {}",
                 step,
@@ -931,8 +953,7 @@ pub fn main_from(a: Vec<String>) {
                 .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[2], io_reason(&e)), 2));
             let (doc, summary) =
                 actinv_core::r2s::emit_r2s_source(&bytes, step).unwrap_or_else(|e| die(e, 1));
-            std::fs::write(&a[4], doc)
-                .unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[4]), 1));
+            write_output(&a[4], doc).unwrap_or_else(|e| die(e, 1));
             eprintln!(
                 "step {} banded r2s source: {} cells, {} partially unbanded -> {}",
                 step, summary["cells"], summary["cells_partially_unbanded"], a[4]
@@ -955,8 +976,7 @@ pub fn main_from(a: Vec<String>) {
             let (doc, summary) =
                 actinv_core::r2s::emit_r2s_joint(&mesh_bytes, spec_bytes.as_bytes(), step)
                     .unwrap_or_else(|e| die(e, 1));
-            std::fs::write(&a[5], doc)
-                .unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[5]), 1));
+            write_output(&a[5], doc).unwrap_or_else(|e| die(e, 1));
             eprintln!(
                 "step {} joint r2s source: {} cells, sigma_correlated {} -> {}",
                 step, summary["cells"], summary["sigma_total_correlated"], a[5]
@@ -979,8 +999,7 @@ pub fn main_from(a: Vec<String>) {
             let (doc, summary) =
                 actinv_core::r2s::emit_r2s_cov(&mesh_bytes, spec_bytes.as_bytes(), step)
                     .unwrap_or_else(|e| die(e, 1));
-            std::fs::write(&a[5], doc)
-                .unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[5]), 1));
+            write_output(&a[5], doc).unwrap_or_else(|e| die(e, 1));
             eprintln!(
                 "step {} source covariance: {} regions x {} groups, {} shared columns -> {}",
                 step, summary["regions"], summary["groups"], summary["shared_columns"], a[5]
@@ -991,16 +1010,20 @@ pub fn main_from(a: Vec<String>) {
             if a.len() < 5 {
                 die(crate::help::usage(&a[1]), 2);
             }
+            reject_dash_output("OUT_DIR", &a[4], "it names a directory");
             let out_dir = a[4].clone();
             let mut shutdown_t_s: Option<f64> = None;
             let mut i = 5;
             while i < a.len() {
                 match a[i].as_str() {
                     "--shutdown-t-s" => {
+                        let value = a
+                            .get(i + 1)
+                            .unwrap_or_else(|| die(crate::flags::missing_value(&a[i]), 2));
                         shutdown_t_s = Some(
-                            a.get(i + 1)
-                                .and_then(|s| s.parse().ok())
-                                .unwrap_or_else(|| die("--shutdown-t-s requires a number", 2)),
+                            value
+                                .parse()
+                                .unwrap_or_else(|_| die("--shutdown-t-s requires a number", 2)),
                         );
                         i += 2;
                     }
@@ -1042,8 +1065,7 @@ pub fn main_from(a: Vec<String>) {
                 .unwrap_or_else(|e| die(format!("cannot read {}: {}", a[3], io_reason(&e)), 2));
             let (doc, summary) = actinv_core::source_adapter::export_source(&a[2], &bytes)
                 .unwrap_or_else(|e| die(e, 1));
-            std::fs::write(&a[4], doc)
-                .unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[4]), 1));
+            write_output(&a[4], doc).unwrap_or_else(|e| die(e, 1));
             eprintln!(
                 "step {} {} source: {} cells, {} photons/s -> {}",
                 summary["step"],
@@ -1087,40 +1109,48 @@ pub fn main_from(a: Vec<String>) {
             while i < a.len() {
                 match a[i].as_str() {
                     "--jurisdiction" => {
-                        jurisdiction = Some(a.get(i + 1).cloned().unwrap_or_else(|| {
-                            die("--jurisdiction requires iaea, de, uk or ca", 2)
-                        }));
+                        jurisdiction = Some(
+                            a.get(i + 1)
+                                .cloned()
+                                .unwrap_or_else(|| die(crate::flags::missing_value(&a[i]), 2)),
+                        );
                         i += 2;
                     }
                     "--route" => {
                         route = Some(
                             a.get(i + 1)
                                 .cloned()
-                                .unwrap_or_else(|| die("--route requires a route name", 2)),
+                                .unwrap_or_else(|| die(crate::flags::missing_value(&a[i]), 2)),
                         );
                         i += 2;
                     }
                     "--negligible" => {
-                        negligible = a
+                        let value = a
                             .get(i + 1)
-                            .and_then(|s| s.parse().ok())
-                            .unwrap_or_else(|| die("--negligible requires a number of Bq/g", 2));
+                            .unwrap_or_else(|| die(crate::flags::missing_value(&a[i]), 2));
+                        negligible = value
+                            .parse()
+                            .unwrap_or_else(|_| die("--negligible requires a number of Bq/g", 2));
                         i += 2;
                     }
                     "--limits" => {
                         limits_path = Some(
                             a.get(i + 1)
                                 .cloned()
-                                .unwrap_or_else(|| die("--limits requires a path", 2)),
+                                .unwrap_or_else(|| die(crate::flags::missing_value(&a[i]), 2)),
                         );
                         i += 2;
                     }
                     "--confidence" => {
-                        let usage = "--confidence requires a number in the open interval (0.5, 1)";
-                        confidence = a
+                        let value = a
                             .get(i + 1)
-                            .and_then(|s| s.parse().ok())
-                            .unwrap_or_else(|| die(usage, 2));
+                            .unwrap_or_else(|| die(crate::flags::missing_value(&a[i]), 2));
+                        confidence = value.parse().unwrap_or_else(|_| {
+                            die(
+                                "--confidence requires a number in the open interval (0.5, 1)",
+                                2,
+                            )
+                        });
                         i += 2;
                     }
                     flag if flag.starts_with("--") => die(
@@ -1164,8 +1194,7 @@ pub fn main_from(a: Vec<String>) {
                 national.as_ref(),
             )
             .unwrap_or_else(|e| die(e, 1));
-            std::fs::write(&out, doc)
-                .unwrap_or_else(|e| die(format!("cannot write {out}: {e}"), 1));
+            write_output(&out, doc).unwrap_or_else(|e| die(e, 1));
             eprintln!("step {step} clearance evaluation -> {out}");
         }
         _ => die(crate::help::unknown(&a[1]), 2),

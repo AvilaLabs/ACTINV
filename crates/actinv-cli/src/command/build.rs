@@ -7,6 +7,7 @@ pub(super) fn build_library(args: &[String]) {
     }
     let input = &args[0];
     let output = &args[1];
+    reject_dash_output("OUTPUT.npz", output, "the library is a binary archive");
     let options = valued_options(&args[2..]);
     reject_unknown(
         &options,
@@ -103,6 +104,7 @@ pub(super) fn build_damage(args: &[String]) {
     }
     let input = &args[0];
     let output = &args[1];
+    reject_dash_output("OUT.json", output, "its summary is printed there");
     // --displacement-energy EL=eV may repeat (one per element), so it is peeled off before the
     // single-valued option parser, which rejects duplicates.
     let mut displacement_energies = BTreeMap::new();
@@ -112,7 +114,7 @@ pub(super) fn build_damage(args: &[String]) {
         if arg == "--displacement-energy" {
             let value = rest
                 .next()
-                .unwrap_or_else(|| die("option '--displacement-energy' has no value", 2));
+                .unwrap_or_else(|| die(crate::flags::missing_value("--displacement-energy"), 2));
             let (symbol, energy) = value.split_once('=').unwrap_or_else(|| {
                 die(
                     format!("--displacement-energy expects EL=eV, got '{value}'"),
@@ -273,6 +275,7 @@ pub(super) fn build_shielding(args: &[String]) {
     }
     let input = &args[0];
     let output = &args[1];
+    reject_dash_output("OUT.json", output, "its summary is printed there");
     let options = valued_options(&args[2..]);
     reject_unknown(
         &options,
@@ -331,6 +334,7 @@ pub(super) fn build_covariance(args: &[String]) {
     let input = &args[0];
     let activation = &args[1];
     let output = &args[2];
+    reject_dash_output("OUTPUT.cov.npz", output, "the sidecar is a binary archive");
     let options = valued_options(&args[3..]);
     reject_unknown(&options, &["--workers", "--cache", "--mf33-from"]);
     let build_options = CovarianceBuildOptions {

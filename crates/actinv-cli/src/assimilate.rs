@@ -794,7 +794,7 @@ fn write_marginals(
     }
 }
 
-/// Runs `actinv assimilate`: folds the assay at `assay_path` into the result at `result_path`, returning the record and writing it to `out_path` and the updated result to `emit_result` when given.
+/// Runs `actinv assimilate`: folds the assay at `assay_path` into the result at `result_path`, returning the record and writing it to `out_path` and the updated result to `emit_result` when given (`-` is standard output).
 pub fn run(
     result_path: &str,
     assay_path: &str,
@@ -824,8 +824,12 @@ pub fn run(
             .map_err(|e| format!("cannot write {p}: {e}"))?;
     }
     if let Some(p) = emit_result {
-        std::fs::write(p, serde_json::to_string_pretty(&updated).unwrap())
-            .map_err(|e| format!("cannot write {p}: {e}"))?;
+        let text = serde_json::to_string_pretty(&updated).unwrap();
+        if p == "-" {
+            println!("{text}");
+        } else {
+            std::fs::write(p, text).map_err(|e| format!("cannot write {p}: {e}"))?;
+        }
     }
     Ok(out)
 }

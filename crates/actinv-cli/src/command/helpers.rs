@@ -14,6 +14,52 @@ pub(super) fn guard_out(out: Option<&str>, inputs: &[&str]) {
     }
 }
 
+/// The file an output argument names: `None` for `-` (and for no argument), which is standard
+/// output, where the commands that print their result already send it.
+pub(super) fn output_file(arg: Option<&str>) -> Option<&str> {
+    arg.filter(|path| *path != "-")
+}
+
+/// Where one text stream goes: the file at `path`, created or truncated, or standard output for
+/// `-`.
+pub(super) fn open_output(path: &str) -> std::io::Result<Box<dyn std::io::Write>> {
+    match output_file(Some(path)) {
+        Some(file) => Ok(Box::new(std::io::BufWriter::new(std::fs::File::create(
+            file,
+        )?))),
+        None => Ok(Box::new(std::io::stdout().lock())),
+    }
+}
+
+/// Write `contents` to the file at `path`, or to standard output for `-`; the error is the
+/// message `die` wants.
+pub(super) fn write_output(path: &str, contents: impl AsRef<[u8]>) -> Result<(), String> {
+    use std::io::Write;
+    let mut sink = open_output(path).map_err(|e| format!("cannot write {path}: {e}"))?;
+    sink.write_all(contents.as_ref())
+        .and_then(|()| sink.flush())
+        .map_err(|e| format!("cannot write {path}: {e}"))
+}
+
+/// The refusal for `-` where the output cannot be standard output: `what` is the flag or
+/// argument, `why` the reason.
+pub(super) fn refuse_dash_output(what: &str, path: &str, why: &str) -> Result<(), String> {
+    if path == "-" {
+        Err(format!(
+            "{what} cannot be '-' (standard output): {why}; give a path"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+/// Exit with the refusal of `refuse_dash_output`.
+pub(super) fn reject_dash_output(what: &str, path: &str, why: &str) {
+    if let Err(message) = refuse_dash_output(what, path, why) {
+        die(message, 2);
+    }
+}
+
 /// The text of an input file, or of stdin when the path is `-`.
 /// An I/O error as a reader wants it: the system's sentence without the "(os error 2)" code.
 pub(super) fn io_reason(e: &std::io::Error) -> String {
@@ -60,25 +106,28 @@ fn parse_valued<'a>(
         if let Some(pair) = crate::flags::split_assignment(arg) {
             pairs.push(pair);
             index += 1;
+        } else if !arg.starts_with("--") {
+            // a word where an option goes: the flag before it already took its value
+            return Err(crate::flags::stray_word(
+                arg,
+                pairs.last().map(|(name, _)| *name),
+            ));
         } else if let Some(value) = args.get(index + 1) {
             pairs.push((arg, value.as_str()));
             index += 2;
         } else {
-            return Err(format!("option '{arg}' has no value"));
+            return Err(crate::flags::missing_value(arg));
         }
     }
     let mut options = BTreeMap::new();
     for (name, value) in pairs {
-        if !name.starts_with("--") {
-            return Err(format!("expected an option, got '{name}'"));
-        }
         let canonical = aliases
             .iter()
             .chain(UNIT_ALIASES.iter())
             .find(|(alias, _)| *alias == name)
             .map_or(name, |(_, canonical)| *canonical);
         if options.insert(canonical, value).is_some() {
-            return Err(format!("duplicate option '{name}'"));
+            return Err(crate::flags::repeated_flag(name));
         }
     }
     Ok(options)
@@ -230,10 +279,30 @@ mod tests {
     #[test]
     fn the_old_option_errors_are_unchanged() {
         let error = |items: &[&str]| parse_valued(&strings(items), &[]).unwrap_err();
-        assert_eq!(error(&["--a", "1", "--b"]), "option '--b' has no value");
+        assert_eq!(error(&["--a", "1", "--b"]), "--b needs a value");
         assert_eq!(error(&["x", "1"]), "expected an option, got 'x'");
-        assert_eq!(error(&["--a", "1", "--a", "2"]), "duplicate option '--a'");
-        assert_eq!(error(&["--a=1", "--a", "2"]), "duplicate option '--a'");
+        assert_eq!(
+            error(&["--a", "1", "--a", "2"]),
+            "--a was given more than once"
+        );
+        assert_eq!(
+            error(&["--a=1", "--a", "2"]),
+            "--a was given more than once"
+        );
+    }
+
+    #[test]
+    fn a_dangling_word_is_named_with_the_flag_before_it() {
+        let error = |items: &[&str]| parse_valued(&strings(items), &[]).unwrap_err();
+        assert_eq!(
+            error(&["--out", "a", "b"]),
+            "unexpected 'b' after the value of --out"
+        );
+        assert_eq!(
+            error(&["--out=a", "b"]),
+            "unexpected 'b' after the value of --out"
+        );
+        assert_eq!(error(&["b"]), "expected an option, got 'b'");
     }
 
     #[test]

@@ -90,7 +90,7 @@ pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
             | "--self-shielding-table" => {
                 let value = args
                     .get(index + 1)
-                    .ok_or_else(|| format!("option {arg} has no value"))?
+                    .ok_or_else(|| crate::flags::missing_value(arg))?
                     .clone();
                 let slot = match arg {
                     "--fluxes" => &mut cli.fluxes,
@@ -102,7 +102,7 @@ pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
                     _ => &mut cli.covariance,
                 };
                 if slot.replace(value).is_some() {
-                    return Err(format!("duplicate option {arg}"));
+                    return Err(crate::flags::repeated_flag(arg));
                 }
                 index += 2;
             }
@@ -113,7 +113,7 @@ pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
                     &mut cli.fission_yields
                 };
                 if !slot.is_empty() {
-                    return Err(format!("duplicate option {arg}"));
+                    return Err(crate::flags::repeated_flag(arg));
                 }
                 let files: Vec<String> = args[index + 1..]
                     .iter()
@@ -121,7 +121,7 @@ pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
                     .cloned()
                     .collect();
                 if files.is_empty() {
-                    return Err(format!("option {arg} has no value"));
+                    return Err(crate::flags::missing_value(arg));
                 }
                 index += 1 + files.len();
                 *slot = files;
@@ -137,6 +137,12 @@ pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
         }
     }
     let [deck, out] = <[String; 2]>::try_from(positional).map_err(|_| USAGE.to_owned())?;
+    if out == "-" {
+        return Err(
+            "OUT cannot be '-' (standard output): its summary is printed there; give a path"
+                .to_owned(),
+        );
+    }
     cli.deck = deck;
     cli.out = out;
     Ok(cli)

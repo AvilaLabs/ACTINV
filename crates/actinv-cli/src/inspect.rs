@@ -76,12 +76,12 @@ pub fn run(args: &[String]) -> Result<(), InspectError> {
             .map_err(|error| InspectError::Failure(format!("serialise inspect output: {error}")))?
     };
     match &request.out {
-        Some(path) => {
+        Some(path) if path != "-" => {
             std::fs::write(path, format!("{text}\n"))
                 .map_err(|error| InspectError::Failure(format!("cannot write {path}: {error}")))?;
             eprintln!("wrote {path}");
         }
-        None => println!("{text}"),
+        _ => println!("{text}"),
     }
     Ok(())
 }

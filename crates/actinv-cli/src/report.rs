@@ -110,9 +110,9 @@ fn parse_request(args: &[String]) -> Result<Request, String> {
             index += 1;
             let value = args
                 .get(index)
-                .ok_or_else(|| format!("{arg} needs a value"))?;
+                .ok_or_else(|| crate::flags::missing_value(arg))?;
             if values.insert(arg, value.as_str()).is_some() {
-                return Err(format!("{arg} given more than once"));
+                return Err(crate::flags::repeated_flag(arg));
             }
         } else {
             positional.push(typed);
@@ -178,6 +178,11 @@ fn parse_request(args: &[String]) -> Result<Request, String> {
         Some(text) => parse_names(text, "nuclide")?,
         None => Vec::new(),
     };
+    if values.get("--out") == Some(&"-") {
+        return Err(
+            "--out takes a directory, not '-'; omit --out to print to standard output".to_owned(),
+        );
+    }
     Ok(Request {
         path: positional[0].to_owned(),
         format,
@@ -448,6 +453,10 @@ mod tests {
         rejected(&["a.json", "--tables", "tab1,tab1"], "listed twice");
         rejected(&["a.json", "--tables", "tab1,"], "empty entry");
         rejected(&["a.json", "--out", "a", "--out", "b"], "more than once");
+        rejected(
+            &["a.json", "--out", "-"],
+            "omit --out to print to standard output",
+        );
     }
 
     #[test]

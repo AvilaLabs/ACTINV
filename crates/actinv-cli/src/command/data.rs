@@ -58,17 +58,21 @@ pub(super) fn data_command(args: &[String]) {
             let mut index = 1;
             while index < args.len() {
                 match args[index].as_str() {
-                    "--output" | "--out" => {
-                        if output_seen || index + 1 == args.len() {
-                            die("--output must occur once and name a directory", 2);
+                    flag @ ("--output" | "--out") => {
+                        if output_seen {
+                            die(crate::flags::repeated_flag(flag), 2);
                         }
-                        output = std::path::PathBuf::from(&args[index + 1]);
+                        let Some(directory) = args.get(index + 1) else {
+                            die(crate::flags::missing_value(flag), 2);
+                        };
+                        reject_dash_output(flag, directory, "it names a directory");
+                        output = std::path::PathBuf::from(directory);
                         output_seen = true;
                         index += 2;
                     }
                     "--force" if operation == "fetch" => {
                         if force {
-                            die("duplicate option --force", 2);
+                            die(crate::flags::repeated_flag("--force"), 2);
                         }
                         force = true;
                         index += 1;
@@ -153,6 +157,7 @@ pub(super) fn import_flux(args: &[String]) -> ImportSummary {
     let format = args[0].as_str();
     let source = &args[1];
     let output = &args[2];
+    reject_dash_output("OUT", output, "its summary is printed there");
     let options = valued_options(&args[3..]);
     match format {
         "openmc" => {
