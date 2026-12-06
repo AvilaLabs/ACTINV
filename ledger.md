@@ -6866,3 +6866,18 @@ builder fields; its counts (2,850 targets, 84,489 sections, 284,506 components) 
 - **Seen.** The library census; two master development runs of the bracket (one stopped at the 6 GiB limit), with
   relative standard deviations, largest shares and two value-of-information tables read; the unit test. No candidate
   run, and no run of the protocol's problems.
+
+## Entry 393 — P199 evidence: G0–G5 pass on bcc2bb4b; bands within 1e-14 and shares within 2e-15 of the checker's under each binary's rule, Nb-95 the only response the rule moves, and its band in the bracket 2.6e7% before and 19% after; P199-PASS pending G6 (2026-12-06)
+
+`controls/p199_harness.py build`, `observe` and `assemble` ran from the registration commit's checkout in one bounded
+scope (6 GiB, no swap, 128 tasks, 2 CPUs); both builds and all six runs exited 0. `controls/check_p199.py` wrote
+`results/p199_verdict.json`.
+- **G2.** Nominals, sensitivities, excluded blocks and uncovered rows bit-identical on A, B and C. The rule moves only
+  Nb-95's band in C (all three steps); every other band is bit-identical.
+- **G3.** Largest relative band difference 9.9e-15 (P198's rule for the baseline, P199's for the candidate); largest
+  share difference 2.0e-15.
+- **G4.** P198's reporting checks hold in all six runs. Nb-95 in C, end of irradiation: relative standard deviation
+  263,177 (2.6e7%) on master, 0.188 with the change, at most 1 at every step, its Mo-97(n,nd) parameter reported
+  outside.
+- **G5.** Every other response's relative standard deviation is unchanged (C: Co-60 1.41%, Mn-54 1.45%, Co-58 2.04%,
+  Cr-51 5.36%, Fe-55 12.9%, Mn-56 1.15%). B's Nb92m1 largest share rises from 0.994 to 1.0; its band is unchanged.

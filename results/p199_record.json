@@ -1,0 +1,113 @@
+{
+ "base": "0c382ebbe7063646df1c80a9d402dca02d5e25f2",
+ "build": {
+  "baseline": {
+   "binary": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/base-target/release/actinv",
+   "binary_sha256": "81c3e54dbedc7e31bbfa54098dff39d294cd2c4b25082e3d45de7310d310a1b0",
+   "exit": 0,
+   "git_dirty": "",
+   "git_head": "0c382ebbe7063646df1c80a9d402dca02d5e25f2",
+   "stderr": ".0.24\n   Compiling ring v0.17.14\n   Compiling miniz_oxide v0.8.9\n   Compiling autocfg v1.5.1\n   Compiling crossbeam-deque v0.8.7\n   Compiling serde_core v1.0.229\n   Compiling itoa v1.0.18\n   Compiling num-traits v0.2.19\n   Compiling flate2 v1.1.9\n   Compiling zeroize v1.9.0\n   Compiling rayon-core v1.13.0\n   Compiling zmij v1.0.23\n   Compiling rustls-pki-types v1.15.1\n   Compiling getrandom v0.2.17\n   Compiling syn v3.0.4\n   Compiling block-buffer v0.10.4\n   Compiling crypto-common v0.1.7\n   Compiling equivalent v1.0.2\n   Compiling serde_json v1.0.151\n   Compiling memchr v2.8.3\n   Compiling serde v1.0.229\n   Compiling hashbrown v0.17.1\n   Compiling untrusted v0.9.0\n   Compiling httparse v1.10.1\n   Compiling libm v0.2.16\n   Compiling indexmap v2.14.0\n   Compiling digest v0.10.7\n   Compiling serde_derive v1.0.229\n   Compiling either v1.18.0\n   Compiling cpufeatures v0.2.17\n   Compiling typed-path v0.12.3\n   Compiling log v0.4.34\n   Compiling rustls v0.23.45\n   Compiling hdf5-pure v0.39.0\n   Compiling bytes v1.12.1\n   Compiling http v1.5.0\n   Compiling zip v9.0.4\n   Compiling sha2 v0.10.9\n   Compiling rayon v1.12.0\n   Compiling num-complex v0.4.6\n   Compiling rustls-webpki v0.103.15\n   Compiling byteorder v1.5.0\n   Compiling once_cell v1.21.4\n   Compiling subtle v2.6.1\n   Compiling base64 v0.23.1\n   Compiling ureq-proto v0.6.1\n   Compiling actinv-data v1.7.2 (/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/base-src/crates/actinv-data)\n   Compiling webpki-roots v1.0.9\n   Compiling percent-encoding v2.3.2\n   Compiling utf8-zero v0.8.1\n   Compiling ureq v3.4.0\n   Compiling actinv-core v1.7.2 (/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/base-src/crates/actinv-core)\n   Compiling actinv-cli v1.7.2 (/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/base-src/crates/actinv-cli)\n    Finished `release` profile [optimized] target(s) in 4m 38s\n"
+  },
+  "candidate": {
+   "binary": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/release/actinv",
+   "binary_sha256": "515ee61d173dd698c1e04100885efe28d8512a6e4f33b52205db7db4e9a83d53",
+   "exit": 0,
+   "git_dirty": "",
+   "git_head": "bcc2bb4bcc335513177977d26e81b6586605daf7",
+   "stderr": "iling unicode-ident v1.0.24\n   Compiling typenum v1.20.1\n   Compiling adler2 v2.0.1\n   Compiling miniz_oxide v0.8.9\n   Compiling ring v0.17.14\n   Compiling serde_core v1.0.229\n   Compiling itoa v1.0.18\n   Compiling crossbeam-deque v0.8.7\n   Compiling autocfg v1.5.1\n   Compiling num-traits v0.2.19\n   Compiling flate2 v1.1.9\n   Compiling zmij v1.0.23\n   Compiling rayon-core v1.13.0\n   Compiling zeroize v1.9.0\n   Compiling rustls-pki-types v1.15.1\n   Compiling getrandom v0.2.17\n   Compiling syn v3.0.4\n   Compiling block-buffer v0.10.4\n   Compiling crypto-common v0.1.7\n   Compiling memchr v2.8.3\n   Compiling untrusted v0.9.0\n   Compiling libm v0.2.16\n   Compiling serde v1.0.229\n   Compiling serde_json v1.0.151\n   Compiling equivalent v1.0.2\n   Compiling httparse v1.10.1\n   Compiling hashbrown v0.17.1\n   Compiling indexmap v2.14.0\n   Compiling digest v0.10.7\n   Compiling serde_derive v1.0.229\n   Compiling typed-path v0.12.3\n   Compiling rustls v0.23.45\n   Compiling bytes v1.12.1\n   Compiling cpufeatures v0.2.17\n   Compiling hdf5-pure v0.39.0\n   Compiling log v0.4.34\n   Compiling either v1.18.0\n   Compiling rayon v1.12.0\n   Compiling sha2 v0.10.9\n   Compiling http v1.5.0\n   Compiling zip v9.0.4\n   Compiling num-complex v0.4.6\n   Compiling rustls-webpki v0.103.15\n   Compiling once_cell v1.21.4\n   Compiling base64 v0.23.1\n   Compiling byteorder v1.5.0\n   Compiling subtle v2.6.1\n   Compiling ureq-proto v0.6.1\n   Compiling actinv-data v1.7.2 (/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/crates/actinv-data)\n   Compiling webpki-roots v1.0.9\n   Compiling percent-encoding v2.3.2\n   Compiling utf8-zero v0.8.1\n   Compiling ureq v3.4.0\n   Compiling actinv-core v1.7.2 (/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/crates/actinv-core)\n   Compiling actinv-cli v1.7.2 (/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/crates/actinv-cli)\n    Finished `release` profile [optimized] target(s) in 4m 24s\n"
+  },
+  "cgroup": {
+   "cpu_max": "200000 100000",
+   "memory_max": "6442450944",
+   "memory_swap_max": "0",
+   "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p156219-i4345251.scope",
+   "pids_max": "128"
+  }
+ },
+ "observe": {
+  "cgroup": {
+   "cpu_max": "200000 100000",
+   "memory_max": "6442450944",
+   "memory_swap_max": "0",
+   "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p156219-i4345251.scope",
+   "pids_max": "128"
+  },
+  "git_head": "bcc2bb4bcc335513177977d26e81b6586605daf7",
+  "runs": {
+   "baseline_A": {
+    "binary": "baseline",
+    "binary_sha256": "81c3e54dbedc7e31bbfa54098dff39d294cd2c4b25082e3d45de7310d310a1b0",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/baseline_A.json",
+    "output_sha256": "9d954c6e23d48c3dea69b69e43c6148b923730a744b421286930d37e94f42c60",
+    "problem": "A",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/problem_A.json",
+    "spec_sha256": "0a72731e1e5057ef5aa31b39232eb7a2f54876f1d43d48544399a534eea69068",
+    "stderr": "4 steps, 55 of 3873 states, 13502.2 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/baseline_A.json\n"
+   },
+   "baseline_B": {
+    "binary": "baseline",
+    "binary_sha256": "81c3e54dbedc7e31bbfa54098dff39d294cd2c4b25082e3d45de7310d310a1b0",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/baseline_B.json",
+    "output_sha256": "70f2c509c8f2a0bc4842972f44873ce7d7924b8caa6d57b297437caa2373d212",
+    "problem": "B",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/problem_B.json",
+    "spec_sha256": "03c86bbd4ff19a2a2963721b39a9f03269d369b72091718e884895e01559988f",
+    "stderr": "4 steps, 225 of 3873 states, 65151.6 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/baseline_B.json\n"
+   },
+   "baseline_C": {
+    "binary": "baseline",
+    "binary_sha256": "81c3e54dbedc7e31bbfa54098dff39d294cd2c4b25082e3d45de7310d310a1b0",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/baseline_C.json",
+    "output_sha256": "9886a84a460a8ccb0c497cb0baa166b0a6b397b7286adc74642ba1149886d8b3",
+    "problem": "C",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/problem_C.json",
+    "spec_sha256": "ec2f3b70f6cb74a60ca99bf26e94032099fc941ceaa210547857694a234ffff6",
+    "stderr": "3 steps, 268 of 3873 states, 59557.3 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/baseline_C.json\n"
+   },
+   "candidate_A": {
+    "binary": "candidate",
+    "binary_sha256": "515ee61d173dd698c1e04100885efe28d8512a6e4f33b52205db7db4e9a83d53",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/candidate_A.json",
+    "output_sha256": "48fc8b6fc3dafd1c2d414b30f8469f42fd80f6cd39b84363a9962b08a0e5aa77",
+    "problem": "A",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/problem_A.json",
+    "spec_sha256": "0a72731e1e5057ef5aa31b39232eb7a2f54876f1d43d48544399a534eea69068",
+    "stderr": "4 steps, 55 of 3873 states, 8080.1 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/candidate_A.json\n"
+   },
+   "candidate_B": {
+    "binary": "candidate",
+    "binary_sha256": "515ee61d173dd698c1e04100885efe28d8512a6e4f33b52205db7db4e9a83d53",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/candidate_B.json",
+    "output_sha256": "d36f8ec8a97de702d4b56b97852d0e65f6c45341c9fd32f81dc993346324c691",
+    "problem": "B",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/problem_B.json",
+    "spec_sha256": "03c86bbd4ff19a2a2963721b39a9f03269d369b72091718e884895e01559988f",
+    "stderr": "4 steps, 225 of 3873 states, 77003.9 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/candidate_B.json\n"
+   },
+   "candidate_C": {
+    "binary": "candidate",
+    "binary_sha256": "515ee61d173dd698c1e04100885efe28d8512a6e4f33b52205db7db4e9a83d53",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/candidate_C.json",
+    "output_sha256": "19fa9468020e8add94ffcc32a4f18879156d4639ba6628add1aa4ec23a6bb332",
+    "problem": "C",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/problem_C.json",
+    "spec_sha256": "ec2f3b70f6cb74a60ca99bf26e94032099fc941ceaa210547857694a234ffff6",
+    "stderr": "3 steps, 268 of 3873 states, 61238.2 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p199-work/candidate_C.json\n"
+   }
+  }
+ },
+ "pins": {
+  "activation": "ec4c72bf598dc8ad3d533d9cfafdcf493e2d1f949a3e4db6251495659b68cc44",
+  "bracket": "32811eb64f86bd8457ca0b68b708268be4721dfd4af78348b1fc81c47d191f25",
+  "cov_v120": "c19dec86b44ad5d90b66c9ab94d53e18641a1d354a89402a4da7986b6c530cde",
+  "cov_v130": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859"
+ },
+ "schema": "actinv-p199-record-1"
+}
