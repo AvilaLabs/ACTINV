@@ -639,7 +639,7 @@ impl PreparedRun {
                     .map_or(0, |r| r.parameters.len()),
                 uncertainty_runtime
                     .as_ref()
-                    .map_or(0, |r| r.covariance_barn2.len()),
+                    .map_or(0, |r| r.covariance.stored()),
                 uncertainty_runtime
                     .as_ref()
                     .map_or(0, |r| r.covered_parameter_positions.len()),

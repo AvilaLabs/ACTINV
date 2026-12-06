@@ -21,6 +21,7 @@ mod collapse;
 mod grid;
 mod npz;
 mod parse;
+mod sparse;
 mod store;
 #[cfg(test)]
 mod tests;
@@ -28,6 +29,7 @@ mod tests;
 use self::cache::{build_source, ensure_cache};
 pub use self::npz::{read_npz, write_npz};
 pub use self::parse::parse_mf33;
+pub use self::sparse::SparseCovariance;
 
 const COMPONENT_COLUMNS: usize = 9;
 // Bump when parsing, target mapping or per-source sidecar storage changes. Aggregation,
@@ -132,6 +134,43 @@ pub struct CollapsedCovariance {
     /// Measured before block exclusions are applied.
     pub maximum_asymmetry_barn2: f64,
     pub excluded_blocks: Vec<ExcludedBlock>,
+}
+
+/// `CollapsedCovariance` with the covariance held sparse: the same fields, and every stored entry bit-identical to the
+/// dense matrix's, without ever allocating the `n x n` matrix.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SparseCollapsedCovariance {
+    /// Activation-library row index for each matrix parameter.
+    pub row_indices: Vec<usize>,
+    /// Spectrum index for each matrix parameter: 0 is the base spectrum.
+    pub param_spectrum: Vec<usize>,
+    pub one_group_barns: Vec<f64>,
+    /// As `CollapsedCovariance::uncovered_rate_fraction`.
+    pub uncovered_rate_fraction: Vec<f64>,
+    /// The covariance matrix in barn^2; positions not stored are zero.
+    pub covariance: SparseCovariance,
+    pub uncovered_rows: Vec<usize>,
+    pub absent_cross_parameter_pairs: usize,
+    /// Measured before block exclusions are applied.
+    pub maximum_asymmetry_barn2: f64,
+    pub excluded_blocks: Vec<ExcludedBlock>,
+}
+
+impl SparseCollapsedCovariance {
+    /// The same collapse with the covariance as a dense row-major matrix.
+    pub fn into_dense(self) -> CollapsedCovariance {
+        CollapsedCovariance {
+            covariance_barn2: self.covariance.to_dense(),
+            row_indices: self.row_indices,
+            param_spectrum: self.param_spectrum,
+            one_group_barns: self.one_group_barns,
+            uncovered_rate_fraction: self.uncovered_rate_fraction,
+            uncovered_rows: self.uncovered_rows,
+            absent_cross_parameter_pairs: self.absent_cross_parameter_pairs,
+            maximum_asymmetry_barn2: self.maximum_asymmetry_barn2,
+            excluded_blocks: self.excluded_blocks,
+        }
+    }
 }
 
 /// Settings of a covariance-sidecar build: worker count, cache directory and an optional MF=33 override
@@ -259,6 +298,7 @@ pub fn covariance_fingerprint() -> String {
     hash.update(include_bytes!("covariance/grid.rs"));
     hash.update(include_bytes!("covariance/npz.rs"));
     hash.update(include_bytes!("covariance/parse.rs"));
+    hash.update(include_bytes!("covariance/sparse.rs"));
     hash.update(include_bytes!("covariance/store.rs"));
     hash.update(include_bytes!("covariance/tests.rs"));
     hash.update(include_bytes!("endf.rs"));

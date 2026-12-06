@@ -99,7 +99,7 @@ impl PreparedRun {
                 let phis: Vec<&[f64]> = std::iter::once(phi)
                     .chain(extra_spectra.iter().copied())
                     .collect();
-                let mut collapsed = prepared.library.collapse_weighted_multi(
+                let mut collapsed = prepared.library.collapse_weighted_multi_sparse(
                     dense_library,
                     &phis,
                     &active_rows,
@@ -162,9 +162,9 @@ impl PreparedRun {
                         lib_targets,
                         &collapsed.row_indices,
                         &collapsed.one_group_barns,
-                        &collapsed.covariance_barn2,
+                        &collapsed.covariance,
                     )?;
-                    crate::overrides::rescale_covariance(&mut collapsed.covariance_barn2, &scale);
+                    collapsed.covariance.rescale(&scale);
                     override_ledger.extend(records);
                 }
                 if options.require_complete && !collapsed.uncovered_rows.is_empty() {
@@ -223,7 +223,7 @@ impl PreparedRun {
                 for spectrum in 0..n_spectra {
                     for (pi, &row_index) in collapsed.row_indices[..n_cov].iter().enumerate() {
                         let diag = spectrum * n_cov + pi;
-                        if collapsed.covariance_barn2[diag * n_cov_total + diag] == 0.0 {
+                        if collapsed.covariance.diag(diag) == 0.0 {
                             zero_variance_pairs.insert((spectrum, row_index));
                         }
                     }
@@ -440,33 +440,9 @@ impl PreparedRun {
                         },
                     ));
                 }
-                // Restricted runs contract the quadratic form over nonzero
-                // covariance entries only — MF=33 blocks are block-sparse, so
-                // on wide-coverage chains this replaces a covered^2 scan per
-                // response with one per stored pair. Row-major traversal is
-                // bitwise-identical to the dense loop's nonzero terms.
-                let (covariance_barn2, covariance_pairs) = if restrict {
-                    let mut pairs = Vec::with_capacity(collapsed.covariance_barn2.len() / 16);
-                    for row in 0..n_cov_total {
-                        let base = row * n_cov_total;
-                        for (column, &value) in collapsed.covariance_barn2[base..base + n_cov_total]
-                            .iter()
-                            .enumerate()
-                        {
-                            if value != 0.0 {
-                                pairs.push((row as u32, column as u32, value));
-                            }
-                        }
-                    }
-                    (Vec::new(), Some(pairs))
-                } else {
-                    (collapsed.covariance_barn2, None)
-                };
                 Some(UncertaintyRuntime {
                     tangents: vec![vec![0.0; m]; propagated_parameter_positions.len()],
                     propagated_parameter_positions,
-                    contract_pairs: covariance_pairs.is_some(),
-                    covariance_pairs: covariance_pairs.unwrap_or_default(),
                     directions,
                     parameter_spectrum,
                     decay_channel_requested,
@@ -479,7 +455,7 @@ impl PreparedRun {
                     yield_parameters,
                     flux_parameters,
                     covered_parameter_positions,
-                    covariance_barn2,
+                    covariance: collapsed.covariance,
                     uncovered_library_rows: collapsed.uncovered_rows,
                     absent_cross_parameter_pairs: collapsed.absent_cross_parameter_pairs,
                     maximum_covariance_asymmetry_barn2: collapsed.maximum_asymmetry_barn2,
@@ -519,9 +495,7 @@ impl PreparedRun {
                     yield_parameters: Vec::new(),
                     flux_parameters,
                     covered_parameter_positions: Vec::new(),
-                    covariance_barn2: Vec::new(),
-                    covariance_pairs: Vec::new(),
-                    contract_pairs: false,
+                    covariance: covariance::SparseCovariance::zeros(0),
                     uncovered_library_rows: Vec::new(),
                     absent_cross_parameter_pairs: 0,
                     maximum_covariance_asymmetry_barn2: 0.0,

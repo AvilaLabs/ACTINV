@@ -560,3 +560,191 @@ fn joint_collapse_is_cross_spectrum_consistent() {
         }
     }
 }
+
+/// Several targets: a covered pair of reactions with a cross block, a target whose self block is asymmetric (so
+/// excluded), and a target with an LB=8 short-range component.
+fn multi_target_fixture() -> (CovarianceLibrary, Library) {
+    let relative = |mat, mt, mt1, values: Vec<f64>| {
+        (
+            mat,
+            ParsedComponent {
+                mat: mat as i32 + 1,
+                mt,
+                mt1,
+                lb: 5,
+                kind: ComponentKind::Relative,
+                row_grid: vec![1.0, 3.0, 5.0],
+                column_grid: vec![1.0, 3.0, 5.0],
+                values,
+            },
+        )
+    };
+    let components = vec![
+        relative(0, 102, 102, vec![0.04, 0.01, 0.01, 0.09]),
+        relative(0, 16, 16, vec![0.02, 0.0, 0.0, 0.05]),
+        relative(0, 16, 102, vec![0.001, 0.002, 0.003, 0.004]),
+        relative(1, 102, 102, vec![0.04, 0.03, 0.01, 0.09]),
+        (
+            2,
+            ParsedComponent {
+                mat: 3,
+                mt: 32,
+                mt1: 32,
+                lb: 8,
+                kind: ComponentKind::ShortRange8,
+                row_grid: vec![1.0, 5.0],
+                column_grid: vec![1.0, 5.0],
+                values: vec![0.25],
+            },
+        ),
+    ];
+    let covariance = CovarianceLibrary::from_parsed(components).unwrap();
+    let row = |target, mt, zap, lfs, lmf| crate::library::Row {
+        target,
+        mt,
+        zap,
+        lfs,
+        lmf,
+    };
+    let activation = Library {
+        rows: vec![
+            row(0, 102, -1, -1, 0),
+            row(0, 102, 26057, 0, 3),
+            row(0, 16, -1, -1, 0),
+            row(1, 102, -1, -1, 0),
+            row(1, 102, 27060, 0, 3),
+            row(2, 32, -1, -1, 0),
+            row(2, 32, 41095, 0, 10),
+        ],
+        sig: vec![
+            2.0, 4.0, 2.0, 4.0, 1.0, 3.0, 2.0, 4.0, 1.0, 2.0, 1.5, 2.5, 1.5, 2.5,
+        ],
+        ngroups: 2,
+        bounds: vec![1.0, 2.0, 5.0],
+    };
+    (covariance, activation)
+}
+
+#[test]
+fn sparse_collapse_equals_the_independent_sparse_assembly_and_the_dense_form_bitwise() {
+    let (covariance, activation) = multi_target_fixture();
+    let (phi_a, phi_b) = ([1.0, 3.0], [0.0, 4.0]);
+    let rows = [0, 1, 2, 3, 4, 5, 6];
+    let scale = |row: usize, group: usize| 1.0 - 0.1 * ((row + group) % 3) as f64;
+    let sparse = covariance
+        .collapse_weighted_multi_sparse(&activation, &[&phi_a, &phi_b], &rows, &scale)
+        .unwrap();
+    let dense = covariance
+        .collapse_weighted_multi(&activation, &[&phi_a, &phi_b], &rows, &scale)
+        .unwrap();
+    let reference = covariance
+        .collapse_sparse_weighted_multi(&activation, &[&phi_a, &phi_b], &rows, &scale)
+        .unwrap();
+    let size = sparse.row_indices.len();
+    assert_eq!(size, 14);
+    assert!(sparse
+        .excluded_blocks
+        .iter()
+        .any(|block| block.target == 1 && block.reason == "asymmetric_block"));
+    assert_eq!(sparse.excluded_blocks, reference.excluded_blocks);
+    assert_eq!(sparse.excluded_blocks, dense.excluded_blocks);
+    assert_eq!(
+        sparse.maximum_asymmetry_barn2.to_bits(),
+        reference.maximum_asymmetry_barn2.to_bits()
+    );
+    assert_eq!(
+        sparse.absent_cross_parameter_pairs,
+        reference.absent_cross_parameter_pairs
+    );
+    assert_eq!(sparse.uncovered_rows, reference.uncovered_rows);
+    assert_eq!(sparse.row_indices, reference.row_indices);
+    let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(
+        bits(&sparse.one_group_barns),
+        bits(&reference.one_group_barns)
+    );
+    assert_eq!(
+        bits(&sparse.uncovered_rate_fraction),
+        bits(&dense.uncovered_rate_fraction)
+    );
+    // Every position matches both the independent assembly and the dense form, bit for bit.
+    let mut nonzero = 0;
+    for row in 0..size {
+        for column in 0..size {
+            let value = sparse.covariance.get(row, column);
+            let want = reference
+                .entries
+                .get(&(row, column))
+                .copied()
+                .unwrap_or(0.0);
+            assert_eq!(value.to_bits(), want.to_bits(), "({row}, {column})");
+            assert_eq!(
+                value.to_bits(),
+                dense.covariance_barn2[row * size + column].to_bits()
+            );
+            nonzero += usize::from(value != 0.0);
+        }
+    }
+    assert!(nonzero > 0 && nonzero < size * size);
+    assert_eq!(sparse.covariance.stored(), nonzero);
+    // The excluded target's parameters (rows 3, 4 under both spectra) have all-zero rows.
+    for parameter in [3, 4, 10, 11] {
+        assert_eq!(sparse.covariance.row(parameter).0.len(), 0);
+    }
+}
+
+#[test]
+fn sparse_contraction_matches_the_dense_loop_bitwise_including_zero_rows() {
+    let (covariance, activation) = multi_target_fixture();
+    let (phi_a, phi_b) = ([1.0, 3.0], [0.0, 4.0]);
+    let rows = [0, 1, 2, 3, 4, 5, 6];
+    let sparse = covariance
+        .collapse_weighted_multi_sparse(&activation, &[&phi_a, &phi_b], &rows, &|_, _| 1.0)
+        .unwrap();
+    let size = sparse.row_indices.len();
+    let dense = sparse.covariance.to_dense();
+    // Negative entries make a skipped zero term -0.0 in the dense loop.
+    let s: Vec<f64> = (0..size)
+        .map(|i| (i as f64 - 6.5) * 0.37 * if i % 2 == 0 { 1.0 } else { -1.0 })
+        .collect();
+    for row in 0..size {
+        let mut want = 0.0;
+        for (column, &s_j) in s.iter().enumerate() {
+            want += dense[row * size + column] * s_j;
+        }
+        assert_eq!(
+            sparse.covariance.row_dot(row, &s).to_bits(),
+            want.to_bits(),
+            "row {row}"
+        );
+    }
+    // The quadratic form, as `propagated_variance` accumulates it.
+    let (mut dense_sum, mut sparse_sum) = (0.0, 0.0);
+    for row in 0..size {
+        for column in 0..size {
+            dense_sum += s[row] * dense[row * size + column] * s[column];
+        }
+    }
+    for (row, column, value) in sparse.covariance.iter() {
+        sparse_sum += s[row] * value * s[column];
+    }
+    assert_eq!(dense_sum.to_bits(), sparse_sum.to_bits());
+    // Rescaling stored entries matches rescaling the dense matrix.
+    let scale: Vec<f64> = (0..size).map(|i| 0.5 + i as f64 * 0.125).collect();
+    let mut rescaled = sparse.covariance;
+    rescaled.rescale(&scale);
+    let mut dense_rescaled = dense;
+    for i in 0..size {
+        for j in 0..size {
+            dense_rescaled[i * size + j] *= scale[i] * scale[j];
+        }
+    }
+    for i in 0..size {
+        for j in 0..size {
+            assert_eq!(
+                rescaled.get(i, j).to_bits(),
+                dense_rescaled[i * size + j].to_bits()
+            );
+        }
+    }
+}

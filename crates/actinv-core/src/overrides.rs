@@ -6,6 +6,7 @@
 //! (reaction rates, burn-up optical depth, mode selection) sees one consistent value; a half-life
 //! override is applied by the run as a decay-constant factor on the prepared chain.
 use crate::spec::NamedOverride;
+use actinv_data::covariance::SparseCovariance;
 use actinv_data::library::{ReactionLibrary, Row};
 use std::collections::HashMap;
 
@@ -267,9 +268,9 @@ impl ReactionLibrary for OverriddenLibrary<'_> {
 /// Per-parameter scale factors realising the `cross_section_uncertainty` overrides (`ADCROSS`).
 ///
 /// `row_indices[i]`/`one_group_barns[i]` are the library row and nominal collapsed value of
-/// covariance parameter `i`, and `covariance` is the dense row-major matrix over those
+/// covariance parameter `i`, and `covariance` is the sparse matrix over those
 /// parameters. A covered parameter of the named reaction gets the factor that makes its relative
-/// standard deviation `value`; with the matrix rescaled by [`rescale_covariance`] the
+/// standard deviation `value`; with the matrix rescaled by [`SparseCovariance::rescale`] the
 /// correlations are unchanged. Returns the factors and one ledger record per override.
 pub(crate) fn uncertainty_scales(
     overrides: &[NamedOverride],
@@ -277,10 +278,10 @@ pub(crate) fn uncertainty_scales(
     targets: &[(i32, i32)],
     row_indices: &[usize],
     one_group_barns: &[f64],
-    covariance: &[f64],
+    covariance: &SparseCovariance,
 ) -> Result<(Vec<f64>, Vec<serde_json::Value>), String> {
     let n = row_indices.len();
-    if one_group_barns.len() != n || covariance.len() != n * n {
+    if one_group_barns.len() != n || covariance.size() != n {
         return Err("covariance parameter bookkeeping is inconsistent".into());
     }
     let mut scale = vec![1.0; n];
@@ -295,7 +296,7 @@ pub(crate) fn uncertainty_scales(
             if !matched.contains(row) {
                 continue;
             }
-            let variance = covariance[parameter * n + parameter];
+            let variance = covariance.diag(parameter);
             if variance > 0.0 {
                 scale[parameter] = item.value * one_group_barns[parameter] / variance.sqrt();
                 rescaled += 1;
@@ -320,16 +321,6 @@ pub(crate) fn uncertainty_scales(
         }));
     }
     Ok((scale, records))
-}
-
-/// Multiplies a dense row-major `scale.len()`-square covariance by `scale[i] * scale[j]`.
-pub(crate) fn rescale_covariance(covariance: &mut [f64], scale: &[f64]) {
-    let n = scale.len();
-    for (i, scale_i) in scale.iter().enumerate() {
-        for (j, scale_j) in scale.iter().enumerate() {
-            covariance[i * n + j] *= scale_i * scale_j;
-        }
-    }
 }
 
 #[cfg(test)]
@@ -505,7 +496,7 @@ mod tests {
                 lmf: 3,
             },
         ];
-        let mut covariance = vec![1.0, 0.15, 0.15, 0.09];
+        let mut covariance = SparseCovariance::from_dense(2, &[1.0, 0.15, 0.15, 0.09]);
         let (scale, records) = uncertainty_scales(
             &[item("cross_section_uncertainty", Some(102), 0.05)],
             &rows,
@@ -518,10 +509,11 @@ mod tests {
         // sigma_nom * 5 % = 0.5 b, against the declared 1 b: factor 0.5; the other row untouched.
         assert_eq!(scale, vec![0.5, 1.0]);
         assert_eq!(records[0]["parameters_rescaled"], 1);
-        rescale_covariance(&mut covariance, &scale);
-        assert!((covariance[0] - 0.25).abs() < 1e-15);
-        assert!((covariance[3] - 0.09).abs() < 1e-15);
-        let correlation = covariance[1] / (covariance[0].sqrt() * covariance[3].sqrt());
+        covariance.rescale(&scale);
+        assert!((covariance.get(0, 0) - 0.25).abs() < 1e-15);
+        assert!((covariance.get(1, 1) - 0.09).abs() < 1e-15);
+        let correlation =
+            covariance.get(0, 1) / (covariance.get(0, 0).sqrt() * covariance.get(1, 1).sqrt());
         assert!((correlation - 0.5).abs() < 1e-15, "{correlation}");
         // No covered parameter of the reaction: named error.
         assert!(uncertainty_scales(
@@ -530,7 +522,7 @@ mod tests {
             &TARGETS,
             &[0, 1],
             &[10.0, 3.0],
-            &[1.0, 0.0, 0.0, 0.09],
+            &SparseCovariance::from_dense(2, &[1.0, 0.0, 0.0, 0.09]),
         )
         .is_err());
     }
@@ -638,6 +630,7 @@ mod tests {
             0.1, 4.0, 0.3, //
             0.2, 0.3, 9.0,
         ];
+        let covariance = SparseCovariance::from_dense(3, &covariance);
         let (scale, records) = uncertainty_scales(
             &[item("cross_section_uncertainty", Some(102), 0.05)],
             library().rows(),
@@ -665,6 +658,7 @@ mod tests {
             0.0, 0.0, 0.0, //
             0.0, 0.0, 9.0,
         ];
+        let covariance = SparseCovariance::from_dense(3, &covariance);
         let (scale, records) = uncertainty_scales(
             &[item("cross_section_uncertainty", Some(102), 0.05)],
             library().rows(),
@@ -692,18 +686,18 @@ mod tests {
             &TARGETS,
             &[0, 1, 2],
             &[10.0, 6.0],
-            &[1.0; 9],
+            &SparseCovariance::from_dense(3, &[1.0; 9]),
         )
         .unwrap_err();
         assert!(error.contains("inconsistent"), "{error}");
-        // covariance length 6 = n + n, not n * n = 9, barns right
+        // covariance of order 2, not 3, barns right
         let error = uncertainty_scales(
             &overrides,
             library.rows(),
             &TARGETS,
             &[0, 1, 2],
             &[10.0, 6.0, 4.0],
-            &[1.0; 6],
+            &SparseCovariance::from_dense(2, &[1.0; 4]),
         )
         .unwrap_err();
         assert!(error.contains("inconsistent"), "{error}");

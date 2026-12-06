@@ -595,6 +595,48 @@ pub fn propagated_variance_pairs(
     }
 }
 
+/// `propagated_variance` over a sparse covariance, traversed row-major in ascending column order. The dense loop's
+/// skipped terms are exact zeros, which leave sums that start at +0.0 unchanged, so for finite sensitivities (checked
+/// here) the two results are bitwise identical.
+pub fn propagated_variance_sparse(
+    sensitivities: &[f64],
+    covariance: &actinv_data::covariance::SparseCovariance,
+) -> Result<(f64, f64), String> {
+    let size = sensitivities.len();
+    if covariance.size() != size {
+        return Err(format!(
+            "covariance has order {} for {size} sensitivities",
+            covariance.size()
+        ));
+    }
+    if sensitivities.iter().any(|value| !value.is_finite())
+        || covariance.iter().any(|(_, _, value)| !value.is_finite())
+    {
+        return Err("nonfinite sensitivity or covariance component".into());
+    }
+    let mut variance = 0.0;
+    let mut absolute_sum = 0.0;
+    for (row, column, value) in covariance.iter() {
+        let term = sensitivities[row] * value * sensitivities[column];
+        variance += term;
+        absolute_sum += term.abs();
+    }
+    if !variance.is_finite() || !absolute_sum.is_finite() {
+        return Err("propagated response variance overflowed".into());
+    }
+    let tolerance = 128.0 * f64::EPSILON * absolute_sum;
+    if variance < -tolerance {
+        return Err(format!(
+            "materially negative propagated response variance {variance:.17e} (round-off bound {tolerance:.17e})"
+        ));
+    }
+    if variance < 0.0 {
+        Ok((0.0, -variance))
+    } else {
+        Ok((variance, 0.0))
+    }
+}
+
 /// The standard-normal multiplier of a two-sided interval at the given confidence level.
 pub fn normal_multiplier(confidence_level: f64) -> f64 {
     let target = 0.5 * (1.0 + confidence_level);
@@ -1057,7 +1099,29 @@ mod tests {
         assert!(propagated_variance_pairs(&sensitivities, &[(5, 0, 1.0)]).is_err());
         assert!(propagated_variance_pairs(&sensitivities, &[(0, 0, f64::NAN)]).is_err());
     }
-    use super::{propagated_variance, propagated_variance_pairs};
+    use super::{propagated_variance, propagated_variance_pairs, propagated_variance_sparse};
+
+    #[test]
+    fn sparse_covariance_variance_is_bitwise_identical_to_dense() {
+        let size = 5;
+        let mut covariance = vec![0.0; size * size];
+        for (row, column, value) in [
+            (0, 0, 2.5e-3),
+            (0, 1, -7.25e-4),
+            (1, 0, -7.25e-4),
+            (1, 1, 1.125e-3),
+            (3, 3, 4.0e-2),
+        ] {
+            covariance[row * size + column] = value;
+        }
+        let sparse = actinv_data::covariance::SparseCovariance::from_dense(size, &covariance);
+        let sensitivities = [3.0e-1, -1.7, 4.4e2, 2.0e-5, -6.5e-1];
+        let dense = propagated_variance(&sensitivities, &covariance).unwrap();
+        let result = propagated_variance_sparse(&sensitivities, &sparse).unwrap();
+        assert_eq!(dense.0.to_bits(), result.0.to_bits());
+        assert_eq!(dense.1.to_bits(), result.1.to_bits());
+        assert!(propagated_variance_sparse(&sensitivities[..4], &sparse).is_err());
+    }
 
     #[test]
     fn cross_covariance_is_retained() {

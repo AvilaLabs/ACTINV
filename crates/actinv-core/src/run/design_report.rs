@@ -195,11 +195,7 @@ pub(super) fn build_design(
     // the per-reaction block solves.
     let mut sigma_s = vec![0.0; n_covered];
     for (row, slot) in sigma_s.iter_mut().enumerate() {
-        let mut value = 0.0;
-        for (column, &s_j) in covered_sensitivity.iter().enumerate() {
-            value += runtime.covariance_barn2[row * n_covered + column] * s_j;
-        }
-        *slot = value;
+        *slot = runtime.covariance.row_dot(row, &covered_sensitivity);
     }
 
     let mut parameter_entries: Vec<DesignParameterEntry> = Vec::new();
@@ -221,7 +217,7 @@ pub(super) fn build_design(
         if parameter.covariance_excluded {
             continue;
         }
-        let sigma_ii = runtime.covariance_barn2[row * n_covered + row];
+        let sigma_ii = runtime.covariance.diag(row);
         let variance_share = covered_sensitivity[row] * sigma_s[row];
         if !sigma_ii.is_finite() || sigma_ii <= 0.0 {
             continue;
@@ -318,7 +314,7 @@ pub(super) fn build_design(
         let mut block = vec![0.0; n * n];
         for (a, &row_a) in rows.iter().enumerate() {
             for (b, &row_b) in rows.iter().enumerate() {
-                block[a * n + b] = runtime.covariance_barn2[row_a * n_covered + row_b];
+                block[a * n + b] = runtime.covariance.get(row_a, row_b);
             }
         }
         let rhs: Vec<f64> = rows.iter().map(|&row| sigma_s[row]).collect();

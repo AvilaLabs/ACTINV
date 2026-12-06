@@ -283,6 +283,22 @@ impl CovarianceLibrary {
         selected_rows: &[usize],
         row_scale: &dyn Fn(usize, usize) -> f64,
     ) -> Result<CollapsedCovariance, String> {
+        self.collapse_weighted_multi_sparse(library, phis, selected_rows, row_scale)
+            .map(SparseCollapsedCovariance::into_dense)
+    }
+
+    /// `collapse_weighted_multi` with the covariance kept sparse, never allocating the `size²` matrix. Parameters
+    /// of different targets are never coupled, so each target's rows and columns are assembled in a small dense
+    /// block over just that target's parameters, accumulating every component in the same order as one big matrix
+    /// would; the blocks are then diagnosed, excluded and emitted as sparse rows. Every stored value is the one the
+    /// dense matrix holds at that position, and every position not stored is +0.0 there.
+    pub fn collapse_weighted_multi_sparse(
+        &self,
+        library: &Library,
+        phis: &[&[f64]],
+        selected_rows: &[usize],
+        row_scale: &dyn Fn(usize, usize) -> f64,
+    ) -> Result<SparseCollapsedCovariance, String> {
         self.validate()?;
         library.validate()?;
         if phis.is_empty() {
@@ -394,14 +410,13 @@ impl CovarianceLibrary {
             }
             uncovered_rate_fraction.push(if all > 0.0 { outside / all } else { 0.0 });
         }
-        let mut covariance_barn2 = vec![0.0; size * size];
         if totals.iter().all(|total| *total == 0.0) {
-            return Ok(CollapsedCovariance {
+            return Ok(SparseCollapsedCovariance {
                 row_indices,
                 param_spectrum,
                 one_group_barns,
                 uncovered_rate_fraction,
-                covariance_barn2,
+                covariance: SparseCovariance::zeros(size),
                 uncovered_rows,
                 absent_cross_parameter_pairs: n_covered * n_covered.saturating_sub(1) / 2,
                 maximum_asymmetry_barn2: 0.0,
@@ -409,13 +424,24 @@ impl CovarianceLibrary {
             });
         }
         let mut by_key: BTreeMap<(usize, i32), Vec<usize>> = BTreeMap::new();
+        // Each target's parameters in ascending order, and every parameter's position among them.
+        let mut by_target_params: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        let mut local = vec![0usize; size];
         for (parameter, &row_index) in row_indices.iter().enumerate() {
             let row = library.rows[row_index];
             by_key
                 .entry((row.target, row.mt))
                 .or_default()
                 .push(parameter);
+            let params = by_target_params.entry(row.target).or_default();
+            local[parameter] = params.len();
+            params.push(parameter);
         }
+        // One dense row-major block per target, over that target's parameters only.
+        let mut blocks: BTreeMap<usize, Vec<f64>> = by_target_params
+            .iter()
+            .map(|(&target, params)| (target, vec![0.0; params.len() * params.len()]))
+            .collect();
         let represented_pairs: BTreeSet<(usize, i32, i32)> = self
             .components
             .iter()
@@ -435,6 +461,7 @@ impl CovarianceLibrary {
             let Some(right_parameters) = by_key.get(&(component.target, component.mt1)) else {
                 continue;
             };
+            let width = by_target_params[&component.target].len();
             for &left_parameter in left_parameters {
                 let left_row = row_indices[left_parameter];
                 let left_spectrum = param_spectrum[left_parameter];
@@ -475,20 +502,26 @@ impl CovarianceLibrary {
                     };
                     let value =
                         self.component_value(component, library, &left, &right, &mut vector_cache)?;
-                    covariance_barn2[left_parameter * size + right_parameter] += value;
+                    let block = blocks
+                        .get_mut(&component.target)
+                        .expect("a block exists for every covered target");
+                    block[local[left_parameter] * width + local[right_parameter]] += value;
                     if component.mt != component.mt1 {
-                        covariance_barn2[right_parameter * size + left_parameter] += value;
+                        block[local[right_parameter] * width + local[left_parameter]] += value;
                     }
                 }
             }
         }
+        // Parameters of different targets are never coupled, so every pair across targets is exactly zero and the
+        // largest asymmetry is the largest over each target's block.
         let mut maximum_asymmetry_barn2 = 0.0f64;
-        for left in 0..size {
-            for right in left + 1..size {
-                maximum_asymmetry_barn2 = maximum_asymmetry_barn2.max(
-                    (covariance_barn2[left * size + right] - covariance_barn2[right * size + left])
-                        .abs(),
-                );
+        for (target, block) in &blocks {
+            let width = by_target_params[target].len();
+            for left in 0..width {
+                for right in left + 1..width {
+                    maximum_asymmetry_barn2 = maximum_asymmetry_barn2
+                        .max((block[left * width + right] - block[right * width + left]).abs());
+                }
             }
         }
         let mut absent_cross_parameter_pairs = 0usize;
@@ -522,6 +555,8 @@ impl CovarianceLibrary {
         }
         let mut excluded_blocks = Vec::new();
         for (&target, mts) in &by_target {
+            let target_block = &blocks[&target];
+            let width = by_target_params[&target].len();
             for (a_index, &mt_a) in mts.iter().enumerate() {
                 for &mt_b in &mts[a_index..] {
                     let is_self = mt_a == mt_b;
@@ -539,8 +574,8 @@ impl CovarianceLibrary {
                     let mut symmetric = vec![0.0f64; n * n];
                     for (i, &pi) in joint.iter().enumerate() {
                         for (j, &pj) in joint.iter().enumerate() {
-                            let bij = covariance_barn2[pi * size + pj];
-                            let bji = covariance_barn2[pj * size + pi];
+                            let bij = target_block[local[pi] * width + local[pj]];
+                            let bji = target_block[local[pj] * width + local[pi]];
                             max_asymmetry = max_asymmetry.max((bij - bji).abs());
                             max_entry = max_entry.max(bij.abs());
                             symmetric[i * n + j] = 0.5 * (bij + bji);
@@ -577,28 +612,48 @@ impl CovarianceLibrary {
         // terms — the self terms are the self blocks' own contributions.
         for block in &excluded_blocks {
             let left_params = &by_key[&(block.target, block.mt)];
+            let width = by_target_params[&block.target].len();
+            let target_block = blocks
+                .get_mut(&block.target)
+                .expect("a block exists for every covered target");
             if block.mt == block.mt1 {
                 for &pi in left_params {
                     for &pj in left_params {
-                        covariance_barn2[pi * size + pj] = 0.0;
+                        target_block[local[pi] * width + local[pj]] = 0.0;
                     }
                 }
             } else {
                 let right_params = &by_key[&(block.target, block.mt1)];
                 for &pi in left_params {
                     for &pj in right_params {
-                        covariance_barn2[pi * size + pj] = 0.0;
-                        covariance_barn2[pj * size + pi] = 0.0;
+                        target_block[local[pi] * width + local[pj]] = 0.0;
+                        target_block[local[pj] * width + local[pi]] = 0.0;
                     }
                 }
             }
         }
-        Ok(CollapsedCovariance {
+        // Emit the nonzero entries of every parameter's row in ascending column order.
+        let mut rows: Vec<Vec<(u32, f64)>> = vec![Vec::new(); size];
+        for (target, params) in &by_target_params {
+            let block = &blocks[target];
+            let width = params.len();
+            for (i, &parameter) in params.iter().enumerate() {
+                rows[parameter] = params
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(j, &other)| {
+                        let value = block[i * width + j];
+                        (value != 0.0).then_some((other as u32, value))
+                    })
+                    .collect();
+            }
+        }
+        Ok(SparseCollapsedCovariance {
             row_indices,
             param_spectrum,
             one_group_barns,
             uncovered_rate_fraction,
-            covariance_barn2,
+            covariance: SparseCovariance::from_rows(rows),
             uncovered_rows,
             absent_cross_parameter_pairs,
             maximum_asymmetry_barn2,

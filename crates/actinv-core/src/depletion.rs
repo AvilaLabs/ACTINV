@@ -20,7 +20,7 @@
 use crate::chain::LossRate;
 use crate::pathways::reaction_label;
 use crate::run::name_of;
-use actinv_data::covariance::CollapsedCovariance;
+use actinv_data::covariance::SparseCollapsedCovariance;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -122,7 +122,7 @@ impl LossCovariance {
     /// excluded (zeroed as asymmetric or not positive semidefinite) is left out of the index, so
     /// it reads as not covered rather than as an uncertainty of zero.
     pub fn from_collapsed(
-        collapsed: &CollapsedCovariance,
+        collapsed: &SparseCollapsedCovariance,
         wanted: impl Fn(usize) -> bool,
         row_key: impl Fn(usize) -> (usize, i32),
     ) -> Self {
@@ -132,15 +132,14 @@ impl LossCovariance {
             .filter(|block| block.mt == block.mt1)
             .map(|block| (block.target, block.mt))
             .collect();
-        let total = collapsed.row_indices.len();
-        let selected: Vec<usize> = (0..total)
+        let selected: Vec<usize> = (0..collapsed.row_indices.len())
             .filter(|&parameter| wanted(collapsed.row_indices[parameter]))
             .collect();
         let n = selected.len();
         let mut covariance_barn2 = vec![0.0; n * n];
         for (a, &left) in selected.iter().enumerate() {
             for (b, &right) in selected.iter().enumerate() {
-                covariance_barn2[a * n + b] = collapsed.covariance_barn2[left * total + right];
+                covariance_barn2[a * n + b] = collapsed.covariance.get(left, right);
             }
         }
         Self {
@@ -740,7 +739,7 @@ mod tests {
         let covariance = CovarianceLibrary::from_parsed(components).expect("valid covariance");
         let phi = [1.25e23; 4];
         let collapsed = covariance
-            .collapse_weighted_multi(library, &[&phi[..]], &[0, 1, 2, 3], &|_, _| 1.0)
+            .collapse_weighted_multi_sparse(library, &[&phi[..]], &[0, 1, 2, 3], &|_, _| 1.0)
             .expect("collapse succeeds");
         LossCovariance::from_collapsed(
             &collapsed,

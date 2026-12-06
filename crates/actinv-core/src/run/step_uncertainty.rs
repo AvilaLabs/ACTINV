@@ -42,11 +42,8 @@ pub(super) fn build_step_uncertainty(
             .iter()
             .map(|position| values[*position])
             .collect();
-        let (variance, residue) = if runtime.contract_pairs {
-            uncertainty_report::propagated_variance_pairs(&covered, &runtime.covariance_pairs)?
-        } else {
-            uncertainty_report::propagated_variance(&covered, &runtime.covariance_barn2)?
-        };
+        let (variance, residue) =
+            uncertainty_report::propagated_variance_sparse(&covered, &runtime.covariance)?;
         let response_unit = if response.starts_with("heat.") {
             "W g^-1"
         } else {

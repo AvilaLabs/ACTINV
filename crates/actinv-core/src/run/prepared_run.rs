@@ -310,17 +310,10 @@ pub(super) struct UncertaintyRuntime {
     /// their dense positions for reporting but have no tangent row.
     pub(super) propagated_parameter_positions: Vec<usize>,
     pub(super) covered_parameter_positions: Vec<usize>,
-    pub(super) covariance_barn2: Vec<f64>,
-    /// Nonzero `(row, column, value)` entries of `covariance_barn2` in
-    /// row-major order — populated only under tangent restriction, where the
-    /// per-response quadratic form iterates them instead of the dense n^2
-    /// scan. Summation order matches the dense loop restricted to nonzero
-    /// terms, which contributes exactly +-0.0 each — bitwise identical.
-    pub(super) covariance_pairs: Vec<(u32, u32, f64)>,
-    /// True under tangent restriction: the quadratic form contracts
-    /// `covariance_pairs` (possibly empty when every covered entry is zero)
-    /// and `covariance_barn2` is empty.
-    pub(super) contract_pairs: bool,
+    /// The collapsed covariance in barn^2, sparse row-major: MF=33 couples parameters only inside declared
+    /// component blocks. Contractions traverse the stored entries in ascending column order, bitwise identical to a
+    /// dense loop whose skipped terms are exact zeros. Empty (order 0) in flux-only mode.
+    pub(super) covariance: covariance::SparseCovariance,
     pub(super) uncovered_library_rows: Vec<usize>,
     pub(super) absent_cross_parameter_pairs: usize,
     pub(super) maximum_covariance_asymmetry_barn2: f64,

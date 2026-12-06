@@ -188,7 +188,6 @@ pub(super) fn build_voi(
         bucket.sensitivity_l2 += sensitivity * sensitivity;
     };
 
-    let n_covered = runtime.covered_parameter_positions.len();
     let covered_sensitivity: Vec<f64> = runtime
         .covered_parameter_positions
         .iter()
@@ -199,10 +198,7 @@ pub(super) fn build_voi(
         if parameter.covariance_excluded {
             continue;
         }
-        let mut row_contribution = 0.0;
-        for (column, &s_j) in covered_sensitivity.iter().enumerate() {
-            row_contribution += runtime.covariance_barn2[row * n_covered + column] * s_j;
-        }
+        let row_contribution = runtime.covariance.row_dot(row, &covered_sensitivity);
         entries.push(VoiEntry {
             channel: "cross_section_mf33",
             parameter: serde_json::to_value(parameter)
@@ -331,7 +327,6 @@ pub(super) fn build_isomer(
     let mut unranked_l2 = 0.0;
     let mut isomer_entries: Vec<IsomerChannelEntry> = Vec::new();
 
-    let n_covered = runtime.covered_parameter_positions.len();
     let covered_sensitivity: Vec<f64> = runtime
         .covered_parameter_positions
         .iter()
@@ -342,10 +337,7 @@ pub(super) fn build_isomer(
         if parameter.covariance_excluded {
             continue;
         }
-        let mut row_contribution = 0.0;
-        for (column, &s_j) in covered_sensitivity.iter().enumerate() {
-            row_contribution += runtime.covariance_barn2[row * n_covered + column] * s_j;
-        }
+        let row_contribution = runtime.covariance.row_dot(row, &covered_sensitivity);
         let variance_share = covered_sensitivity[row] * row_contribution;
         if parameter.lfs > 0 {
             product += variance_share;
