@@ -12,6 +12,7 @@ use actinv_core::report_page;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+/// Usage line of `actinv report`.
 pub const USAGE: &str = "usage: actinv report RESULT.json [--tables LIST] [--format csv|tsv|markdown|text|html] [--out DIR] [--step N|all] [--nuclides LIST] [--problem PROBLEM.json]";
 
 /// Detail printed by `actinv report --help`.
@@ -35,6 +36,7 @@ Per-gram columns (`_per_g`) are per gram of initial material; absolute columns n
 the result's `summary` section. A column the result cannot supply is omitted and\n\
 named on standard error.";
 
+/// An error from `actinv report`: a usage error or a failure.
 #[derive(Debug)]
 pub enum ReportError {
     /// Malformed command line (exit status 2).
@@ -187,6 +189,7 @@ fn print_notes(outcomes: &[Outcome]) {
     }
 }
 
+/// Runs `actinv report` on its command-line arguments.
 pub fn run(args: &[String]) -> Result<(), ReportError> {
     let request =
         parse_request(args).map_err(|error| ReportError::Usage(format!("{error}\n{USAGE}")))?;

@@ -67,6 +67,8 @@ struct TableWire {
     nuclides: BTreeMap<String, WireNuclide>,
 }
 
+/// A validated self-shielding table: sigma-0 and temperature grids, group boundaries in eV, files,
+/// uncovered nuclides, and per-nuclide data.
 #[derive(Debug)]
 #[allow(dead_code)]
 pub struct PreparedShieldTable {
@@ -91,6 +93,7 @@ pub(super) fn analytic_sigma_p_b(za: i32) -> f64 {
 }
 
 impl PreparedShieldTable {
+    /// Parses a self-shielding table from JSON, returning the reason when the text breaks.
     pub fn from_json(text: &str) -> Result<Self, String> {
         let table: TableWire =
             serde_json::from_str(text).map_err(|error| format!("shield table: {error}"))?;
@@ -216,6 +219,7 @@ impl PreparedShieldTable {
         })
     }
 
+    /// The table's group boundaries in eV.
     pub fn boundaries_eV(&self) -> &[f64] {
         &self.boundaries_eV
     }

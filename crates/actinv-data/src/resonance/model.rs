@@ -2,10 +2,12 @@
 
 use super::*;
 
+/// The neutron wave-number constant of the ENDF-6 resonance formulae.
 pub const K_WAVE: f64 = 2.196_771e-3;
 pub(super) const NEUTRON_MASS_AMU: f64 = 1.008_664_915_95;
 pub(super) const BREIT_WIGNER_FIELD_ROUNDING_RELATIVE: f64 = 5e-6;
 
+/// The MF=2 resonance parameters of one evaluation: ZA, AWR and its isotopes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResonanceEvaluation {
     pub za: i32,
@@ -13,6 +15,7 @@ pub struct ResonanceEvaluation {
     pub isotopes: Vec<ResonanceIsotope>,
 }
 
+/// One isotope of a resonance evaluation: ZAI, abundance and resonance ranges.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResonanceIsotope {
     pub zai: i32,
@@ -21,6 +24,7 @@ pub struct ResonanceIsotope {
     pub ranges: Vec<ResonanceRange>,
 }
 
+/// One energy range of an isotope: its bounds, `LRU` and `LRF`, scattering radius and data.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResonanceRange {
     pub energy_min: f64,
@@ -32,15 +36,22 @@ pub struct ResonanceRange {
     pub data: RangeData,
 }
 
+/// The data of a resonance range, by representation.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RangeData {
+    /// A range that gives only the spin and scattering radius.
     ScatteringOnly { spin: f64, ap: f64 },
+    /// Single-level or multi-level Breit-Wigner resonances.
     BreitWigner(LegacyResolved),
+    /// Reich-Moore resonances.
     ReichMoore(LegacyResolved),
+    /// R-matrix limited (LRF=7) parameters.
     RMatrixLimited(RMatrixLimited),
+    /// Unresolved-range parameters.
     Unresolved(Unresolved),
 }
 
+/// Breit-Wigner or Reich-Moore range data: spin, scattering radius and `L` groups of resonances.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LegacyResolved {
     pub spin: f64,
@@ -48,6 +59,7 @@ pub struct LegacyResolved {
     pub groups: Vec<LegacyLGroup>,
 }
 
+/// One `L` group of a legacy resolved range: `AWRI`, `APL`, `QX`, `L`, `LRX` and its resonances.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LegacyLGroup {
     pub awri: f64,
@@ -58,6 +70,8 @@ pub struct LegacyLGroup {
     pub resonances: Vec<LegacyResonance>,
 }
 
+/// One Breit-Wigner or Reich-Moore resonance: energy, spin and its total, neutron, capture and fission
+/// widths.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LegacyResonance {
     pub energy: f64,
@@ -123,6 +137,7 @@ pub fn undeclared_competitive_width_count(evaluation: &ResonanceEvaluation) -> u
         .sum()
 }
 
+/// The number of Breit-Wigner resonances whose fission width is omitted from the total width.
 pub fn omitted_fission_total_width_count(evaluation: &ResonanceEvaluation) -> usize {
     evaluation
         .isotopes
@@ -176,6 +191,7 @@ pub(super) fn validate_breit_wigner_widths(
     Ok(())
 }
 
+/// The R-matrix limited (LRF=7) parameters of a range: particle pairs and spin groups.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RMatrixLimited {
     pub reduced_widths: bool,
@@ -184,6 +200,7 @@ pub struct RMatrixLimited {
     pub spin_groups: Vec<SpinGroup>,
 }
 
+/// One particle pair of an R-matrix limited range: masses, charges, spins, Q value and its MT.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ParticlePair {
     pub mass_a: f64,
@@ -200,6 +217,7 @@ pub struct ParticlePair {
     pub parity_b: i32,
 }
 
+/// One spin group of an R-matrix limited range: spin, parity, channels and resonances.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpinGroup {
     pub spin: f64,
@@ -210,6 +228,7 @@ pub struct SpinGroup {
     pub phase_shifts: Vec<RmlExtension>,
 }
 
+/// One channel of a spin group: its particle pair, orbital momentum, spin and radii.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RmlChannel {
     /// Zero-based particle-pair index.
@@ -221,6 +240,7 @@ pub struct RmlChannel {
     pub true_radius: f64,
 }
 
+/// One resonance of a spin group: its energy and the width of each channel.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RmlResonance {
     pub energy: f64,
@@ -228,6 +248,7 @@ pub struct RmlResonance {
     pub widths: Vec<f64>,
 }
 
+/// A background or phase-shift extension of an R-matrix limited channel, with its law and validity bounds.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RmlExtension {
     pub channel: usize,
@@ -240,13 +261,18 @@ pub struct RmlExtension {
     pub energy_max: f64,
 }
 
+/// The case of an unresolved-range parameter set.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UnresolvedCase {
+    /// Energy-independent parameters without fission widths (ENDF LRF=1, LFW=0).
     A,
+    /// Energy-independent parameters with energy-dependent fission widths (ENDF LRF=1, LFW=1).
     B,
+    /// Energy-dependent parameters (ENDF LRF=2).
     C,
 }
 
+/// The unresolved-range parameters of an energy range: spin, radius, case and sequences.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Unresolved {
     pub spin: f64,
@@ -257,6 +283,7 @@ pub struct Unresolved {
     pub interpolation_energies: Vec<f64>,
 }
 
+/// One unresolved sequence of `L` and `J`: degrees of freedom, interpolation law and parameter points.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UnresolvedSequence {
     pub awri: f64,
@@ -269,6 +296,7 @@ pub struct UnresolvedSequence {
     pub points: Vec<UnresolvedPoint>,
 }
 
+/// The unresolved parameters at one energy: spacing and the competitive, neutron, capture and fission widths.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UnresolvedPoint {
     /// `None` denotes the energy-independent case-A parameters.
@@ -280,6 +308,7 @@ pub struct UnresolvedPoint {
     pub fission: f64,
 }
 
+/// Reaction cross sections: elastic, capture, fission and competitive.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CrossSections {
     pub elastic: f64,
@@ -289,6 +318,7 @@ pub struct CrossSections {
 }
 
 impl CrossSections {
+    /// The sum of the elastic, capture, fission and competitive cross sections.
     pub fn total(self) -> f64 {
         self.elastic + self.capture + self.fission + self.competitive
     }

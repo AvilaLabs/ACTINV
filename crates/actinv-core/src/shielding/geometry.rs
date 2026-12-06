@@ -23,8 +23,11 @@ use std::collections::BTreeMap;
 /// results; FISPACT-II manual Eqs. 45-48 (published uncertainties 0.005,
 /// 0.011, 0.09 and 0.02 respectively).
 pub const SIGMOID_A1: f64 = 1.000;
+/// Sigmoid parameter A2 (the large-z limit of G).
 pub const SIGMOID_A2: f64 = 0.060;
+/// Sigmoid parameter z0 (the length scale).
 pub const SIGMOID_Z0: f64 = 2.70;
+/// Sigmoid parameter p (the exponent).
 pub const SIGMOID_P: f64 = 0.82;
 
 /// Universal sigmoid curve `G(z) = (A1 - A2) / (1 + (z/z0)^p) + A2`
@@ -40,13 +43,19 @@ pub fn sigmoid_factor(z: f64) -> f64 {
 /// Target shapes of SSFGEOMETRY types 1-4.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeometryShape {
+    /// A flat foil, with the thickness as its length.
     Foil,
+    /// A wire, with the radius as its length.
     Wire,
+    /// A sphere, with the radius as its length.
     Sphere,
+    /// A cylinder, with a radius and a height.
     Cylinder,
 }
 
 impl GeometryShape {
+    /// Reads a shape name (foil, wire, sphere or cylinder), returning the reason when it is
+    /// unknown.
     pub fn parse(value: &str) -> Result<Self, String> {
         match value {
             "foil" => Ok(Self::Foil),
@@ -59,6 +68,7 @@ impl GeometryShape {
         }
     }
 
+    /// The shape's name as written in a spec.
     pub fn name(self) -> &'static str {
         match self {
             Self::Foil => "foil",

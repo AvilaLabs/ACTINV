@@ -42,14 +42,19 @@ pub use self::state_mapping::*;
 #[cfg(test)]
 mod tests;
 
+/// The input evaluation format of a library build.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LibraryFormat {
+    /// Detect the format automatically.
     Auto,
+    /// TENDL evaluations.
     Tendl,
+    /// EAF evaluations.
     Eaf,
 }
 
 impl LibraryFormat {
+    /// Parses a format name (`auto`, `tendl` or `eaf`).
     pub fn parse(value: &str) -> Result<Self, String> {
         match value {
             "auto" => Ok(Self::Auto),
@@ -70,6 +75,8 @@ impl LibraryFormat {
     }
 }
 
+/// Settings of an activation-library build: format, projectile, groups, temperature, workers, cache and
+/// normalization options.
 #[derive(Clone, Debug)]
 pub struct BuildOptions {
     pub format: LibraryFormat,
@@ -109,6 +116,7 @@ pub struct BuildOptions {
     pub spallation: Option<SpallationSplice>,
 }
 
+/// One target's entry in the activation-library index: its source file, source SHA-256 and ENDF MAT.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TargetIndex {
     pub file: String,
@@ -134,6 +142,8 @@ pub struct TargetIndex {
     pub ledger: Vec<String>,
 }
 
+/// How one reaction product's ENDF state label (`LFS`) maps onto a decay `LISO` ordinal, with the Q values
+/// and excitation energies (eV) behind the mapping.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StateMapping {
     pub mt: i32,
@@ -198,6 +208,8 @@ struct BuildIndex {
     sha256_npz: String,
 }
 
+/// What a library build reports: output and index paths, projectile, counts and the SHA-256 of the written
+/// `.npz`.
 #[derive(Clone, Debug)]
 pub struct BuildSummary {
     pub output: PathBuf,
@@ -295,6 +307,7 @@ fn mt_products() -> Result<BTreeMap<i32, (i32, i32)>, String> {
         .collect()
 }
 
+/// Hash of the builder's embedded source, computed once per process; it keys the build caches.
 pub fn builder_fingerprint() -> String {
     // ~0.5 MB of embedded source: hash it once per process, not once per input file.
     static FINGERPRINT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -337,6 +350,7 @@ pub fn builder_fingerprint() -> String {
         .clone()
 }
 
+/// The SHA-256 of a file's bytes as a hex string.
 pub fn sha256_file(path: impl AsRef<Path>) -> Result<String, String> {
     let path = path.as_ref();
     let mut file = std::fs::File::open(path)
@@ -355,6 +369,8 @@ pub fn sha256_file(path: impl AsRef<Path>) -> Result<String, String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
+/// The index file path that goes with an activation-library output `.npz`; errors when the output does not
+/// end in `.npz`.
 pub fn index_path(output: impl AsRef<Path>) -> Result<PathBuf, String> {
     let output = output.as_ref();
     if output.extension().and_then(OsStr::to_str) != Some("npz") {

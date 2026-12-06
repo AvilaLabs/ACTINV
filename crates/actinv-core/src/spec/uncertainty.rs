@@ -1,6 +1,7 @@
 //! The `uncertainty` section: which channels are sampled, how, and the tables it can reference.
 use super::*;
 
+/// The `uncertainty` section: the covariance and channels to sample, and how.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UncertaintyOptions {

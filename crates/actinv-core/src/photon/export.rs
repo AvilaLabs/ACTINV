@@ -30,6 +30,7 @@ fn nonzero_distribution(source: &PhotonSourceOut) -> Result<(Vec<f64>, Vec<f64>)
     Ok((energy, weight))
 }
 
+/// Writes the photon source as an OpenMC source distribution, returning the text.
 pub fn export_openmc(source: &PhotonSourceOut) -> Result<String, String> {
     let (energy, probability) = nonzero_distribution(source)?;
     let es = energy
@@ -191,6 +192,7 @@ fn wrap_mcnp(prefix: &str, values: &[String]) -> String {
     out
 }
 
+/// Writes the photon source as an MCNP source distribution, returning the text.
 pub fn export_mcnp(source: &PhotonSourceOut) -> Result<String, String> {
     let (energy, probability) = nonzero_distribution(source)?;
     let mev = energy

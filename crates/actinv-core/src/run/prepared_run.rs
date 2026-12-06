@@ -350,6 +350,7 @@ impl PreparedRun {
         self.response.as_ref()
     }
 
+    /// The library's group boundaries in eV.
     pub fn library_boundaries_eV(&self) -> &[f64] {
         self.library.boundaries_ev()
     }
@@ -376,6 +377,7 @@ impl PreparedRun {
         );
     }
 
+    /// The library's group count.
     pub fn library_groups(&self) -> usize {
         self.library.group_count()
     }
@@ -621,6 +623,7 @@ impl PreparedRun {
         Ok(out)
     }
 
+    /// Runs the spec from the given entry point on the prepared inputs.
     pub fn run(&self, spec: &Spec, entry_point: &str) -> Result<RunResult, String> {
         self.run_with_collapse(spec, entry_point, None)
     }

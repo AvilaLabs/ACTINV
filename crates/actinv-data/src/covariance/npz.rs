@@ -13,6 +13,7 @@ fn zip_options() -> Result<zip::write::SimpleFileOptions, String> {
         .unix_permissions(0o600))
 }
 
+/// Writes a covariance library to an `.npz` file after validating it.
 pub fn write_npz(path: impl AsRef<Path>, library: &CovarianceLibrary) -> Result<(), String> {
     use zip::ZipWriter;
     library.validate()?;
@@ -185,6 +186,7 @@ fn read_f64_array<R: Read + Seek>(
     Ok(values)
 }
 
+/// Reads a covariance library from an `.npz` file, validating its members.
 pub fn read_npz(path: impl AsRef<Path>) -> Result<CovarianceLibrary, String> {
     let file = std::fs::File::open(path.as_ref()).map_err(|error| error.to_string())?;
     let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;

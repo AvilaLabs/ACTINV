@@ -11,8 +11,11 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Schema tag of a maintenance plan.
 pub const PLAN_SCHEMA: &str = "actinv-maintenance-1";
+/// Schema tag of a maintenance result.
 pub const RESULT_SCHEMA: &str = "actinv-maintenance-result-1";
+/// Schema tag of a dose map.
 pub const DOSE_MAP_SCHEMA: &str = "actinv-dose-map-1";
 
 const HOUR_S: f64 = 3600.0;
@@ -34,6 +37,8 @@ pub struct DoseCurve {
 }
 
 impl DoseCurve {
+    /// Builds a curve from times in seconds and dose rates in Sv/h, returning the reason when the
+    /// lengths differ or the times are unusable.
     pub fn new(name: &str, times_s: Vec<f64>, sv_h: Vec<f64>) -> Result<Self, String> {
         if times_s.len() != sv_h.len() {
             return Err(format!(
@@ -65,6 +70,7 @@ impl DoseCurve {
         })
     }
 
+    /// The first tabulated time, in seconds after shutdown.
     pub fn first_s(&self) -> f64 {
         self.times_s[0]
     }
@@ -74,6 +80,7 @@ impl DoseCurve {
         self.times_s.iter().copied().zip(self.sv_h.iter().copied())
     }
 
+    /// The last tabulated time, in seconds after shutdown.
     pub fn last_s(&self) -> f64 {
         self.times_s[self.times_s.len() - 1]
     }
@@ -174,6 +181,8 @@ impl DoseCurve {
     }
 }
 
+/// A maintenance job: its name, the dose curve it is done at, its duration in hours and its crew
+/// size.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Job {
@@ -184,6 +193,7 @@ pub struct Job {
     pub crew: u32,
 }
 
+/// Plan costs: per person-Sv and per outage day.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Cost {
@@ -210,6 +220,8 @@ pub struct Plan {
     pub interpolation_tolerance: Option<f64>,
 }
 
+/// A job considered alone: its place and the earliest start, in days after shutdown, at which it is
+/// accessible.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct JobAlone {
     pub name: String,
@@ -219,6 +231,8 @@ pub struct JobAlone {
     pub earliest_start_d: Option<f64>,
 }
 
+/// One job within a wait: start and end in days, peak dose rate in Sv/h, individual and collective
+/// dose in Sv, and whether it is accessible.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct JobAtWait {
     pub name: String,
@@ -230,6 +244,8 @@ pub struct JobAtWait {
     pub accessible: bool,
 }
 
+/// One tabulated wait after shutdown: the outage in days, each job's result, the collective and
+/// largest individual dose in Sv, feasibility and cost.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Wait {
     pub wait_d: f64,
@@ -244,6 +260,8 @@ pub struct Wait {
     pub cost: Option<f64>,
 }
 
+/// The interpolation check of a result: method, tolerance, the largest relative change and where it
+/// occurred, and whether the curves are coarse.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct InterpolationCheck {
     pub method: String,
@@ -255,6 +273,8 @@ pub struct InterpolationCheck {
     pub coarse: bool,
 }
 
+/// The result of a maintenance plan: schema, interpolation, work hours, jobs alone, tabulated
+/// waits, the earliest feasible wait, the cheapest feasible wait and the interpolation check.
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Outcome {
     pub schema: String,
@@ -642,6 +662,7 @@ pub struct DoseMap {
     pub locations: Vec<DoseMapLocation>,
 }
 
+/// One place's dose-rate table in a dose map: name, times in seconds and dose rates.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DoseMapLocation {

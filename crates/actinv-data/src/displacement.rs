@@ -144,6 +144,7 @@ impl Partition {
         }
     }
 
+    /// The displacement threshold energy (eV) of this partition.
     pub fn threshold_eV(&self) -> f64 {
         self.threshold_eV
     }

@@ -16,6 +16,7 @@ pub struct Row {
     pub lmf: i32,
 }
 
+/// A dense activation library: rows, group cross sections in barns and the group boundaries.
 #[derive(Clone, Debug)]
 pub struct Library {
     pub rows: Vec<Row>,
@@ -49,11 +50,17 @@ pub fn flux_window(phi: &[f64], group_count: usize) -> (f64, usize, usize) {
     (flux_denominator, first_flux_group, last_flux_group)
 }
 
+/// The reaction rows and group cross sections the solver reads, whatever the storage behind them.
 pub trait ReactionLibrary {
+    /// The reaction rows.
     fn rows(&self) -> &[Row];
+    /// The number of energy groups.
     fn group_count(&self) -> usize;
+    /// The group boundaries in eV.
     fn boundaries_ev(&self) -> &[f64];
 
+    /// The one-group cross section of `row` under `phi`, summed over the flux groups
+    /// `first_flux_group..last_flux_group` and divided by `flux_denominator`.
     fn collapse_row(
         &self,
         row: usize,
@@ -63,6 +70,7 @@ pub trait ReactionLibrary {
         last_flux_group: usize,
     ) -> f64;
 
+    /// The flux-weighted average fission energy in eV for `row` under `phi`, or `None` when it has none.
     fn fission_average_energy_ev(&self, row: usize, phi: &[f64]) -> Result<Option<f64>, String>;
 
     /// The raw groupwise cross section for `row` at `group`, in barns. Only
@@ -97,6 +105,7 @@ pub trait ReactionLibrary {
         }
     }
 
+    /// One-group cross section of `row` under flux `phi`, over the window of nonzero flux.
     fn one_group(&self, row: usize, phi: &[f64]) -> f64 {
         let group_count = self.group_count();
         let mut flux_denominator = 0.0;
@@ -161,6 +170,7 @@ impl Library {
         Ok(())
     }
 
+    /// Checks the library structure and that every cross section is finite and nonnegative.
     pub fn validate(&self) -> Result<(), String> {
         self.validate_structure()?;
         if self
@@ -246,6 +256,7 @@ pub(crate) fn fission_average_energy_ev(
 }
 
 impl Library {
+    /// The group cross sections of `row` in barns.
     pub fn sigma(&self, row: usize) -> &[f64] {
         &self.sig[row * self.ngroups..(row + 1) * self.ngroups]
     }
@@ -909,6 +920,7 @@ fn check_npz_array_size(name: &str, dtype: &str, shape: &[usize]) -> Result<(), 
     Ok(())
 }
 
+/// Writes a library to an `.npz` file.
 pub fn write_npz(path: impl AsRef<Path>, library: &Library) -> Result<(), String> {
     let path = path.as_ref();
     let temporary = temporary_sibling(path)?;

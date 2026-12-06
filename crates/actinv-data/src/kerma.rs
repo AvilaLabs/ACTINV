@@ -32,6 +32,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 const TABLE_FORMAT: &str = "actinv-kerma-table-1";
 const TABLE_UNITS: &str = "kerma_barn_eV_per_group";
 
+/// Citation, edition and URL of the source a kerma table was built from.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KermaSource {
@@ -40,6 +41,7 @@ pub struct KermaSource {
     pub url: String,
 }
 
+/// A file that went into a kerma table, with its path and SHA-256.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct KermaFileProvenance {
@@ -147,6 +149,8 @@ impl Rows {
     }
 }
 
+/// A kerma table: per-target heating and damage-energy values in barn eV per group, with its source and group
+/// structure.
 #[derive(Debug)]
 pub struct KermaTable {
     source: KermaSource,
@@ -161,6 +165,7 @@ pub struct KermaTable {
 }
 
 impl KermaTable {
+    /// Parses a kerma table from JSON and checks it against the spectrum's projectile.
     pub fn from_json(text: &str, spec_projectile: &str) -> Result<Self, String> {
         let table: TableWire =
             serde_json::from_str(text).map_err(|error| format!("kerma table: {error}"))?;
@@ -250,6 +255,7 @@ impl KermaTable {
         })
     }
 
+    /// The group boundaries of the table (eV).
     pub fn boundaries_eV(&self) -> &[f64] {
         &self.boundaries_eV
     }
@@ -318,6 +324,7 @@ impl KermaTable {
             .transpose()
     }
 
+    /// A JSON record of the table's format, units and provenance for run certificates.
     pub fn certificate_metadata(&self) -> serde_json::Value {
         serde_json::json!({
             "format": TABLE_FORMAT,

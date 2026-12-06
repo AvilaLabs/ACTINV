@@ -9,6 +9,7 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+/// The cache locations of one entry: its directory and the prepared and collapsed files.
 #[derive(Clone, Debug)]
 pub struct CacheArtifactPaths {
     pub directory: PathBuf,
@@ -16,6 +17,8 @@ pub struct CacheArtifactPaths {
     pub collapsed: PathBuf,
 }
 
+/// The cache root: `ACTINV_CACHE_DIR` if set, else the platform cache directory; errors when none can be
+/// found as an absolute path.
 pub fn default_cache_root() -> Result<PathBuf, String> {
     if let Some(explicit) = std::env::var_os("ACTINV_CACHE_DIR") {
         if explicit.is_empty() {
@@ -49,6 +52,7 @@ pub fn default_cache_root() -> Result<PathBuf, String> {
     Err("cannot determine ACTINV cache directory; set ACTINV_CACHE_DIR to an absolute path".into())
 }
 
+/// The cache locations for a library and index SHA-256 pair and a spectrum `phi`, under `cache_root`.
 pub fn cache_artifact_paths(
     cache_root: &Path,
     library_sha256: &str,
@@ -290,6 +294,8 @@ pub fn load_or_prepare_groupwise(
     )
 }
 
+/// Loads the groupwise prepared library from `cache_root`, preparing it after checking the source `.npz`
+/// against `library_sha256` when it is not cached.
 pub fn load_or_prepare_groupwise_in(
     cache_root: &Path,
     source_npz: &str,
@@ -362,6 +368,8 @@ pub fn load_or_prepare_collapsed(
     )
 }
 
+/// Loads the library collapsed to the spectrum `phi` from `cache_root`, preparing it after checking the
+/// source `.npz` against `library_sha256` when it is not cached.
 pub fn load_or_prepare_collapsed_in(
     cache_root: &Path,
     source_npz: &str,

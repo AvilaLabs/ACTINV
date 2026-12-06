@@ -16,6 +16,7 @@ const BUNDLED_BTP: &str = include_str!("../data/waste_us_nrc_btp_2015_v1.json");
 /// Key of the alpha-emitting transuranic group (half-life above 5 years, excluding Pu-241 and Cm-242) in BTP Table 3.
 pub const ALPHA_TRU_KEY: &str = "alpha_transuranic_gt5y";
 
+/// The BTP document's title, ADAMS id, SHA-256 of the original and review note.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BtpSource {
@@ -25,6 +26,8 @@ pub struct BtpSource {
     pub review: String,
 }
 
+/// The BTP section 3.3.2 to 3.3.4 thresholds: the screening activity in Bq, the small-item volume
+/// in cm^3, and the controlling factor.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BtpThresholds {
@@ -56,6 +59,8 @@ struct Canonical {
     tru: Columns,
 }
 
+/// The bundled BTP data: schema, id, source, primary gamma emitters, Tables 2 and 3 in Bq,
+/// thresholds, and the SHA-256 of the bytes.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BtpData {

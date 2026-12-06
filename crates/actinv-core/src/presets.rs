@@ -14,6 +14,7 @@ const MATERIALS_SCHEMA: &str = "actinv-materials-1";
 const BASES: [&str; 3] = ["nominal", "specification_maxima", "measured_heat"];
 const SUM_TOLERANCE: f64 = 1e-9;
 
+/// The citation, table and URL a material preset's composition comes from.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MaterialSource {
@@ -22,6 +23,8 @@ pub struct MaterialSource {
     pub url: String,
 }
 
+/// A bundled material: id, name, category, composition in weight percent by element, basis,
+/// optional density in g/cm^3, source and note.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MaterialPreset {
@@ -121,13 +124,18 @@ pub fn material(id: &str) -> Result<MaterialPreset, String> {
 /// A standard closed-form neutron spectrum shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpectrumShape {
+    /// A generic 14.1 MeV D-T line.
     Fusion14MeV,
+    /// A generic Watt fission spectrum.
     Fission,
+    /// A generic thermal Maxwellian spectrum.
     Thermal,
+    /// A generic 1/E slowing-down spectrum.
     OneOverE,
 }
 
 impl SpectrumShape {
+    /// Every shape, in listing order.
     pub const ALL: [Self; 4] = [
         Self::Fusion14MeV,
         Self::Fission,
@@ -135,6 +143,7 @@ impl SpectrumShape {
         Self::OneOverE,
     ];
 
+    /// The shape's id string, such as "fusion-14mev".
     pub fn id(self) -> &'static str {
         match self {
             Self::Fusion14MeV => "fusion-14mev",
@@ -144,6 +153,7 @@ impl SpectrumShape {
         }
     }
 
+    /// Finds the shape with the given id, returning the list of valid ids when none matches.
     pub fn from_id(id: &str) -> Result<Self, String> {
         Self::ALL
             .into_iter()
@@ -157,6 +167,7 @@ impl SpectrumShape {
             })
     }
 
+    /// The shape's one-line label.
     pub fn label(self) -> &'static str {
         match self {
             Self::Fusion14MeV => "generic D-T 14.1 MeV line",
@@ -166,6 +177,7 @@ impl SpectrumShape {
         }
     }
 
+    /// The shape's description, which says it is generic and not a facility's spectrum.
     pub fn description(self) -> &'static str {
         match self {
             Self::Fusion14MeV => {

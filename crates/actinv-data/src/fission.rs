@@ -6,14 +6,17 @@
 use crate::endf::{fields, read_list_checked, read_tab1_checked, tail, ContRecord};
 use std::collections::{BTreeMap, HashSet};
 
+/// A nuclide key `(ZA, LISO)`.
 pub type NuclideKey = (i32, i32);
 
+/// A fission yield value with its uncertainty.
 #[derive(Clone, Copy, Debug)]
 pub struct YieldValue {
     pub value: f64,
     pub uncertainty: f64,
 }
 
+/// The yields at one incident energy (eV): a value for each product and their sum.
 #[derive(Clone, Debug)]
 pub struct YieldTable {
     pub energy_ev: f64,
@@ -21,6 +24,7 @@ pub struct YieldTable {
     pub sum: f64,
 }
 
+/// The fission yield tables of one parent nuclide, with its `AWR`.
 #[derive(Clone, Debug)]
 pub struct FissionYields {
     pub parent: NuclideKey,
@@ -32,11 +36,14 @@ pub struct FissionYields {
 /// Which MF=8 yield set a selection reads: MT=454 independent or MT=459 cumulative.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum YieldKind {
+    /// Yield of the product as formed directly in fission.
     Independent,
+    /// Yield of the product including feeding from precursor decay.
     Cumulative,
 }
 
 impl YieldKind {
+    /// The lowercase name of the yield kind.
     pub fn name(self) -> &'static str {
         match self {
             Self::Independent => "independent",
@@ -45,6 +52,8 @@ impl YieldKind {
     }
 }
 
+/// Yields interpolated to a requested incident energy (eV) between two tabulated energies, with propagated
+/// uncertainties.
 #[derive(Clone, Debug)]
 pub struct EffectiveYields {
     pub requested_energy_ev: f64,

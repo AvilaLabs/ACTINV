@@ -30,6 +30,7 @@ pub struct ReactionQ {
     pub lr: i32,
 }
 
+/// Reads the Q values and `LR` from the TAB1 head of an MF=3 section.
 pub fn parse_mf3_q(section: &Section<'_>) -> Result<ReactionQ, String> {
     let (record, _) = read_tab1_checked(&section.lines, 1)?;
     Ok(ReactionQ {
@@ -61,6 +62,7 @@ pub fn interpolate(law: i32, x0: f64, x1: f64, x: f64, y0: f64, y1: f64) -> f64 
 /// One angular distribution at one incident energy, normalized to unit integral on `[-1, 1]`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AngularRecord {
+    /// Isotropic distribution.
     Isotropic,
     /// `a_1 .. a_NL`; `a_0 = 1` is implied: `f(mu) = sum_l (2l+1)/2 a_l P_l(mu)`.
     Legendre(Vec<f64>),
@@ -129,6 +131,7 @@ pub struct AngularAt<'a> {
 }
 
 impl AngularAt<'_> {
+    /// The probability density at cosine `mu`, interpolated between the bracketing records.
     pub fn pdf(&self, mu: f64) -> f64 {
         let low = self.lo.pdf(mu);
         match self.hi {
@@ -137,6 +140,7 @@ impl AngularAt<'_> {
         }
     }
 
+    /// The highest order among the bracketing records.
     pub fn order(&self) -> usize {
         self.lo.order().max(self.hi.map_or(0, AngularRecord::order))
     }
@@ -151,6 +155,7 @@ impl AngularAt<'_> {
 }
 
 impl AngularDistribution {
+    /// An empty distribution, isotropic at every incident energy.
     pub fn isotropic() -> Self {
         Self {
             energies: Vec::new(),
@@ -159,6 +164,7 @@ impl AngularDistribution {
         }
     }
 
+    /// Whether every record is isotropic or has all-zero Legendre coefficients.
     pub fn is_isotropic(&self) -> bool {
         self.records.iter().all(|record| match record {
             AngularRecord::Isotropic => true,
@@ -254,6 +260,7 @@ pub struct Mf4Data {
     pub distribution: AngularDistribution,
 }
 
+/// Parses an MF=4 section into its frame flag and angular distribution.
 pub fn parse_mf4(section: &Section<'_>) -> Result<Mf4Data, String> {
     let lines = &section.lines;
     let (head, next) = read_cont_checked(lines, 0)?;
@@ -343,6 +350,8 @@ pub struct Law1Energy {
     pub angular: Vec<f64>,
 }
 
+/// A LAW=1 continuum energy-angle distribution: its `LANG` and `LEP` flags and outgoing-energy tables by
+/// incident energy.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Law1 {
     pub lang: i32,
@@ -353,14 +362,18 @@ pub struct Law1 {
     pub laws: Vec<i32>,
 }
 
+/// The distribution law of an MF=6 product.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Mf6Body {
+    /// A LAW=1 continuum distribution.
     Law1(Law1),
+    /// A LAW=2 angular distribution.
     Law2(AngularDistribution),
     /// A law the damage method does not read (the number is the LAW).
     Other(i32),
 }
 
+/// One product of an MF=6 section: ZAP, AWP, LAW, yield table and distribution body.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mf6Particle {
     pub zap: i32,
@@ -370,6 +383,7 @@ pub struct Mf6Particle {
     pub body: Mf6Body,
 }
 
+/// The parsed content of an MF=6 section: the frame flag and its products.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mf6Data {
     /// 1 laboratory, 2 centre of mass, 3 laboratory for A <= 4 and centre of mass for heavier products.
@@ -475,6 +489,7 @@ fn parse_law2(lines: &[&str], index: usize) -> Result<(Mf6Body, usize), String> 
     ))
 }
 
+/// Parses an MF=6 section into its frame flag and products.
 pub fn parse_mf6_data(section: &Section<'_>) -> Result<Mf6Data, String> {
     let lines = &section.lines;
     let (head, mut next) = read_cont_checked(lines, 0)?;

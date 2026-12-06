@@ -1,6 +1,7 @@
 //! Hash-pinned references to the files a spec reads: the activation library and the decay data.
 use super::*;
 
+/// The activation library a spec reads: its path and an optional SHA-256 to check it against.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibraryRef {
@@ -9,6 +10,7 @@ pub struct LibraryRef {
     pub sha256: Option<String>,
 }
 
+/// A file a spec reads, with the SHA-256 it must match.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HashedFileRef {
@@ -16,6 +18,7 @@ pub struct HashedFileRef {
     pub sha256: String,
 }
 
+/// The decay data a spec reads: the primary library, an optional fallback, and optional overrides.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecayRef {

@@ -3,6 +3,8 @@
 use super::*;
 
 impl PreparedRun {
+    /// Loads and prepares everything a spec's runs need: libraries, decay data and the optional
+    /// photon, fission, uncertainty, radiological, damage, shielding and gas inputs.
     pub fn prepare(spec: &Spec) -> Result<Self, String> {
         let started = crate::clock::Instant::now();
         let mut profiler = RunProfiler::from_environment();
@@ -189,6 +191,8 @@ impl PreparedRun {
         Ok(prepared)
     }
 
+    /// Prepares the inputs from the library, decay, photon and fission options, with none of the
+    /// optional extensions.
     pub fn prepare_inputs(
         library_ref: &LibraryRef,
         decay_ref: &DecayRef,
@@ -208,6 +212,7 @@ impl PreparedRun {
         )
     }
 
+    /// Prepares the inputs as `prepare_inputs` does, adding the uncertainty options.
     pub fn prepare_inputs_with_uncertainty(
         library_ref: &LibraryRef,
         decay_ref: &DecayRef,
@@ -232,6 +237,8 @@ impl PreparedRun {
         )
     }
 
+    /// Prepares the inputs with every optional extension: uncertainty, radiological, damage,
+    /// shielding and gas.
     #[allow(clippy::too_many_arguments)]
     pub fn prepare_inputs_with_extensions(
         library_ref: &LibraryRef,

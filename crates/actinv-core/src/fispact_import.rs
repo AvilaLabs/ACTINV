@@ -100,15 +100,21 @@ pub use lexer::{lex, Lexed, Tok};
 use lexer::{parse_number, time_unit};
 use parser::*;
 
+/// How a FISPACT-II deck entry was carried into the ACTINV spec.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
+    /// Carried over with the same meaning.
     Mapped,
+    /// Carried over with an approximation.
     Approximated,
+    /// Read and recorded in the report without changing the spec.
     Noted,
+    /// Not supported; the entry is listed in the report.
     Unsupported,
 }
 
 impl Status {
+    /// The status's lowercase report name.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Mapped => "mapped",
@@ -129,6 +135,7 @@ pub struct LoadedFlux {
     pub title: String,
 }
 
+/// A covariance file reference: its path and SHA-256.
 #[derive(Debug, Clone)]
 pub struct CovarianceRef {
     pub path: String,
@@ -179,6 +186,7 @@ pub struct ImportContext {
     pub resonance: Vec<HashedFile>,
 }
 
+/// The number of deck entries in each `Status` class.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Counts {
     pub mapped: usize,
@@ -187,6 +195,8 @@ pub struct Counts {
     pub unsupported: usize,
 }
 
+/// The outcome of converting a FISPACT-II deck: the spec document, the import report, the status
+/// counts, and the unsupported entries with their line numbers.
 pub struct Conversion {
     /// the `actinv-spec-1` document, plus a `summary` block when the deck asks for one
     pub spec: Value,

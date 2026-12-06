@@ -70,6 +70,7 @@ pub enum NormalizeProfile {
 }
 
 impl NormalizeProfile {
+    /// Parses a normalization profile name.
     pub fn parse(value: &str) -> Result<Self, String> {
         match value {
             "none" => Ok(Self::None),
@@ -81,6 +82,7 @@ impl NormalizeProfile {
         }
     }
 
+    /// The name of the profile.
     pub fn name(self) -> &'static str {
         match self {
             Self::None => "none",

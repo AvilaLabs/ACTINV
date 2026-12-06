@@ -2,6 +2,7 @@
 //! pathway bookkeeping that closes a nuclide's inventory.
 use super::*;
 
+/// A nuclide in a step's output: name, Z, A, isomeric state and atoms per gram.
 #[derive(serde::Serialize)]
 pub struct NuclideOut {
     pub nuclide: String,
@@ -11,6 +12,7 @@ pub struct NuclideOut {
     pub atoms_per_g: f64,
 }
 
+/// A step's decay heat: the total and its alpha, beta and gamma parts.
 #[derive(serde::Serialize)]
 pub struct Heat {
     pub total: f64,
@@ -52,6 +54,8 @@ pub struct GasOut {
     pub initial_atoms_per_g: f64,
 }
 
+/// One step of a run: its number and time in seconds, the flux, the flux-weighted time, and the
+/// optional power block.
 #[derive(serde::Serialize)]
 pub struct StepOut {
     pub step: usize,
@@ -114,6 +118,8 @@ pub struct StepOut {
 /// A trace-mode pathway source: (product row fed, rate at unit multiplier, bulk nuclide it came from).
 pub(super) type PathwaySource = (usize, f64, (i32, i32));
 
+/// One production route of a nuclide: the bulk isotope it started from, the first product, and its
+/// atoms per gram and share.
 #[derive(serde::Serialize)]
 pub struct Pathway {
     pub from: String,
@@ -122,6 +128,8 @@ pub struct Pathway {
     pub fraction: f64,
 }
 
+/// The result of a run: title, entry point, projectile, mode, pruning counts, the steps, pathways,
+/// and the optional blocks the spec asked for.
 #[derive(serde::Serialize)]
 pub struct RunResult {
     pub spec_title: String,

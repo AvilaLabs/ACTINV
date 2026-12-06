@@ -1,6 +1,8 @@
 //! The photon output section: group structure, point-source dose and bremsstrahlung options.
 use super::*;
 
+/// The photon output section: group structure or boundaries in eV, dose response, build-up factor,
+/// gamma-constant cutoff, and the point-source, bremsstrahlung, missing-spectra and X-ray options.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PhotonOptions {
@@ -38,8 +40,10 @@ pub struct PhotonOptions {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MissingSpectra {
+    /// Report nuclides that lack a photon spectrum without estimating one.
     #[default]
     Report,
+    /// Estimate a spectrum for such nuclides.
     Estimate,
 }
 
@@ -88,6 +92,7 @@ fn point_source_air_density() -> f64 {
     NIST_DRY_AIR_DENSITY_G_CM3
 }
 
+/// The point-source dose options: distance in metres and whether to apply air transmission.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PointSourceOptions {
@@ -102,6 +107,7 @@ pub struct PointSourceOptions {
     pub air_density_g_cm3: f64,
 }
 
+/// The bremsstrahlung options: the canonical names of the nuclides to include.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BremsstrahlungOptions {
@@ -110,6 +116,7 @@ pub struct BremsstrahlungOptions {
 }
 
 impl Spec {
+    /// The photon group boundaries in eV: the spec's own, or those of its named group structure.
     pub fn photon_boundaries(&self) -> Vec<f64> {
         match (
             &self.photon.group_boundaries_eV,

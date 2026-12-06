@@ -68,6 +68,7 @@ fn evaluate(loaded: &Loaded) -> Result<Value, String> {
     }))
 }
 
+/// Runs `actinv waste package` on the spec file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let source = Path::new(path);
     let base = source.parent().unwrap_or_else(|| Path::new("."));

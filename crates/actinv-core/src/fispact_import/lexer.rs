@@ -11,6 +11,7 @@ pub struct Tok {
     pub star: bool,
 }
 
+/// The lexer's output: the token list and the error, if any, of an unterminated comment.
 #[derive(Debug)]
 pub struct Lexed {
     pub tokens: Vec<Tok>,

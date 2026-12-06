@@ -1,6 +1,8 @@
 //! Fission options: yield selection, spontaneous fission and the fission-count output.
 use super::*;
 
+/// The fission-yield section: yield files, energy selection, yield set, parent selection, and
+/// spontaneous-fission inputs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FissionYieldOptions {

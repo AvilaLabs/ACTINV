@@ -12,6 +12,7 @@ use crate::waste::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// A total activity interval in Bq.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActivityInterval {
@@ -19,6 +20,7 @@ pub struct ActivityInterval {
     pub upper_bq: f64,
 }
 
+/// One end of a row's range: the concentration, and its limit and fraction when there is a limit.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RowFractionEndpoint {
@@ -27,6 +29,7 @@ pub struct RowFractionEndpoint {
     pub fraction: Option<f64>,
 }
 
+/// A rule row's range: table, column, row id, nuclide, unit, and the lower and upper endpoints.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RowFractionRange {
@@ -39,6 +42,8 @@ pub struct RowFractionRange {
     pub upper: RowFractionEndpoint,
 }
 
+/// One end of a constraint's range: the source and normalized sums, the margin, whether it is
+/// strict and passes, and its contributors.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConstraintEndpoint {
@@ -51,6 +56,8 @@ pub struct ConstraintEndpoint {
     pub contributors: Vec<String>,
 }
 
+/// A class constraint's range: the target class, table and column, and the lower and upper
+/// endpoints.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConstraintRange {
@@ -62,6 +69,8 @@ pub struct ConstraintRange {
     pub upper: ConstraintEndpoint,
 }
 
+/// A classification over activity bounds: the evaluations at the lower and upper ends, the class
+/// envelope and its stability, and the row and constraint ranges.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BoundsEvaluation {

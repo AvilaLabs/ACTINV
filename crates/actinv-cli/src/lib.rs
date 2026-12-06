@@ -667,6 +667,7 @@ fn publish(temporary: &TemporaryFile, destination: &Path, force: bool) -> Result
     }
 }
 
+/// One file installed by a data operation: its id, role, path, size, SHA-256 and status.
 #[derive(Debug, Serialize)]
 pub struct InstalledFile {
     pub id: String,
@@ -677,6 +678,7 @@ pub struct InstalledFile {
     pub status: String,
 }
 
+/// The summary a data fetch or verify reports: catalog version, bundle, root and counts of files downloaded and reused.
 #[derive(Debug, Serialize)]
 pub struct DataOperationSummary {
     pub schema: String,
@@ -896,6 +898,7 @@ fn fetch_bundle_with(
     })
 }
 
+/// Fetches the files of a catalog bundle (the default bundle when `bundle_id` is `None`) into `output`; `force` re-downloads existing files.
 pub fn fetch_bundle(
     bundle_id: Option<&str>,
     output: impl AsRef<Path>,
@@ -912,6 +915,7 @@ pub fn fetch_bundle(
     )
 }
 
+/// Verifies the installed files of a catalog bundle (the default bundle when `bundle_id` is `None`) under `output`.
 pub fn verify_bundle(
     bundle_id: Option<&str>,
     output: impl AsRef<Path>,

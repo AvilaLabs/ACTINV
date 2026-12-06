@@ -347,13 +347,18 @@ pub const ESTIMATE_MODEL_DESCRIPTION: &str = "photon-number density n(E) = C exp
 /// Decay-mode class that sets `E_max`: the first RTYP digit, with RTYP 10 (unknown origin) as other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModeClass {
+    /// Beta-minus decay.
     BetaMinus,
+    /// Beta-plus decay or electron capture.
     BetaPlusEc,
+    /// Isomeric transition.
     IsomericTransition,
+    /// Any other decay mode.
     Other,
 }
 
 impl ModeClass {
+    /// The mode class's report label.
     pub fn label(self) -> &'static str {
         match self {
             Self::BetaMinus => "beta-minus",

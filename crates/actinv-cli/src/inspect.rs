@@ -30,6 +30,7 @@ use self::library_query::{library_report, load_index, resolve_target};
 use self::xs_query::{load_spectrum, xs_report, XsSelection};
 use self::yields_query::yields_report;
 
+/// Usage lines of `actinv inspect`.
 pub const USAGE: &str = "usage: actinv inspect decay DECAY_PATH [NUCLIDE...] [--estimated-spectrum [--group-structure NAME | --group-boundaries-eV E0,E1,...]] [--table] [--out OUT]\n\
                          actinv inspect xs LIBRARY.npz [--target NUCLIDE] [--mt MT] [--spectrum SPEC.json] [--table] [--out OUT]\n\
                          actinv inspect yields YIELD_PATH... [--parent NUCLIDE] [--energy EV] [--cumulative] [--table] [--out OUT]\n\
@@ -48,6 +49,7 @@ yields: independent (or --cumulative MT=459) fission yields, interpolated at --e
 library: targets, reactions, group structure, projectile and index provenance fields.\n\
 groups: boundaries of a named group structure (fispact-709, fispact-162, an xN refinement, or a group JSON path).";
 
+/// An error from `actinv inspect`: a usage error or a failure.
 #[derive(Debug)]
 pub enum InspectError {
     /// Malformed command line (exit status 2).

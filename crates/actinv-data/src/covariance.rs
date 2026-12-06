@@ -35,12 +35,17 @@ const COMPONENT_COLUMNS: usize = 9;
 const COVARIANCE_CHECKPOINT_FINGERPRINT: &str =
     "24122d5e4a0de89f31228ae9407f12ac7adaf5ea690217097d362ad945fdcdb6";
 
+/// How a covariance block's values are stored, with the numeric tag written to the sidecar.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[repr(i64)]
 pub enum ComponentKind {
+    /// Dense absolute covariance matrix (LB=0).
     Absolute = 0,
+    /// Dense relative covariance matrix (LB=1 to 6).
     Relative = 1,
+    /// Short-range relative covariance with one F value per interval (LB=8).
     ShortRange8 = 8,
+    /// Short-range relative covariance with one F value per interval (LB=9).
     ShortRange9 = 9,
 }
 
@@ -56,6 +61,7 @@ impl ComponentKind {
     }
 }
 
+/// One MF=33 covariance block parsed from an evaluation, with its energy grids and values.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ParsedComponent {
     pub mat: i32,
@@ -69,6 +75,8 @@ pub struct ParsedComponent {
     pub values: Vec<f64>,
 }
 
+/// A covariance block as stored in a `CovarianceLibrary`: indices into the shared grids and a range of the
+/// shared values.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StoredComponent {
     pub target: usize,
@@ -82,6 +90,7 @@ pub struct StoredComponent {
     pub value_len: usize,
 }
 
+/// The stored covariance sidecar: components, deduplicated energy grids and one flat value array.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CovarianceLibrary {
     pub components: Vec<StoredComponent>,
@@ -102,6 +111,7 @@ pub struct ExcludedBlock {
     pub measured_defect: f64,
 }
 
+/// A collapsed covariance matrix over the library's reaction parameters, with the blocks excluded from it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CollapsedCovariance {
     /// Activation-library row index for each matrix parameter.
@@ -123,6 +133,8 @@ pub struct CollapsedCovariance {
     pub excluded_blocks: Vec<ExcludedBlock>,
 }
 
+/// Settings of a covariance-sidecar build: worker count, cache directory and an optional MF=33 override
+/// directory.
 #[derive(Clone, Debug)]
 pub struct CovarianceBuildOptions {
     pub workers: usize,
@@ -132,6 +144,8 @@ pub struct CovarianceBuildOptions {
     pub mf33_from: Option<PathBuf>,
 }
 
+/// What a covariance-sidecar build reports: output and index paths, counts and the SHA-256 of the written
+/// `.npz`.
 #[derive(Clone, Debug)]
 pub struct CovarianceBuildSummary {
     pub output: PathBuf,
@@ -234,6 +248,7 @@ pub struct SparseJointCollapse {
     pub excluded_blocks: Vec<ExcludedBlock>,
 }
 
+/// Hash of the covariance builder's embedded source, used to key its caches.
 pub fn covariance_fingerprint() -> String {
     let mut hash = Sha256::new();
     hash.update(b"ACTINV-COVARIANCE-BUILDER-v1\0");
@@ -251,6 +266,8 @@ pub fn covariance_fingerprint() -> String {
     format!("{:x}", hash.finalize())
 }
 
+/// The index file path that goes with a covariance-sidecar output `.npz`; errors when the output does not end
+/// in `.npz`.
 pub fn index_path(output: impl AsRef<Path>) -> Result<PathBuf, String> {
     let output = output.as_ref();
     if output.extension().and_then(OsStr::to_str) != Some("npz") {

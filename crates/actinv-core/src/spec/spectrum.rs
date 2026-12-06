@@ -1,6 +1,7 @@
 //! The `spectrum` section: group fluxes, their structure, rebinning, and named overrides.
 use super::*;
 
+/// The `spectrum` section: group structure, flux per group, and an optional total flux.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Spectrum {
@@ -76,6 +77,7 @@ pub struct NamedOverride {
 }
 
 impl NamedOverride {
+    /// The override kinds a spec accepts.
     pub const KINDS: [&'static str; 5] = [
         "cross_section",
         "cross_section_scale",

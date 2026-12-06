@@ -4,11 +4,14 @@ use crate::decay::Nuclide;
 use crate::tables::{ISOTOPES, PROVENANCE};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+/// Avogadro constant (1/mol).
 pub const NA: f64 = 6.02214076e23;
 /// Atomic mass of a neutron in unified atomic mass units, used to convert ENDF AWR.
 pub const NEUTRON_MASS_AMU: f64 = 1.00866491595;
+/// Isotope amounts keyed by `(ZA, LISO)`.
 pub type IsotopeInventory = BTreeMap<(i32, i32), f64>;
 
+/// Diagnostics of a composition expansion: per-element and explicit-nuclide records.
 #[derive(Debug, Default)]
 pub struct CompositionDiag {
     pub elements: BTreeMap<String, (f64, f64, usize)>,
@@ -17,9 +20,12 @@ pub struct CompositionDiag {
     pub unknown: Vec<String>,
 }
 
+/// A parsed material key: an element symbol or an explicit nuclide.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MaterialKey {
+    /// A natural element, by symbol.
     Element(String),
+    /// An explicit nuclide, with its symbol, `ZA` and `LISO`.
     Nuclide {
         symbol: String,
         za: i32,
@@ -35,6 +41,7 @@ fn isotopes(element: &str) -> Vec<&'static (&'static str, i32, i32, f64, f64)> {
         .collect()
 }
 
+/// Molar mass of a natural element in g/mol, or `None` for an unknown element.
 pub fn molar_mass(element: &str) -> Option<f64> {
     let element = cap(element);
     let values = isotopes(&element);
@@ -164,6 +171,7 @@ fn checked_keys(elements: &BTreeMap<String, f64>) -> Result<Vec<(MaterialKey, f6
     Ok(parsed)
 }
 
+/// Checks that every key of a material's element map is a valid element or nuclide key.
 pub fn validate_material_keys(elements: &BTreeMap<String, f64>) -> Result<(), String> {
     checked_keys(elements).map(|_| ())
 }
@@ -382,10 +390,12 @@ pub fn material_mass_fractions(
     Ok(masses)
 }
 
+/// The citation string of the isotope and mass tables, recorded in run certificates.
 pub fn provenance() -> &'static str {
     PROVENANCE
 }
 
+/// Element symbols indexed by atomic number minus one.
 pub const SYMBOLS: [&str; 118] = [
     "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl",
     "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge", "As",
@@ -396,9 +406,11 @@ pub const SYMBOLS: [&str; 118] = [
     "Cf", "Es", "Fm", "Md", "No", "Lr", "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh",
     "Fl", "Mc", "Lv", "Ts", "Og",
 ];
+/// Atomic number of an element symbol, or `None` for an unknown symbol.
 pub fn z_of(sym: &str) -> Option<i32> {
     SYMBOLS.iter().position(|s| *s == sym).map(|i| i as i32 + 1)
 }
+/// Element symbol of an atomic number, or `"?"` when it is out of range.
 pub fn symbol_of(z: i32) -> &'static str {
     SYMBOLS.get((z - 1) as usize).copied().unwrap_or("?")
 }

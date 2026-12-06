@@ -3,11 +3,14 @@
 use serde::Deserialize;
 use std::path::Path;
 
+/// Schema tag of optimize specs.
 pub const OPT_SCHEMA: &str = "actinv-optimize-1";
+/// The most solver evaluations one optimize run may request.
 pub const MAX_EVALS: usize = 64;
 pub(super) const TIME_REL_TOL: f64 = 1e-3;
 pub(super) const TINY: f64 = 1e-300;
 
+/// An `actinv-optimize-1` spec: a base spec path, the design axes, the objective and its constraints.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OptimizeSpec {
@@ -26,11 +29,15 @@ pub struct OptimizeSpec {
     pub optimizer: OptimizerCfg,
 }
 
+/// A design axis the optimizer varies within `bounds`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Axis {
+    /// The weight fraction of one element.
     CompositionFraction { element: String, bounds: [f64; 2] },
+    /// A scale factor on the flux.
     FluxScale { bounds: [f64; 2] },
+    /// The duration of one schedule step.
     StepDt { step: usize, bounds: [f64; 2] },
 }
 
@@ -50,13 +57,19 @@ impl Axis {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Edge {
+    /// The nominal response value.
     Nominal,
+    /// The lower edge of the normal band.
     NormalLower,
+    /// The upper edge of the normal band.
     NormalUpper,
+    /// The lower edge of the conservative band.
     ConservativeLower,
+    /// The upper edge of the conservative band.
     ConservativeUpper,
 }
 
+/// The quantity to optimize: a response at `time_s`, read at a band `edge`, in the stated `direction` (min or max).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Objective {
@@ -80,6 +93,7 @@ fn constraint_response() -> String {
     "response".into()
 }
 
+/// One optimize constraint: a named response edge, or a bound on a design-axis value.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Constraint {
@@ -104,6 +118,7 @@ pub struct Constraint {
     pub limit: f64,
 }
 
+/// The optimizer settings: algorithm, seed and the numbers of initial and refinement points.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OptimizerCfg {
@@ -150,6 +165,7 @@ fn default_refine_fraction() -> f64 {
     0.25
 }
 
+/// Reads and validates the optimize spec at `path`.
 pub fn load_optimize_spec(path: &Path) -> Result<OptimizeSpec, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("cannot read {}: {e}", path.display()))?;

@@ -35,6 +35,8 @@ pub(super) fn apply_energy_floor(
     Ok((boundaries, None))
 }
 
+/// Rebins group flux from the source boundaries to the destination boundaries, equal in lethargy,
+/// and reports the underflow, overflow and closure.
 pub fn rebin_equal_lethargy(
     source_boundaries: &[f64],
     source_flux: &[f64],

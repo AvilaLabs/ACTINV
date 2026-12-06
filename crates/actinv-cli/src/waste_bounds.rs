@@ -368,6 +368,7 @@ fn validate_spec(spec: &BoundsSpec) -> Result<(), String> {
     Ok(())
 }
 
+/// Runs the waste bounds command on the spec file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|error| format!("cannot read waste bounds spec {path}: {error}"))?;

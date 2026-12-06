@@ -62,13 +62,16 @@ pub use self::wire_format::{
     Table2Row, Table2Source,
 };
 
+/// Format tag of the Table-2 damage JSON.
 pub const TABLE_FORMAT_2: &str = "actinv-damage-table-2";
+/// Units tag of the Table-2 damage JSON: damage energy in barn eV per group.
 pub const TABLE_UNITS_2: &str = "damage_energy_barn_eV_per_group";
 /// Displacement energy of an element that has neither a `--displacement-energy` entry nor a row in
 /// `STANDARD_DISPLACEMENT_ENERGIES` (eV).
 pub const OTHERWISE_DISPLACEMENT_ENERGY_EV: f64 = 25.0;
 /// Relative midpoint tolerance of the incident-energy grid refinement.
 pub const REFINE_TOLERANCE: f64 = 1.0e-3;
+/// Maximum number of incident-energy grid refinement passes.
 pub const MAX_REFINE_PASSES: usize = 12;
 const MAX_GRID_POINTS: usize = 4_000_000;
 
@@ -76,6 +79,8 @@ const MAX_GRID_POINTS: usize = 4_000_000;
 // Table build
 // ---------------------------------------------------------------------------------------------------------
 
+/// What a kinematic damage-table build reports: target, uncovered, failed and cache counts, projectile,
+/// output path and SHA-256.
 #[derive(Debug)]
 pub struct KinematicBuildSummary {
     pub targets: usize,

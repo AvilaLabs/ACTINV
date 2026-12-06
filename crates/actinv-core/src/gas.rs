@@ -9,9 +9,13 @@ pub const TABLE_VERSION: &str = "endf6-mt-ejectiles-v1";
 
 /// Ground-state ZA/LISO of the five tracked light nuclides.
 pub const H1: (i32, i32) = (1001, 0);
+/// Ground-state (ZA, LISO) of deuterium.
 pub const H2: (i32, i32) = (1002, 0);
+/// Ground-state (ZA, LISO) of tritium.
 pub const H3: (i32, i32) = (1003, 0);
+/// Ground-state (ZA, LISO) of helium-3.
 pub const HE3: (i32, i32) = (2003, 0);
+/// Ground-state (ZA, LISO) of helium-4.
 pub const HE4: (i32, i32) = (2004, 0);
 
 /// The five ground states gas tracks, in a fixed order used throughout the module.

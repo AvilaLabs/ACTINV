@@ -71,6 +71,7 @@ use self::run_result::*;
 use self::sensitivity_reports::*;
 use self::step_uncertainty::*;
 
+/// Joules per electronvolt.
 pub const EV: f64 = 1.602176634e-19;
 
 /// Stage timing for the speed controls; not a user feature and never part of the result. When disabled it doesn't
@@ -136,6 +137,8 @@ pub fn run_with_inputs(
     run(spec, entry_point)
 }
 
+/// Runs a spec from the given entry point with a fresh cache, reading its inputs from the file
+/// system.
 pub fn run(spec: &Spec, entry_point: &str) -> Result<RunResult, String> {
     run_with_cache(spec, entry_point, &mut PreparedCache::new())
 }

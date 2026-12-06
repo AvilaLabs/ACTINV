@@ -2,6 +2,8 @@
 
 use crate::library::{self, flux_window, ReactionLibrary, Row};
 
+/// The stored groups of one row: its source row, first group, number of values and offset into the values
+/// array.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PreparedSpan {
     pub source_row: usize,
@@ -124,26 +126,32 @@ impl PreparedLibrary {
         }
     }
 
+    /// The library rows.
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }
 
+    /// The stored span of each row.
     pub fn spans(&self) -> &[PreparedSpan] {
         &self.spans
     }
 
+    /// The stored cross-section values (barns) of all spans, back to back.
     pub fn values(&self) -> &[f64] {
         &self.values
     }
 
+    /// The number of energy groups.
     pub fn group_count(&self) -> usize {
         self.group_count
     }
 
+    /// The group boundaries in eV.
     pub fn boundaries_ev(&self) -> &[f64] {
         &self.boundaries_ev
     }
 
+    /// The row count of the source library.
     pub fn source_row_count(&self) -> usize {
         self.source_row_count
     }
@@ -156,6 +164,7 @@ impl PreparedLibrary {
             + self.boundaries_ev.capacity() * size_of::<f64>()
     }
 
+    /// The cross section (barns) of `row` in `group`; zero outside the row's stored span.
     pub fn cross_section(&self, row: usize, group: usize) -> f64 {
         let span = self.spans[row];
         if group < span.first_group || group >= span.first_group + span.value_count {
@@ -235,26 +244,33 @@ pub struct CollapsedLibrary {
 }
 
 impl CollapsedLibrary {
+    /// The library rows.
     pub fn rows(&self) -> &[Row] {
         &self.rows
     }
 
+    /// The number of energy groups.
     pub fn group_count(&self) -> usize {
         self.group_count
     }
 
+    /// The group boundaries in eV.
     pub fn boundaries_ev(&self) -> &[f64] {
         &self.boundaries_ev
     }
 
+    /// The flux the library was collapsed with.
     pub fn flux(&self) -> &[f64] {
         &self.flux
     }
 
+    /// The one-group cross section (barns) of each row.
     pub fn one_group_barns(&self) -> &[f64] {
         &self.one_group_barns
     }
 
+    /// Checks that `phi` is usable with this collapsed library; its rates depend on the spectrum shape, not
+    /// its normalization.
     pub fn validate_flux(&self, phi: &[f64]) -> Result<(), String> {
         // Collapsed one-group rates are normalized by the flux
         // denominator, so they depend only on the spectrum *shape*: a

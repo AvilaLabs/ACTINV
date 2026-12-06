@@ -42,6 +42,7 @@ pub struct PowerSolve {
 }
 
 impl PowerSolve {
+    /// The number of equal sub-intervals the solve used.
     pub fn substeps(&self) -> usize {
         self.multipliers.len()
     }

@@ -440,6 +440,7 @@ fn write_screen(doc: &Value, output: Option<&str>) -> Result<(), String> {
     }
 }
 
+/// Runs the intrusion screen on the spec file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let outer_path = Path::new(path);
     let base = resolve_base(outer_path);

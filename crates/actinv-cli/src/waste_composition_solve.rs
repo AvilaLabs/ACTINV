@@ -562,6 +562,7 @@ fn preflight(component: ComponentSpec, wrapper: &Path) -> Result<PreparedCompone
     })
 }
 
+/// Runs the composition solve on the wrapper file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let wrapper_path = PathBuf::from(path);
     let text = read_bounded(&wrapper_path)?;

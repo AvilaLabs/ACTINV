@@ -73,6 +73,7 @@ pub struct ShieldNode {
 pub const SIGMA0_B: [f64; 10] = [
     1.0e10, 1.0e5, 1.0e4, 1.0e3, 1.0e2, 1.0e1, 3.0, 1.0, 0.3, 0.1,
 ];
+/// The temperatures (K) of the shielding table.
 pub const TEMPERATURES_K: [f64; 4] = [293.6, 600.0, 900.0, 1200.0];
 
 /// Run the deterministic PURR-equivalent over one parsed evaluation.

@@ -239,6 +239,8 @@ fn bad_duration(s: &str) -> String {
     format!("bad duration '{s}': expected a number and a time unit, such as '30 d' or '1.5 y'")
 }
 
+/// Parses a duration such as "30 d" or "1.5 y" into seconds, returning the reason when it is
+/// malformed.
 pub fn parse_duration(s: &str) -> Result<f64, String> {
     let t = s.trim();
     // The split search below is quadratic in the length; no real duration is long.
@@ -399,6 +401,7 @@ impl Spec {
         Ok((libraries, contexts))
     }
 
+    /// Each step's duration in seconds and flux, with an unparsable duration read as zero.
     pub fn schedule_seconds(&self) -> Vec<(f64, f64)> {
         self.schedule
             .iter()

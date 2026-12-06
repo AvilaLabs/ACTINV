@@ -24,6 +24,7 @@ pub struct PreparedCache {
 }
 
 impl PreparedCache {
+    /// An empty cache.
     pub fn new() -> Self {
         Self::default()
     }
@@ -179,6 +180,8 @@ fn prepared_fingerprint(
     Ok((full, base))
 }
 
+/// Runs a spec from the given entry point, reusing the cache's prepared inputs when the spec's
+/// fingerprint matches.
 pub fn run_with_cache(
     spec: &Spec,
     entry_point: &str,

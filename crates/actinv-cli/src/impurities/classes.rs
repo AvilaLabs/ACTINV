@@ -11,6 +11,7 @@ pub struct SumCheck {
 }
 
 impl SumCheck {
+    /// True when the normalized sum is below 1 for a mixture, or at most 1 otherwise.
     pub fn passes(&self) -> bool {
         if self.strict {
             self.normalized_sum < 1.0

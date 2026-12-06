@@ -24,6 +24,7 @@ use crate::optimize::sha256_hex;
 pub const VERIFY_TOL: f64 = 1e-6;
 const TOP_N: usize = 6;
 
+/// An `actinv-budget-1` spec: a base run spec, a balance element, fixed matrix constituents and the impurities whose budget is sought.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BudgetSpec {
@@ -91,6 +92,7 @@ pub fn composed_ci(r: &BTreeMap<String, f64>, comp: &BTreeMap<String, f64>) -> f
         .sum()
 }
 
+/// Analyses one target's per-element response `r` for the given `balance`, `matrix` and `impurities` compositions (wt%), comparing the matrix-only and at-spec values.
 pub fn analyse_target(
     r: &BTreeMap<String, f64>,
     balance: &str,
@@ -359,6 +361,7 @@ fn opt_num(x: Option<f64>) -> Value {
     x.map(Value::from).unwrap_or(Value::Null)
 }
 
+/// Runs `actinv budget` on the spec file at `path`, optionally writing the result to `out`; `verify` also solves directly to check the budget.
 pub fn run_budget(path: &str, out: Option<&str>, verify: bool) -> Result<Value, String> {
     let bpath = Path::new(path);
     let dir = bpath
@@ -377,6 +380,7 @@ pub fn run_budget(path: &str, out: Option<&str>, verify: bool) -> Result<Value, 
     Ok(doc)
 }
 
+/// Runs a budget from the spec text `text`, resolving relative paths against `dir`; `verify` also solves directly to check the budget.
 pub fn run_budget_doc(text: &str, dir: &Path, verify: bool) -> Result<Value, String> {
     let started = std::time::Instant::now();
     let b: BudgetSpec =

@@ -36,7 +36,9 @@ pub use self::input::Correlation;
 pub use self::linalg::prior_covariance;
 pub use self::solver::{inner_solve, InnerSolution, LocalModel, Objective};
 
+/// Format tag of an unfold input file.
 pub const INPUT_FORMAT: &str = "actinv-unfold-input-1";
+/// Format tag of an unfold result.
 pub const RESULT_FORMAT: &str = "actinv-unfold-1";
 
 /// Default report bands (eV); the last edge is replaced by the structure's top.
@@ -47,7 +49,9 @@ const WINDOW_LEVELS: [f64; 3] = [0.05, 0.5, 0.95];
 /// Why an unfold stopped: a refused input (exit 2) or a failed solve (exit 1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UnfoldError {
+    /// The input was refused.
     Input(String),
+    /// The solve failed.
     Failed(String),
 }
 

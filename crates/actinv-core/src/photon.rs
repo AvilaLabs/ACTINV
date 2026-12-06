@@ -26,6 +26,7 @@ pub use self::output::*;
 pub use self::point_source::*;
 pub use self::spectrum::*;
 
+/// The 24 group boundaries of the FISPACT-II gamma structure, in eV.
 pub const FISPACT_24_BOUNDARIES_EV: [f64; 25] = [
     0.0, 1.0e4, 2.0e4, 5.0e4, 1.0e5, 2.0e5, 3.0e5, 4.0e5, 6.0e5, 8.0e5, 1.0e6, 1.22e6, 1.44e6,
     1.66e6, 2.0e6, 2.5e6, 3.0e6, 4.0e6, 5.0e6, 6.5e6, 8.0e6, 1.0e7, 1.2e7, 1.4e7, 2.0e7,

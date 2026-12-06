@@ -37,6 +37,7 @@ const FLUX_SCHEMA: &str = "actinv-flux-1";
 const FLUX_UNITS: &str = "n cm^-2 s^-1";
 const PARTICLE_FLUX_UNITS: &str = "particles cm^-2 s^-1";
 
+/// A file recorded in a flux header: its path and SHA-256.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FileProvenance {
@@ -44,6 +45,8 @@ pub struct FileProvenance {
     pub sha256: String,
 }
 
+/// The source of a canonical flux: format, path and SHA-256, plus the selector, normalization,
+/// auxiliary input files and metadata of the import.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FluxSource {
@@ -60,6 +63,8 @@ pub struct FluxSource {
     pub metadata: BTreeMap<String, serde_json::Value>,
 }
 
+/// The mesh geometry of a canonical flux: the kind, the cell counts per axis, and the axis
+/// boundaries in cm.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FluxGeometry {
@@ -68,6 +73,8 @@ pub struct FluxGeometry {
     pub axis_boundaries_cm: [Vec<f64>; 3],
 }
 
+/// A substituted lower energy bound: the original lower bound (zero) and the one used in its place,
+/// both in eV.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct EnergyFloor {
@@ -75,6 +82,8 @@ pub struct EnergyFloor {
     pub substituted_lower_eV: f64,
 }
 
+/// The first record of an `actinv-flux-1` file: source, energy boundaries in eV, flux units, cell
+/// count, and the optional geometry and energy floor.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FluxHeader {
@@ -90,6 +99,8 @@ pub struct FluxHeader {
     pub energy_floor: Option<EnergyFloor>,
 }
 
+/// One cell record of a canonical flux: ordinal, id, optional index, bounds in cm and volume in
+/// cm^3, the flux per group, optional relative errors, and the total flux.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FluxCell {
@@ -108,6 +119,8 @@ pub struct FluxCell {
     pub flux_total: f64,
 }
 
+/// The last record of a canonical flux: the cell count and the flux summed over cells, with
+/// optional volume-integrated flux and source-total check error.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FluxFooter {
@@ -120,6 +133,8 @@ pub struct FluxFooter {
     pub source_total_checks_max_relative_error: Option<f64>,
 }
 
+/// The summary an import returns: output path and SHA-256, source SHA-256, cell and group counts,
+/// and the flux summed over cells.
 #[derive(Debug, Clone, Serialize)]
 pub struct ImportSummary {
     pub output: String,
@@ -130,6 +145,8 @@ pub struct ImportSummary {
     pub flux_sum_over_cells: f64,
 }
 
+/// The result of an equal-lethargy rebin: flux per destination group, the underflow and overflow,
+/// the source and destination totals, the relative closure, and whether the grids matched exactly.
 #[derive(Debug, Clone, Serialize)]
 pub struct RebinResult {
     pub flux_per_group: Vec<f64>,

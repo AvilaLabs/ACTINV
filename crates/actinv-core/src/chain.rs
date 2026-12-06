@@ -3,6 +3,8 @@
 //! trace formulation of controls/run_fns.py, which the P5-G4 control checks to 1e-12 on 132 experiments.
 use std::collections::{BTreeMap, HashMap};
 
+/// The transmutation network: the (ZA, LISO) to index map, per-state decay constants, decay
+/// triplets with the leakage row, and the assembly ledger.
 pub struct Chain {
     /// (ZA, LISO) -> matrix index
     pub index: HashMap<(i32, i32), usize>,
@@ -16,6 +18,8 @@ pub struct Chain {
     pub ledger: ChainLedger,
 }
 
+/// Counts and lists of what the chain assembly booked to leakage or could not route
+/// (spontaneous-fission branches, states without yields or decay data).
 #[derive(Default, Debug)]
 pub struct ChainLedger {
     /// Spontaneous-fission branches booked to leakage: every one when no spontaneous-fission yields

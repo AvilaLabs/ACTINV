@@ -7,6 +7,7 @@ use super::*;
 // collapse are the same code paths build-library uses for non-resonance MF=3 sections;
 // evaluations lacking MT=444 are named in `uncovered`, never fabricated or zero-filled.
 
+/// Settings of a damage-table build: projectile, group structure, temperature (K) and cache directory.
 #[derive(Clone, Debug)]
 pub struct DamageBuildOptions {
     pub projectile: Option<Projectile>,
@@ -15,6 +16,7 @@ pub struct DamageBuildOptions {
     pub cache: Option<PathBuf>,
 }
 
+/// What a damage-table build reports: target and cache counts, projectile, output path and SHA-256.
 #[derive(Debug)]
 pub struct DamageBuildSummary {
     pub targets: usize,

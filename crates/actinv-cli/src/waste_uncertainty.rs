@@ -149,6 +149,7 @@ fn sha256(bytes: &[u8]) -> String {
         .collect()
 }
 
+/// Runs `actinv waste uncertainty` on the spec file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let source = Path::new(path);
     let base = source.parent().unwrap_or_else(|| Path::new("."));

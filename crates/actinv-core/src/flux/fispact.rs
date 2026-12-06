@@ -116,6 +116,8 @@ pub fn read_fispact_fluxes(
     parse_fispact_fluxes(path.as_ref(), groups)
 }
 
+/// Imports a FISPACT-II group-flux file with its group-boundary file into a canonical flux file,
+/// returning the import summary.
 pub fn import_fispact(
     source_path: impl AsRef<Path>,
     group_path: impl AsRef<Path>,

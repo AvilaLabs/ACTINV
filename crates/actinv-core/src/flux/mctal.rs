@@ -284,6 +284,8 @@ pub(super) fn parse_mctal_block(
     })
 }
 
+/// Imports one tally of an MCNP MCTAL file into a canonical flux file, returning the import
+/// summary.
 pub fn import_mctal(
     source_path: impl AsRef<Path>,
     output_path: impl AsRef<Path>,

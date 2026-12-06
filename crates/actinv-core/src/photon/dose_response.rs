@@ -8,6 +8,7 @@ use crate::spec::PointSourceOptions;
 
 use super::*;
 
+/// A tabulated response over energy: energies in eV and values in cm^2/g.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResponseCurve {
@@ -15,6 +16,8 @@ pub struct ResponseCurve {
     pub values_cm2_g: Vec<f64>,
 }
 
+/// A photon response document: air mass energy absorption, optional air mass attenuation, and
+/// element mass attenuation curves.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PhotonResponse {
@@ -30,6 +33,8 @@ pub struct PhotonResponse {
 }
 
 impl PhotonResponse {
+    /// Parses a photon response from JSON, checking the schema and each curve, and returns the
+    /// reason when it fails.
     pub fn from_json(text: &str) -> Result<Self, String> {
         let r: Self = serde_json::from_str(text).map_err(|e| format!("photon response: {e}"))?;
         if r.schema != "actinv-photon-response-1" {

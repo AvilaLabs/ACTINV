@@ -40,6 +40,8 @@ pub(super) struct CanonicalFluxCertificate {
     pub(super) sha256_computed: String,
 }
 
+/// The rebin closure ledger recorded for a mesh run: source and destination totals, underflow,
+/// overflow and relative closure.
 #[derive(Debug, Serialize)]
 pub struct RebinLedger {
     pub(super) method: &'static str,
@@ -88,6 +90,8 @@ pub(super) struct MeshFooter {
     pub(super) cells_per_s: f64,
 }
 
+/// The summary a mesh run returns: output path, canonical flux SHA-256, cell, source-group and
+/// activation-group counts, output bytes, wall time in seconds and cells per second.
 #[derive(Debug, Serialize)]
 pub struct MeshSummary {
     pub output: String,

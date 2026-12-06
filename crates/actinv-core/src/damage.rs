@@ -23,6 +23,7 @@ const TABLE_UNITS: &str = "damage_energy_barn_eV_per_group";
 /// NRT viable fraction of damage energy deposited as displacements.
 const NRT_KAPPA: f64 = 0.8;
 
+/// Citation, edition and URL of a damage table's source.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DamageSource {
@@ -31,6 +32,7 @@ pub struct DamageSource {
     pub url: String,
 }
 
+/// The path and SHA-256 of a damage-table file recorded in the certificate.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DamageFileProvenance {
@@ -91,6 +93,8 @@ struct Table2Meta {
     arc_citation: String,
 }
 
+/// A validated damage table ready for use: source, projectile, group structure, boundaries in eV,
+/// and per-target damage energies.
 #[derive(Debug)]
 pub struct PreparedDamageTable {
     source: DamageSource,
@@ -130,6 +134,8 @@ pub struct DamageRecoilOut {
     pub he_appm_per_dpa: Option<f64>,
 }
 
+/// One element's damage result for a step: atoms per gram, damage energy in eV per gram per second,
+/// dpa rate, and dpa.
 #[derive(Debug, Serialize, Clone)]
 pub struct DamageElementOut {
     pub atoms_per_g: f64,
@@ -140,6 +146,8 @@ pub struct DamageElementOut {
     pub recoil: Option<DamageRecoilOut>,
 }
 
+/// A step's displacement damage: dpa rate and dpa, damage energy in eV per gram per second, covered
+/// atom fraction, and per-element results.
 #[derive(Debug, Serialize)]
 pub struct DamageStepOut {
     pub dpa_rate_per_s: f64,
@@ -251,6 +259,8 @@ impl DamagePlan {
 }
 
 impl PreparedDamageTable {
+    /// Parses a damage table from JSON text, checking the table's projectile against the spec's;
+    /// returns the reason when the text breaks.
     pub fn from_json(text: &str, spec_projectile: &str) -> Result<Self, String> {
         if serde_json::from_str::<FormatProbe>(text)
             .is_ok_and(|probe| probe.format == TABLE_FORMAT_2)
@@ -790,10 +800,13 @@ impl PreparedDamageTable {
         }
     }
 
+    /// The table's group boundaries in eV.
     pub fn boundaries_eV(&self) -> &[f64] {
         &self.boundaries_eV
     }
 
+    /// The table's identity for the certificate: format, units, projectile, group structure,
+    /// source, targets, files and model.
     pub fn certificate_metadata(&self) -> serde_json::Value {
         let format = if self.table2.is_some() {
             TABLE_FORMAT_2

@@ -21,6 +21,8 @@ pub fn cdiv(a: C64, b: C64) -> C64 {
     }
 }
 
+/// A square complex sparse matrix in compressed-sparse-column form: dimension, column pointers, row
+/// indices and values.
 #[derive(Clone, Debug)]
 pub struct Csc {
     pub n: usize,
@@ -119,6 +121,8 @@ thread_local! {
     ] };
 }
 
+/// A sparse LU factorization: unit-lower and upper factors in column form, with the row permutation
+/// `pinv`.
 pub struct Lu {
     pub n: usize,
     pub lp: Vec<usize>,
@@ -481,6 +485,7 @@ impl Lu {
         }
         Ok(x)
     }
+    /// The stored entry counts of the lower and upper factors.
     pub fn nnz(&self) -> (usize, usize) {
         (self.li.len(), self.ui.len())
     }

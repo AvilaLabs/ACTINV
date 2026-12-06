@@ -48,6 +48,8 @@ pub struct Objective<'a> {
     pub c: &'a [Vec<f64>],
 }
 
+/// The inner solve's result: the solution, its iteration count, how many Newton steps were damped,
+/// and the objective value.
 pub struct InnerSolution {
     pub x: Vec<f64>,
     pub iterations: usize,

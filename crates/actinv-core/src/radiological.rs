@@ -139,12 +139,17 @@ pub struct RadiologicalSource {
     row_provenance: Option<String>,
 }
 
+/// The kind of radiological response a table row defines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RadiologicalKind {
+    /// Clearance index.
     ClearanceIndex,
+    /// Waste index.
     WasteIndex,
+    /// Ingestion dose.
     IngestionDose,
+    /// Inhalation dose.
     InhalationDose,
     /// FISPACT-II `ATWO` transport index: activity over the nuclide's A2 value, summed.
     #[serde(rename = "a2")]
@@ -396,6 +401,8 @@ pub struct PreparedRadiologicalTable {
     responses: Vec<PreparedResponse>,
 }
 
+/// One response of a step: its id, value and unit, the covered and missing activity in Bq/g with
+/// the coverage fraction, and the nuclides that contributed or are missing a limit.
 #[derive(Debug, Serialize)]
 pub struct RadiologicalResponseOut {
     pub id: String,
@@ -422,12 +429,15 @@ pub struct CoveredProgenyOut {
     pub parent: String,
 }
 
+/// A step's radiological responses.
 #[derive(Debug, Serialize)]
 pub struct RadiologicalStepOut {
     pub responses: Vec<RadiologicalResponseOut>,
 }
 
 impl PreparedRadiologicalTable {
+    /// Parses a radiological table from JSON and prepares the selected responses, returning the
+    /// reason when the table breaks.
     pub fn from_json(text: &str, selectors: &[String]) -> Result<Self, String> {
         let table: TableWire =
             serde_json::from_str(text).map_err(|error| format!("radiological table: {error}"))?;
@@ -524,6 +534,8 @@ impl PreparedRadiologicalTable {
         })
     }
 
+    /// Evaluates the responses for a step's activities in Bq/g, failing on an invalid activity, or
+    /// on missing limits when `require_complete` is set.
     pub fn evaluate(
         &self,
         activity_Bq_per_g: &BTreeMap<String, f64>,
@@ -634,6 +646,7 @@ impl PreparedRadiologicalTable {
         self.responses.iter().any(|response| response.kind == kind)
     }
 
+    /// The table's identity for the certificate: format, title, source and responses.
     pub fn certificate_metadata(&self) -> serde_json::Value {
         serde_json::json!({
             "format": TABLE_FORMAT,

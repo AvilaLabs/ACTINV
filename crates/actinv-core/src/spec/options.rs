@@ -30,6 +30,8 @@ pub struct VoiOptions {
     pub top: usize,
 }
 
+/// The radiological section: the table file, the responses to evaluate, and whether every active
+/// nuclide needs a limit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RadiologicalOptions {
@@ -40,6 +42,7 @@ pub struct RadiologicalOptions {
     pub require_complete: bool,
 }
 
+/// The damage section: the damage table file and the per-element displacement energies in eV.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DamageOptions {
@@ -147,6 +150,8 @@ pub struct ScreenOptions {
     pub bmin_atoms_per_g: f64,
 }
 
+/// The `options` section: solver mode, pruning, the abundance floor in atoms per gram, temperature
+/// in kelvin, and the optional outputs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Options {

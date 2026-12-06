@@ -319,6 +319,7 @@ fn sha256(bytes: &[u8]) -> String {
         .collect()
 }
 
+/// Runs the waste composition command on the spec file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|error| format!("cannot read waste composition spec {path}: {error}"))?;

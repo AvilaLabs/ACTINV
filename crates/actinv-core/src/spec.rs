@@ -32,6 +32,8 @@ pub use self_shielding::*;
 pub use spectrum::*;
 pub use uncertainty::*;
 
+/// An `actinv-spec-1` problem document: material, spectrum, schedule, data references and output
+/// options.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Spec {
@@ -110,12 +112,15 @@ fn scale_nuclide_key(raw: &str, field: &str) -> Result<(i32, i32), String> {
 }
 
 impl Spec {
+    /// Parses a spec from JSON and validates it, returning the reason when it fails.
     pub fn from_json(text: &str) -> Result<Self, String> {
         let s: Self = serde_json::from_str(text)
             .map_err(|e| format!("spec: {}", with_suggestion(&e.to_string())))?;
         s.validate()?;
         Ok(s)
     }
+    /// Checks the spec's version tag and fields, returning the reason when one is unsupported or
+    /// inconsistent.
     pub fn validate(&self) -> Result<(), String> {
         if self.spec != "actinv-spec-1" {
             return Err(format!(

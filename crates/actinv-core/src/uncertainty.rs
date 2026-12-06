@@ -4,6 +4,8 @@
 use serde::Serialize;
 use std::collections::BTreeMap;
 
+/// A cross-section parameter's identity: library row, target nuclide with its ZA and LISO, MT, ZAP,
+/// LFS and LMF.
 #[derive(Clone, Debug, Serialize)]
 pub struct SensitivityParameter {
     pub library_row: usize,
@@ -102,6 +104,8 @@ pub struct FluxParameter {
     pub standard_uncertainty_relative: f64,
 }
 
+/// A flux-group sensitivity: the group's parameter, the response derivative with respect to
+/// ln(phi_g), and its unit.
 #[derive(Debug, Serialize)]
 pub struct FluxSensitivityOut {
     pub parameter: FluxParameter,
@@ -129,6 +133,7 @@ pub struct ChannelReport {
     pub note: Option<&'static str>,
 }
 
+/// A cross-section sensitivity: the parameter, the response derivative and its unit.
 #[derive(Clone, Debug, Serialize)]
 pub struct SensitivityOut {
     pub parameter: SensitivityParameter,
@@ -136,6 +141,8 @@ pub struct SensitivityOut {
     pub unit: String,
 }
 
+/// A decay-constant sensitivity: the parameter, the response derivative with respect to the decay
+/// constant, and its unit.
 #[derive(Debug, Serialize)]
 pub struct DecaySensitivityOut {
     pub parameter: DecayParameter,
@@ -144,6 +151,8 @@ pub struct DecaySensitivityOut {
     pub unit: String,
 }
 
+/// A fission-yield sensitivity: the parameter, the response derivative with respect to the
+/// independent yield, and its unit.
 #[derive(Debug, Serialize)]
 pub struct YieldSensitivityOut {
     pub parameter: YieldParameter,
@@ -152,6 +161,8 @@ pub struct YieldSensitivityOut {
     pub unit: String,
 }
 
+/// One response's uncertainty band: nominal value and unit, the MF=33 standard uncertainty, the
+/// normal and conservative intervals, coverage counts, and the isomer variance shares.
 #[derive(Debug, Serialize)]
 pub struct ResponseUncertainty {
     pub nominal: f64,
@@ -254,6 +265,9 @@ pub struct IsomerReport {
     pub total_propagated_variance: f64,
 }
 
+/// The shares of the band's variance carried by isomer-product channels, isomer-target channels,
+/// isomer decay constants and ground-state channels, with the L2 sensitivity of the uncovered
+/// parameters.
 #[derive(Debug, Serialize)]
 pub struct IsomerVarianceShares {
     /// MF=33 parameters producing an excited residual state (LFS > 0), plus
@@ -305,6 +319,8 @@ pub struct IsomerPathwayShare {
     pub top_isomer_products: Vec<IsomerPathwayProduct>,
 }
 
+/// One isomer product on the pathway: its first product, atoms per gram, and its share of the
+/// isomer flow.
 #[derive(Debug, Serialize)]
 pub struct IsomerPathwayProduct {
     pub first_product: String,
@@ -383,6 +399,8 @@ pub struct DesignReactionEntry {
     pub posterior_variance: Option<f64>,
 }
 
+/// A step's uncertainty block: method, uncovered rows and parameters, excluded covariance blocks,
+/// and the band of each response.
 #[derive(Debug, Serialize)]
 pub struct StepUncertainty {
     pub method: &'static str,
@@ -412,6 +430,8 @@ pub struct ChannelData<S> {
     pub sensitivities: Vec<S>,
 }
 
+/// The inputs for one response band: nominal and alternate values, unit, confidence level,
+/// variance, sensitivities, and the optional decay, fission-yield and flux channels.
 pub struct BandInput {
     pub nominal: f64,
     pub alternate: f64,
@@ -486,6 +506,9 @@ pub struct VoiReport {
     pub unranked: BTreeMap<&'static str, VoiUnranked>,
 }
 
+/// The variance s^T C s of the sensitivities under a row-major covariance matrix, with the small
+/// negative roundoff it removed; returns the reason when the sizes disagree or the variance is
+/// materially negative.
 pub fn propagated_variance(
     sensitivities: &[f64],
     covariance: &[f64],
@@ -572,6 +595,7 @@ pub fn propagated_variance_pairs(
     }
 }
 
+/// The standard-normal multiplier of a two-sided interval at the given confidence level.
 pub fn normal_multiplier(confidence_level: f64) -> f64 {
     let target = 0.5 * (1.0 + confidence_level);
     let mut low = 0.0;
@@ -615,6 +639,8 @@ fn channel_coverage(covered: usize, total: usize) -> &'static str {
     }
 }
 
+/// Builds a response's uncertainty band from its propagated variance and channels, returning the
+/// reason when an input is invalid.
 pub fn response_band(input: BandInput) -> Result<ResponseUncertainty, String> {
     let extra_channels = input.decay_channel.is_some()
         || input.fission_yield_channel.is_some()

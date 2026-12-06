@@ -19,6 +19,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
+/// Schema tag of a library pack's graph.
 pub const SCHEMA: &str = "actinv-library-pack-1";
 
 /// A nuclide state: (ZA, isomeric state).
@@ -38,7 +39,9 @@ pub const ROUNDS: [usize; 11] = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
 /// totals, water at 1e15 n/cm²/s thermal for ten years stopped at four reactions with a late step's
 /// photon emission wrong (P196 Amendment A).
 pub const SETTLED_TOTAL: f64 = 1e-6;
+/// The settled limit on the relative change of a nuclide's activity between rounds.
 pub const SETTLED_NUCLIDE: f64 = 1e-5;
+/// The settled limit on the atoms that moved between nuclides, as a fraction of the total.
 pub const SETTLED_ATOMS: f64 = 1e-6;
 
 /// Agreements in a row a [`Deepening`] run needs: one can be a plateau (P196: water's trace photon
@@ -61,6 +64,8 @@ pub struct PackTarget {
     pub fission: bool,
 }
 
+/// A pack's graph: library and index SHA-256, the targets, the decay sublibraries in merge order,
+/// the source names a problem must use, and each unstable state's daughters.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PackGraph {
     pub schema: String,
@@ -103,6 +108,7 @@ pub struct PackNames {
     pub decay: Vec<SourceName>,
 }
 
+/// A source's catalog id and file name.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SourceName {
     pub id: String,
@@ -125,6 +131,8 @@ pub struct PackDecaySource {
     pub states: Vec<PackDecayState>,
 }
 
+/// One decay state of a pack: ZA, isomeric state, and the file holding its record with that file's
+/// SHA-256.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PackDecayState {
     pub za: i32,
@@ -277,6 +285,8 @@ pub struct Reach {
     pub nuclides: Vec<(i32, i32)>,
 }
 
+/// The targets and decay states a run can reach from the start states within the given number of
+/// reactions.
 pub fn reachable(
     graph: &PackGraph,
     start: &[(i32, i32)],
@@ -697,6 +707,7 @@ pub struct StepSummary {
     pub total_atoms: f64,
 }
 
+/// Reduces a run's steps to the quantities two rounds are compared on.
 pub fn summary(result: &RunResult) -> Vec<StepSummary> {
     result
         .steps
@@ -768,6 +779,7 @@ impl Change {
         Some(change)
     }
 
+    /// Whether every compared quantity changed by no more than its settled limit.
     pub fn settled(&self) -> bool {
         self.totals <= SETTLED_TOTAL
             && self.nuclide <= SETTLED_NUCLIDE
@@ -806,6 +818,7 @@ pub struct Deepening {
 }
 
 impl Deepening {
+    /// Starts a deepening run with no rounds taken.
     pub fn new() -> Self {
         Self::default()
     }

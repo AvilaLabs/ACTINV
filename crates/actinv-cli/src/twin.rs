@@ -211,6 +211,7 @@ fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= a.abs().max(b.abs()).max(1e-300) * 1e-9
 }
 
+/// Runs `actinv twin` on the spec at `spec_path`, optionally writing the `actinv-twin-1` record to `out_path`.
 pub fn run(spec_path: &str, out_path: Option<&str>) -> Result<Value, String> {
     let spec_file = twin_waste::read_regular_bounded(
         Path::new(spec_path),

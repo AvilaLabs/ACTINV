@@ -20,6 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
 /// (cargo packages may not include paths outside the package root).
 const BUNDLED_LIMITS: &str = include_str!("../data/clearance_iaea_2004.json");
 
+/// A clearance-limits table: nuclide keys such as "Fe-55" with limits in Bq/g, plus its source and
+/// SHA-256.
 pub struct LimitsTable {
     /// RS-G-1.7-style keys ("Fe-55", "Co-60m") -> Bq/g.
     pub limits: Vec<(String, f64)>,
@@ -28,10 +30,13 @@ pub struct LimitsTable {
 }
 
 impl LimitsTable {
+    /// Loads the clearance limits bundled with the crate.
     pub fn bundled() -> Result<Self, String> {
         Self::parse(BUNDLED_LIMITS.to_owned())
     }
 
+    /// Parses an `actinv-clearance-limits-1` JSON document, returning the reason when it is not
+    /// JSON or fails validation.
     pub fn parse(text: String) -> Result<Self, String> {
         let doc: Value = serde_json::from_str(&text)
             .map_err(|e| format!("clearance limits file is not JSON: {e}"))?;

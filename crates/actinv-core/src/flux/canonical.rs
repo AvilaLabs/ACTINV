@@ -111,6 +111,8 @@ pub(super) fn validate_geometry(geometry: &FluxGeometry) -> Result<(), String> {
 }
 
 impl FluxHeader {
+    /// Checks the header's record, schema, units, cell count, energy boundaries and source hashes,
+    /// returning the reason when one fails.
     pub fn validate(&self) -> Result<(), String> {
         if self.record != "header" || self.schema != FLUX_SCHEMA {
             return Err("canonical flux must begin with an actinv-flux-1 header".into());
@@ -357,6 +359,7 @@ pub(super) fn ensure_unchanged(path: &Path, snapshot: &FileSnapshot) -> Result<(
     Ok(())
 }
 
+/// The SHA-256 of a file's contents as a hex string.
 pub fn sha256_file(path: impl AsRef<Path>) -> Result<String, String> {
     Ok(hash_snapshot(path.as_ref())?.sha256)
 }
@@ -408,6 +411,7 @@ pub(crate) fn atomic_output<T>(
     }
 }
 
+/// A reader over a canonical flux file: the parsed header, then cells in chunks, then the footer.
 pub struct FluxStream {
     reader: BufReader<File>,
     pub header: FluxHeader,
@@ -421,6 +425,7 @@ pub struct FluxStream {
 }
 
 impl FluxStream {
+    /// Opens a canonical flux file and reads its header.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, String> {
         let path = path.as_ref();
         let file = File::open(path)
@@ -450,6 +455,7 @@ impl FluxStream {
         })
     }
 
+    /// Reads up to `limit` cells; an empty chunk means the footer has been reached.
     pub fn read_chunk(&mut self, limit: usize) -> Result<Vec<FluxCell>, String> {
         if limit == 0 {
             return Err("canonical chunk size must be positive".into());
@@ -540,10 +546,12 @@ impl FluxStream {
         Ok(())
     }
 
+    /// The footer, once the stream has read it.
     pub fn footer(&self) -> Option<&FluxFooter> {
         self.footer.as_ref()
     }
 
+    /// Reads the remaining cells and checks the footer and the end of file, returning the footer.
     pub fn finish(mut self) -> Result<FluxFooter, String> {
         while self.footer.is_none() {
             let cells = self.read_chunk(1024)?;

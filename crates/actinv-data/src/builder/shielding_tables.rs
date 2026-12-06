@@ -9,6 +9,8 @@ use super::*;
 // instead of RNG); see crates/actinv-data/src/shielding.rs.
 // ---------------------------------------------------------------------------
 
+/// Settings of a shielding-table build: projectile, group structure, cache directory, tape normalization and
+/// worker count.
 #[derive(Clone, Debug)]
 pub struct ShieldingBuildOptions {
     pub projectile: Option<Projectile>,
@@ -20,6 +22,7 @@ pub struct ShieldingBuildOptions {
     pub workers: usize,
 }
 
+/// What a shielding-table build reports: target and cache counts, projectile, output path and SHA-256.
 #[derive(Debug)]
 pub struct ShieldingBuildSummary {
     pub targets: usize,

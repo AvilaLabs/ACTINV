@@ -4,6 +4,7 @@ use super::*;
 
 // ---- fixed-width text ----
 
+/// Renders a fixed-width text table.
 pub fn render_table(table: &Table) -> String {
     let mut widths: Vec<usize> = table
         .headers
@@ -114,6 +115,7 @@ fn plain(table: &ReportTable) -> String {
     out
 }
 
+/// Renders a built table in the given format.
 pub fn render(table: &ReportTable, format: Format) -> String {
     match format {
         Format::Csv | Format::Tsv => delimited(table, format),

@@ -20,6 +20,7 @@ use crate::optimize::{response_edge, select_step, sha256_hex, Edge};
 const TINY: f64 = 1e-30;
 const BINDING_TOL: f64 = 1e-9;
 
+/// A decision spec: the run spec to evaluate and the decision block of constraints to test against it.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecideSpec {
@@ -30,6 +31,7 @@ pub struct DecideSpec {
     pub decision: DecisionBlock,
 }
 
+/// The constraints of a decision, plus the cap `measurement_top` on each emitted design table.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionBlock {
@@ -44,6 +46,7 @@ fn default_top() -> usize {
     5
 }
 
+/// One decision constraint: a named response at `time_s`, read at a band `edge`, compared to `limit` in the stated `sense`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionConstraint {
@@ -55,6 +58,7 @@ pub struct DecisionConstraint {
     pub limit: f64,
 }
 
+/// Runs `actinv decide` on the spec file at `spec_path`, optionally writing the result to `out_arg`.
 pub fn run_decide(spec_path: &str, out_arg: Option<&str>) -> Result<Value, String> {
     let dpath = Path::new(spec_path);
     let dir = dpath

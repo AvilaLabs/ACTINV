@@ -101,6 +101,7 @@ pub(super) fn source_name(raw: &str) -> Result<String, String> {
 }
 
 impl PathwayOptions {
+    /// Checks the option ranges, returning the reason when one is out of range.
     pub fn validate(&self) -> Result<(), String> {
         if self.max_depth == 0 || self.max_depth > MAX_DEPTH_LIMIT {
             return Err(format!(

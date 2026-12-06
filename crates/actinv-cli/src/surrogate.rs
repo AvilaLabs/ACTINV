@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 
 use crate::optimize::{apply_axes, response_edge, select_step, sha256_hex, Axis, Edge};
 
+/// An `actinv-surrogate-1` spec: a base spec path, the grid axes and the responses to tabulate.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SurrogateSpec {
@@ -48,6 +49,7 @@ fn default_seed() -> u64 {
     74
 }
 
+/// A design axis with the number of grid `points` along it.
 #[derive(Debug, Deserialize)]
 pub struct GridAxis {
     #[serde(flatten)]
@@ -55,6 +57,7 @@ pub struct GridAxis {
     pub points: usize,
 }
 
+/// One response a surrogate tabulates: a response name at `time_s`, read at a band `edge`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SurrogateResponse {
@@ -198,6 +201,7 @@ fn check_unique_responses(responses: &[SurrogateResponse]) -> Result<(), String>
     Ok(())
 }
 
+/// Runs the surrogate fit on the spec at `spec_path`, writing the artifact under `out_dir` when given.
 pub fn run_fit(spec_path: &str, out_dir: Option<&str>) -> Result<Value, String> {
     let text =
         std::fs::read_to_string(spec_path).map_err(|e| format!("cannot read {spec_path}: {e}"))?;
@@ -405,6 +409,7 @@ fn f64_array(v: &Value, what: &str) -> Result<Vec<f64>, String> {
         .collect()
 }
 
+/// A loaded surrogate: the grids of its axes and the tabulated responses, with the SHA-256 of its artifact.
 pub struct Surrogate {
     /// Positional axis identifiers (`axis_name` strings) — the optimizer
     /// asserts they match its design_axes order before trusting evals.
@@ -415,12 +420,14 @@ pub struct Surrogate {
 }
 
 impl Surrogate {
+    /// Loads a surrogate from the artifact file at `path`.
     pub fn load_file(path: &str) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
         let artifact: Value = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
         Self::from_artifact(&artifact, sha256_hex(text.as_bytes()))
     }
 
+    /// Builds a surrogate from a parsed `actinv-surrogate-1` artifact and the SHA-256 `sha` of its text.
     pub fn from_artifact(artifact: &Value, sha: String) -> Result<Self, String> {
         if artifact["schema"].as_str() != Some("actinv-surrogate-1") {
             return Err("not an actinv-surrogate-1 artifact".into());
@@ -529,6 +536,7 @@ impl Surrogate {
     }
 }
 
+/// Evaluates the surrogate artifact at `artifact_path` at the point in `x_path`, optionally writing to `out_path`.
 pub fn run_eval(
     artifact_path: &str,
     x_path: &str,

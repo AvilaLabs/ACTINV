@@ -41,6 +41,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
+/// Schema tag of a spallation residual-production table.
 pub const SPALLATION_SCHEMA: &str = "actinv-spallation-residuals-1";
 
 /// FISPACT-II's example splice energy (200 MeV) for the default user setting.
@@ -48,6 +49,7 @@ pub const DEFAULT_SPLICE_EV: f64 = 2.0e8;
 
 const BOUNDARY_RELATIVE_TOLERANCE: f64 = 1e-12;
 
+/// A residual-production table for the high-energy splice: group boundaries (eV) and per-target channels.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SpallationTable {
@@ -59,6 +61,7 @@ pub struct SpallationTable {
     pub targets: Vec<SpallationTarget>,
 }
 
+/// The spallation channels of one target, given by `ZA` and `LISO`.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SpallationTarget {
@@ -67,6 +70,7 @@ pub struct SpallationTarget {
     pub channels: Vec<SpallationChannel>,
 }
 
+/// One reaction channel of a spallation target: its MT, optional loss (barn) and products.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SpallationChannel {
@@ -76,6 +80,7 @@ pub struct SpallationChannel {
     pub products: Vec<SpallationProduct>,
 }
 
+/// One product of a spallation channel: its ZAP and `LFS` with its production cross sections.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SpallationProduct {
@@ -102,6 +107,7 @@ fn check_values(values: &[f64], groups: usize, label: &str) -> Result<(), String
 }
 
 impl SpallationTable {
+    /// Parses a spallation table from JSON and validates it.
     pub fn from_json(text: &str) -> Result<Self, String> {
         let table: Self = serde_json::from_str(text)
             .map_err(|error| format!("invalid spallation table: {error}"))?;
@@ -109,6 +115,7 @@ impl SpallationTable {
         Ok(table)
     }
 
+    /// The number of groups, one fewer than the boundaries.
     pub fn groups(&self) -> usize {
         self.boundaries_eV.len().saturating_sub(1)
     }
@@ -419,6 +426,8 @@ pub struct SplicedTarget {
     pub rows_added: usize,
 }
 
+/// What a splice did: the requested and effective splice energies (eV), the groups spliced, the targets
+/// touched and the rows left untouched.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpliceReport {
     pub requested_splice_eV: f64,
@@ -516,6 +525,7 @@ pub struct SpallationSplice {
 }
 
 impl SpallationSplice {
+    /// Loads and validates a table file, recording its path and SHA-256 with the splice energy (eV).
     pub fn from_file(path: impl AsRef<Path>, splice_ev: f64) -> Result<Self, String> {
         let path = path.as_ref();
         if !splice_ev.is_finite() || splice_ev <= 0.0 {

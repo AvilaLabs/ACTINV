@@ -72,6 +72,7 @@ type Comp = BTreeMap<String, f64>;
 // The command
 // ---------------------------------------------------------------------------------------------
 
+/// Runs `actinv impurities` on the spec file at `path`, optionally writing the result to `out`; `verify` also solves directly to check the predictions.
 pub fn run_impurities(path: &str, out: Option<&str>, verify: bool) -> Result<Value, String> {
     let spath = Path::new(path);
     let dir = spath
@@ -90,6 +91,7 @@ pub fn run_impurities(path: &str, out: Option<&str>, verify: bool) -> Result<Val
     Ok(doc)
 }
 
+/// Runs an impurities screen from the spec text `text`, resolving relative paths against `dir`; `verify` also solves directly to check the predictions.
 pub fn run_impurities_doc(text: &str, dir: &Path, verify: bool) -> Result<Value, String> {
     let started = std::time::Instant::now();
     let Parsed {

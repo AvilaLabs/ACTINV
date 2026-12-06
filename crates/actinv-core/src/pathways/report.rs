@@ -12,6 +12,8 @@ fn is_false(flag: &bool) -> bool {
     !*flag
 }
 
+/// One route from a source to a target: the nuclides and edges along it, its atoms per gram and
+/// share of the target's inventory, and, for loop walks, the gain and the loop-erased path.
 #[derive(Debug, Serialize)]
 pub struct PathRoute {
     pub source: String,
@@ -32,6 +34,8 @@ pub struct PathRoute {
     pub base_path: Option<Vec<String>>,
 }
 
+/// Routes grouped by their edge types: the edge-type string, the route count, and the summed atoms
+/// per gram and fraction.
 #[derive(Debug, Serialize)]
 pub struct GenericPath {
     /// Space-separated edge types from source to target, for example `(n,g) b-`.
@@ -41,6 +45,8 @@ pub struct GenericPath {
     pub fraction: f64,
 }
 
+/// One target's pathway result: its inventory, the reported routes and what they explain, the
+/// residual, the cap and truncation counts, and the routes grouped by edge types.
 #[derive(Debug, Serialize)]
 pub struct TargetPaths {
     pub target: String,
@@ -70,6 +76,8 @@ pub struct TargetPaths {
     pub generic: Vec<GenericPath>,
 }
 
+/// The pathway analysis document: schema, method, options, sources, search counts, notes, and the
+/// result for each target.
 #[derive(Debug, Serialize)]
 pub struct PathwayReport {
     pub schema: &'static str,

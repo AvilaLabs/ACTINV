@@ -4,6 +4,7 @@ use super::grid::checked_grid;
 use super::*;
 
 impl CovarianceLibrary {
+    /// Builds a validated library from `(target, component)` pairs, sharing identical energy grids.
     pub fn from_parsed(
         components: impl IntoIterator<Item = (usize, ParsedComponent)>,
     ) -> Result<Self, String> {
@@ -42,6 +43,7 @@ impl CovarianceLibrary {
         Ok(library)
     }
 
+    /// Checks the grids, values and components, erroring on the first inconsistency.
     pub fn validate(&self) -> Result<(), String> {
         for (index, grid) in self.grids.iter().enumerate() {
             checked_grid(grid.clone(), &format!("covariance grid {index}"))?;

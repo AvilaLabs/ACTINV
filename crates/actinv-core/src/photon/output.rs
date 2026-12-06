@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+/// A photon source line: energy in eV with photons per second per gram and per second.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PhotonLineOut {
     pub energy_eV: f64,
@@ -9,6 +10,8 @@ pub struct PhotonLineOut {
     pub photons_s: f64,
 }
 
+/// A photon source group: its bounds and centroid in eV, photons per second and power, each per
+/// gram and total.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PhotonGroupOut {
     pub low_eV: f64,
@@ -20,6 +23,8 @@ pub struct PhotonGroupOut {
     pub power_W: f64,
 }
 
+/// One of a nuclide's lines: energy in eV, the evaluated and source yields per decay, and photons
+/// per second per gram.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NuclideLineOut {
     pub energy_eV: f64,
@@ -28,6 +33,8 @@ pub struct NuclideLineOut {
     pub photons_s_g: f64,
 }
 
+/// One nuclide's photon source: activity in Bq/g, mean electromagnetic energy per decay, spectrum
+/// normalization, photons and power, and its gamma-constant and dose figures.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NuclidePhotonOut {
     pub nuclide: String,
@@ -139,6 +146,8 @@ pub struct BremsstrahlungOut {
     pub requested_nuclides_without_activity: Vec<String>,
 }
 
+/// A step's photon source: group structure and boundaries in eV, lines, groups, per-nuclide
+/// sources, photon totals and power, and the dose figures.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PhotonSourceOut {
     pub group_structure: String,
@@ -233,6 +242,8 @@ pub struct DoseBoundsOut {
     pub unavailable_reason: Option<String>,
 }
 
+/// The estimated-spectra block of a step: the model, its exponent, dose bounds and per-nuclide
+/// estimates.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct EstimatedSpectraOut {
     pub model: String,
@@ -247,6 +258,8 @@ fn is_zero(v: &f64) -> bool {
     *v == 0.0
 }
 
+/// How one nuclide's spectrum was rescaled to its mean electromagnetic energy: raw energy per decay
+/// in eV, the closure and the source scale.
 #[derive(Clone, Debug, Serialize)]
 pub struct NormalizationDiagnostic {
     pub nuclide: String,
@@ -256,6 +269,8 @@ pub struct NormalizationDiagnostic {
     pub source_scale: f64,
 }
 
+/// A nuclide with electromagnetic energy but no photon spectrum: its activity in Bq/g and the power
+/// left out in W/g.
 #[derive(Clone, Debug, Serialize)]
 pub struct MissingSpectrumDiagnostic {
     pub nuclide: String,
@@ -275,6 +290,8 @@ pub struct EstimatedSpectrumDiagnostic {
     pub q_cap_eV: Option<f64>,
 }
 
+/// The photon diagnostics of a step: normalized and missing spectra, estimated and excluded powers,
+/// group underflow and overflow, and response coverage.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct PhotonDiagnostics {
     pub energy_normalized_spectra: Vec<NormalizationDiagnostic>,

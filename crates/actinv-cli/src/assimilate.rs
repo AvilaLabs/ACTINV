@@ -216,6 +216,7 @@ pub struct Fusion {
     pub kalman_gain: f64,
 }
 
+/// Fuses a prior (`nominal` with absolute `prior_su`) with a measurement (`meas` with absolute `meas_su`) in ln space, returning the posterior, its band at `multiplier` standard deviations and the Kalman gain.
 pub fn fuse(nominal: f64, prior_su: f64, meas: f64, meas_su: f64, multiplier: f64) -> Fusion {
     let s_p = (prior_su / nominal).max(1e-300);
     let s_m = (meas_su / meas).max(1e-300);
@@ -793,6 +794,7 @@ fn write_marginals(
     }
 }
 
+/// Runs `actinv assimilate`: folds the assay at `assay_path` into the result at `result_path`, returning the record and writing it to `out_path` and the updated result to `emit_result` when given.
 pub fn run(
     result_path: &str,
     assay_path: &str,

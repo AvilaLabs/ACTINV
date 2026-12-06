@@ -38,11 +38,10 @@ pub(super) enum UncertaintyIn {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Correlation {
+    /// Independent groups.
     Diagonal,
     /// ρ_gh = exp(−|u_g − u_h| / length), u the logarithm of the group's geometric-mean energy.
-    LethargyExponential {
-        length: f64,
-    },
+    LethargyExponential { length: f64 },
 }
 
 #[derive(Debug, Deserialize)]

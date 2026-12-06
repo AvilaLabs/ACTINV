@@ -41,6 +41,8 @@ const ULTRA_NARROW_CORE_TAPER_WIDTHS: f64 = 100_000.0;
 const ULTRA_NARROW_RANGE_EDGE_MIN_WIDTHS: f64 = 1_000.0;
 const ULTRA_NARROW_AREA_TOLERANCE: f64 = 1e-6;
 
+/// The certificate of one ultra-narrow resonance line treated analytically: its energy, widths, areas (barn
+/// eV) and affected group.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UltraNarrowLineCertificate {
     pub isotope_zai: i32,
@@ -61,6 +63,8 @@ pub struct UltraNarrowLineCertificate {
     pub core_high_ev: f64,
 }
 
+/// The diagnostic for a candidate ultra-narrow line: its width ratios and distances, whether it was treated,
+/// and the reason.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UltraNarrowCandidateDiagnostic {
     pub isotope_zai: i32,
@@ -104,6 +108,8 @@ struct AnalyticLineSeparation {
     diagnostics: Vec<UltraNarrowCandidateDiagnostic>,
 }
 
+/// A record of how a reaction was processed: point counts, refinement passes and the ultra-narrow lines
+/// treated analytically.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProcessingCertificate {
     pub mt: i32,
@@ -114,6 +120,7 @@ pub struct ProcessingCertificate {
     pub ultra_narrow_lines: Vec<UltraNarrowLineCertificate>,
 }
 
+/// A processed reaction: its table, its certificate and the 0 K analytic lines added back on collapse.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProcessedReaction {
     pub table: Tabulated,
@@ -122,6 +129,7 @@ pub struct ProcessedReaction {
 }
 
 impl ProcessedReaction {
+    /// Collapses to one value per group and adds the weighted area of each 0 K analytic line to its group.
     pub fn collapse(&self, groups: &GroupStructure) -> Result<Vec<f64>, String> {
         let mut result = groups.collapse(&self.table)?;
         for line in &self.zero_k_lines {
@@ -138,6 +146,8 @@ impl ProcessedReaction {
         Ok(result)
     }
 
+    /// Collapses the product of this reaction with `factors` to one value per group, adding the 0 K analytic
+    /// lines weighted by the factors.
     pub fn collapse_product(
         &self,
         groups: &GroupStructure,

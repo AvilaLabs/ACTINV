@@ -16,6 +16,8 @@ const YEAR_S: f64 = 31_557_600.0;
 const T1_ALPHA_SELECTOR: &str = "alpha_transuranic_gt5y";
 const T2_SHORT_SELECTOR: &str = "half_life_lt5y";
 
+/// A bundled classification rule pack: its schema, id, version, source and its Ci and year
+/// constants, with the SHA-256 of the bytes.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RulePack {
@@ -329,26 +331,37 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
+/// The nominal waste type of a target.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WasteType {
+    /// General waste.
     General,
+    /// Activated metal.
     ActivatedMetal,
 }
 
+/// A waste class.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WasteClass {
+    /// Class A.
     #[serde(rename = "A")]
     A,
+    /// Class B.
     #[serde(rename = "B")]
     B,
+    /// Class C.
     #[serde(rename = "C")]
     C,
+    /// Above the Class C limits.
     AboveClassC,
+    /// Not determined, as when a nuclide is unknown.
     Unknown,
 }
 
+/// A nuclide's properties for classification: Z, half-life in seconds, and whether it emits alpha
+/// particles.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NuclideProperties {
@@ -357,6 +370,7 @@ pub struct NuclideProperties {
     pub alpha_emitting: bool,
 }
 
+/// A waste item's mass in grams and displaced volume in cm^3.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WasteGeometry {
@@ -364,13 +378,18 @@ pub struct WasteGeometry {
     pub displaced_volume_cm3: f64,
 }
 
+/// Whether every nuclide of the inventory was known to the rules.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Coverage {
+    /// Every nuclide was known.
     Complete,
+    /// At least one nuclide was unknown.
     Incomplete,
 }
 
+/// One rule row's result: table, column, row id, nuclide, unit, the concentration, and its limit
+/// and fraction when there is a limit.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RowFraction {
@@ -384,6 +403,8 @@ pub struct RowFraction {
     pub fraction: Option<f64>,
 }
 
+/// One class constraint: the target class, table and column, the source and normalized sums, the
+/// margin, whether it is strict and passes, and its contributors.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClassConstraint {
@@ -402,6 +423,8 @@ pub struct ClassConstraint {
     pub contributors: Vec<String>,
 }
 
+/// A classification result: the class, the class from calculation alone, coverage, unknown and
+/// unlisted nuclides, row fractions, and the constraints and binding constraints.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Evaluation {

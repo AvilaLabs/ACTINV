@@ -28,6 +28,7 @@ pub use self::spec::*;
 // Driver
 // ---------------------------------------------------------------------------
 
+/// The outcome of an optimize run: evaluation count, best feasible index, infeasibility flag, wall time and output directory.
 pub struct OptimizeSummary {
     pub n_evals: usize,
     pub best_feasible: Option<usize>,
@@ -119,6 +120,7 @@ fn parse_resume_ledger(
     Ok((resumed, next_id))
 }
 
+/// Runs `actinv optimize` on the spec at `optspec_path`, writing under `out_arg` and continuing a previous search when `resume` is set.
 pub fn run_optimize(
     optspec_path: &str,
     out_arg: Option<&str>,

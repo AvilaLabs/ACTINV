@@ -14,35 +14,53 @@ const FIVE_YEARS_S: f64 = 5.0 * 31_557_600.0;
 const CI_BQ_CM3: f64 = 37_000.0;
 const NCI_BQ_G: f64 = 37.0;
 
+/// Whether the declared inventory is complete.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InventoryCoverage {
+    /// The inventory is complete.
     Complete,
+    /// The inventory is incomplete.
     Incomplete,
+    /// Completeness of the inventory is not known.
     Unknown,
 }
 
+/// The declared physical form of the waste.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WasteForm {
+    /// Metal.
     Metal,
+    /// Cement or polymer.
     CementOrPolymer,
+    /// Soil.
     Soil,
+    /// Equipment.
     Equipment,
+    /// Rubble.
     Rubble,
+    /// Resin.
     Resin,
+    /// Ash.
     Ash,
+    /// Calcined waste.
     Calcined,
+    /// Any other form.
     Other,
 }
 
+/// Whether a declared nuclide list is complete.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MembershipCoverage {
+    /// The list is complete.
     Complete,
+    /// The list is incomplete.
     Incomplete,
 }
 
+/// A site waste acceptance criteria limit: a value and its concentration unit.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WacLimit {
@@ -50,6 +68,7 @@ pub struct WacLimit {
     pub unit: ConcentrationUnit,
 }
 
+/// A concentration compared with a site limit: a value and its unit.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WacConcentration {
@@ -57,26 +76,35 @@ pub struct WacConcentration {
     pub unit: ConcentrationUnit,
 }
 
+/// A concentration unit.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ConcentrationUnit {
+    /// Curies per cubic metre.
     #[serde(rename = "Ci/m3")]
     CiPerM3,
+    /// Nanocuries per gram.
     #[serde(rename = "nCi/g")]
     NCiPerG,
 }
 
+/// A nuclide's entry in a site waste acceptance criteria declaration.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "status", deny_unknown_fields)]
 pub enum WacEntry {
+    /// Listed with a numeric limit.
     #[serde(rename = "listed")]
     Listed { limit: WacLimit },
+    /// Listed without a numeric limit.
     #[serde(rename = "listed_no_numeric_limit")]
     ListedNoNumericLimit,
+    /// Not listed.
     #[serde(rename = "unlisted")]
     Unlisted,
 }
 
+/// A site waste acceptance criteria declaration: its source, the completeness of its list, and the
+/// entry of each nuclide.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiteWacDeclaration {
@@ -85,6 +113,8 @@ pub struct SiteWacDeclaration {
     pub nuclides: BTreeMap<String, WacEntry>,
 }
 
+/// A DOT reportable-quantity declaration: its source, the completeness of its list, and a value per
+/// nuclide.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DotRqDeclaration {
@@ -93,6 +123,8 @@ pub struct DotRqDeclaration {
     pub nuclides: BTreeMap<String, f64>,
 }
 
+/// The declarations an intrusion screening takes: waste form, inventory coverage and reasons it is
+/// unbounded, whether required H-3 is missing, and the optional site and DOT lists.
 #[derive(Clone, Debug)]
 pub struct IntrusionDeclarations {
     pub waste_form: WasteForm,
@@ -154,6 +186,7 @@ struct DraftRow {
     basis_note: String,
 }
 
+/// The bundled draft rule pack, checked against its frozen source identity.
 #[derive(Clone, Debug)]
 pub struct DraftRulePack {
     wire: DraftPackWire,
@@ -161,6 +194,8 @@ pub struct DraftRulePack {
 }
 
 impl DraftRulePack {
+    /// Loads the bundled draft rule pack, returning the reason when its bytes do not match the
+    /// frozen source.
     pub fn bundled() -> Result<Self, String> {
         let wire: DraftPackWire = serde_json::from_str(DRAFT_PACK)
             .map_err(|e| format!("bundled draft rule pack JSON: {e}"))?;
@@ -209,6 +244,7 @@ impl DraftRulePack {
         Ok(Self { wire, sha256 })
     }
 
+    /// The pack's identity as JSON: schema, id, version, source details, constants and SHA-256.
     pub fn identity(&self) -> Value {
         let w = &self.wire;
         json!({"schema":w.schema,"id":w.id,"version":w.version,
@@ -223,6 +259,8 @@ impl DraftRulePack {
     }
 }
 
+/// Checks the declarations and builds the validated form with canonical lookup maps, returning the
+/// reason when a limit or entry is invalid.
 pub fn validate_declarations(d: IntrusionDeclarations) -> Result<ValidatedDeclarations, String> {
     if d.site_wac.as_ref().is_some_and(|x| x.nuclides.len() > 1024)
         || d.dot_rq.as_ref().is_some_and(|x| x.nuclides.len() > 1024)
@@ -294,6 +332,8 @@ pub fn validate_declarations(d: IntrusionDeclarations) -> Result<ValidatedDeclar
     })
 }
 
+/// The inputs of an intrusion target screening: the Part 61 rules, waste type, geometry, activities
+/// in Bq, nuclide properties, nominal class and declarations.
 #[derive(Clone, Debug)]
 pub struct IntrusionTargetInput<'a> {
     pub part61_rules: &'a RulePack,
@@ -306,22 +346,31 @@ pub struct IntrusionTargetInput<'a> {
     pub declarations: &'a ValidatedDeclarations,
 }
 
+/// A three-valued predicate result.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TriState {
+    /// The predicate holds.
     True,
+    /// The predicate does not hold.
     False,
+    /// The inputs do not decide the predicate.
     Indeterminate,
 }
 
+/// What the implemented checks indicate for a row or target.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AssessmentIndicator {
+    /// The checks indicate a review.
     ReviewIndicated,
+    /// The checks do not decide.
     Indeterminate,
+    /// The implemented checks do not indicate a review.
     NotIndicatedByImplementedChecks,
 }
 
+/// A predicate's status with the reasons and evidence behind it.
 #[derive(Clone, Debug, Serialize)]
 pub struct PredicateResult {
     pub status: TriState,
@@ -329,6 +378,8 @@ pub struct PredicateResult {
     pub evidence: Value,
 }
 
+/// One nuclide's screen: activity in Bq, concentration in Bq/cm^3 and activity share, its Part 61
+/// and site listings, presence, and its predicates.
 #[derive(Clone, Debug, Serialize)]
 pub struct NuclideScreen {
     pub nuclide: String,
@@ -342,6 +393,8 @@ pub struct NuclideScreen {
     pub predicates: BTreeMap<&'static str, PredicateResult>,
 }
 
+/// One draft table row's screen: members, presence, status, the unit and limit, the known activity
+/// and concentration, and the assessment indicator.
 #[derive(Clone, Debug, Serialize)]
 pub struct DraftRowScreen {
     pub row_id: String,
@@ -360,6 +413,8 @@ pub struct DraftRowScreen {
     pub contributions_bq: BTreeMap<String, f64>,
 }
 
+/// The result of an intrusion target screening: nominal class, inventory coverage, activities in
+/// Bq, DOT mixture ratios, the nuclide and row screens, and the assessment indicator.
 #[derive(Clone, Debug, Serialize)]
 pub struct IntrusionTargetEvaluation {
     pub nominal_class: WasteClass,
@@ -379,6 +434,8 @@ pub struct IntrusionTargetEvaluation {
     pub assessment_indicator: AssessmentIndicator,
 }
 
+/// Screens a target against the draft rule pack, returning the reason when the inputs are
+/// inconsistent.
 pub fn evaluate_intrusion_target(
     draft: &DraftRulePack,
     input: IntrusionTargetInput<'_>,

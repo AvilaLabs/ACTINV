@@ -55,6 +55,7 @@ fn series_spread(
     (max_spread, at, skipped)
 }
 
+/// Runs the evaluation-spread command on the spec at `spec_path`, optionally writing the result to `out`.
 pub fn run(spec_path: &str, out: Option<&str>) -> Result<Value, String> {
     let text =
         std::fs::read_to_string(spec_path).map_err(|e| format!("cannot read {spec_path}: {e}"))?;

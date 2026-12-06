@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// A weight-percent interval.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WeightInterval {
@@ -13,6 +14,8 @@ pub struct WeightInterval {
     pub upper_wt_percent: f64,
 }
 
+/// A response's projected range in Bq over the compositions, with the minimum and maximum witness
+/// compositions and the dual multipliers.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResponseProjection {

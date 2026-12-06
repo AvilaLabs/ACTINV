@@ -1,6 +1,8 @@
 //! Reaction-assembly ledgers and the derivative records the assembly returns.
 use super::*;
 
+/// One fission product whose yield went to leakage because it has no decay-library state: parent,
+/// product, independent yield, and the production rate per parent atom.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct FissionProductLeakage {
     pub parent: String,
@@ -9,6 +11,8 @@ pub struct FissionProductLeakage {
     pub production_rate_per_parent_s: f64,
 }
 
+/// The per-parent fission bookkeeping: fission rate per parent atom in 1/s, raw and mapped yield
+/// sums, and the leaked remainder.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct FissionBalance {
     pub fission_rate_per_parent_s: f64,
@@ -17,6 +21,8 @@ pub struct FissionBalance {
     pub leakage_yield_sum: f64,
 }
 
+/// Reaction-assembly ledger of rates sent to leakage: products with no decay data, fission parents
+/// with no yields, and the parents a spec deselects.
 #[derive(Default, Debug, PartialEq)]
 pub struct RateLedger {
     pub products_no_decay_data: BTreeMap<String, f64>,
@@ -60,6 +66,8 @@ pub struct LossRate {
     pub rate_per_s: f64,
 }
 
+/// The derivative of one matrix entry with respect to its collapsed cross section: library row,
+/// matrix row and column, and the derivative in s^-1 barn^-1.
 #[derive(Clone, Copy, Debug)]
 pub struct ReactionDerivative {
     pub library_row: usize,
@@ -69,6 +77,8 @@ pub struct ReactionDerivative {
     pub per_barn_s: f64,
 }
 
+/// The derivative of one matrix entry with respect to an independent fission yield: parent,
+/// product, matrix row and column, and the derivative in s^-1.
 #[derive(Clone, Copy, Debug)]
 pub struct YieldDerivative {
     /// Fission parent (ZA, LISO) whose independent yield is differentiated.
@@ -83,6 +93,8 @@ pub struct YieldDerivative {
     pub per_yield_s: f64,
 }
 
+/// The result of assembling reaction columns: matrix triplets plus the cross-section and yield
+/// derivative records.
 #[derive(Debug)]
 pub struct ReactionAssembly {
     pub triplets: Vec<(usize, usize, f64)>,

@@ -256,6 +256,8 @@ pub(super) fn openmc_cell(
     }
 }
 
+/// Imports one tally of an OpenMC HDF5 file into a canonical flux file, returning the import
+/// summary.
 pub fn import_openmc(
     source_path: impl AsRef<Path>,
     output_path: impl AsRef<Path>,

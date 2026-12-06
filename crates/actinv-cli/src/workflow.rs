@@ -3,6 +3,7 @@ use crate::DataCatalog;
 use actinv_core::spec::{LibraryRef, Spec};
 use std::path::{Path, PathBuf};
 
+/// The embedded iron example problem JSON.
 pub const IRON_EXAMPLE: &str = include_str!("../data/iron-example.json");
 
 /// Installed-data root for `catalog:` references in a problem whose inputs resolve against
@@ -130,6 +131,7 @@ fn resolve_inputs_under(spec: &mut Spec, base: &Path, data_root: &Path) {
     }
 }
 
+/// Checks that the input files of `spec` exist, and that their SHA-256 hashes match when `hashes` is set.
 pub fn check_files(spec: &Spec, hashes: bool) -> Result<(), String> {
     let mut inputs: Vec<(&str, &str, Option<&str>)> = vec![
         (
@@ -377,6 +379,7 @@ pub enum NewRequest {
     },
 }
 
+/// The settings of a new activation library: material, source, flux and irradiation text.
 #[derive(Debug, PartialEq)]
 pub struct NewLibrary {
     pub material: String,

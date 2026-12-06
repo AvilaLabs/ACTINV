@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 // Table-2 wire format (shared by the writer here and the reader in actinv-core)
 // ---------------------------------------------------------------------------------------------------------
 
+/// Citation, edition and URL of the source a Table-2 damage table was built from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2Source {
@@ -15,6 +16,7 @@ pub struct Table2Source {
     pub url: String,
 }
 
+/// A file that went into a Table-2 damage table, with its path and SHA-256.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2File {
@@ -31,6 +33,7 @@ pub struct Table2Failed {
     pub error: String,
 }
 
+/// The arc-dpa constants `b` and `c` of one element, with the displacement energy (eV) of the paper's fit.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2ArcParameter {
@@ -40,6 +43,7 @@ pub struct Table2ArcParameter {
     pub reference_displacement_energy_eV: f64,
 }
 
+/// The arc-dpa parameters of the elements a cited paper covers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2Arc {
@@ -48,6 +52,7 @@ pub struct Table2Arc {
     pub parameters: BTreeMap<String, Table2ArcParameter>,
 }
 
+/// The displacement energies (eV) a Table-2 table was built with, and the arc-dpa constants for comparison.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2Displacement {
@@ -56,6 +61,8 @@ pub struct Table2Displacement {
     pub arc_dpa: Table2Arc,
 }
 
+/// One target's Table-2 damage row: damage energy (barn eV per group) by channel, uncovered terms and
+/// displacement counts (barn per group).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table2Row {
@@ -78,6 +85,7 @@ pub struct Table2Row {
     pub channels: serde_json::Value,
 }
 
+/// A Table-2 damage table as written to and read from JSON.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DamageTable2 {

@@ -27,6 +27,7 @@ pub use self::rml::*;
 use self::special_functions::*;
 pub use self::unresolved::*;
 
+/// Parses an MF=2/MT=151 section into its resonance evaluation.
 pub fn parse_mf2(section: &Section<'_>) -> Result<ResonanceEvaluation, String> {
     if section.mf != 2 || section.mt != 151 {
         return Err(format!(

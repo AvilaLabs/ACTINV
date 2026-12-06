@@ -268,6 +268,8 @@ pub(super) fn parse_meshtal_block(
     })
 }
 
+/// Imports one mesh tally of an MCNP meshtal file into a canonical flux file, returning the import
+/// summary.
 pub fn import_meshtal(
     source_path: impl AsRef<Path>,
     output_path: impl AsRef<Path>,

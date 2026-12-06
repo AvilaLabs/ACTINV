@@ -8,9 +8,11 @@ use sha2::{Digest, Sha256};
 // Seeded RNG: xorshift64* — the only randomness in the optimizer.
 // ---------------------------------------------------------------------------
 
+/// A small seeded xorshift random number generator for the search.
 pub struct Rng(u64);
 
 impl Rng {
+    /// Creates a generator from `seed`, folded so that a zero seed still mixes.
     pub fn new(seed: u64) -> Self {
         // zero state is a fixed point; fold the seed so 0 still mixes
         Self(seed ^ 0x9E37_79B9_7F4A_7C15 | 1)
@@ -33,6 +35,7 @@ impl Rng {
 // synthetic landscape without touching the solver.
 // ---------------------------------------------------------------------------
 
+/// The outcome of evaluating one candidate: its objective, per-constraint violation margins and any extra objective values.
 #[derive(Debug, Clone, Default)]
 pub struct EvalOutcome {
     /// None when the run failed or the objective is not computable.
@@ -53,6 +56,7 @@ impl EvalOutcome {
         }
         self.violations.iter().map(|v| v.unwrap().max(0.0)).sum()
     }
+    /// True when the candidate has an objective and no positive constraint violation.
     pub fn feasible(&self) -> bool {
         self.objective.is_some() && self.violation_sum() <= 0.0
     }
@@ -200,6 +204,7 @@ pub fn run_search<F: FnMut(&[f64]) -> EvalOutcome>(
 // Axis application — joint multi-axis mutation of a spec document.
 // ---------------------------------------------------------------------------
 
+/// Applies the design-axis values `x` to a copy of the `base` spec, rescaling the other composition elements so the total stays 100 wt%.
 pub fn apply_axes(base: &Value, axes: &[Axis], x: &[f64]) -> Result<Value, String> {
     let mut doc = base.clone();
     // composition axes are applied jointly: axed elements take their values,
@@ -279,6 +284,7 @@ pub fn apply_axes(base: &Value, axes: &[Axis], x: &[f64]) -> Result<Value, Strin
 // Spec/document plumbing
 // ---------------------------------------------------------------------------
 
+/// The lowercase hexadecimal SHA-256 digest of `bytes`.
 pub fn sha256_hex(bytes: &[u8]) -> String {
     hex_lower(&Sha256::digest(bytes))
 }

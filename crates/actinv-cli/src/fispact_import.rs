@@ -34,6 +34,7 @@ pub fn report_path(out: &str) -> String {
     }
 }
 
+/// The parsed command line of `actinv import-fispact`: the deck, the output path and the optional data-file and library arguments.
 #[derive(Debug, Default)]
 pub struct CliArgs {
     pub deck: String,
@@ -52,8 +53,10 @@ pub struct CliArgs {
     pub strict: bool,
 }
 
+/// Usage line of `actinv import-fispact`.
 pub const USAGE: &str = "usage: actinv import-fispact DECK.i OUT.json [--fluxes FLUXES] [--files FILES] [--library LIB.npz] [--decay DECAY] [--covariance COV.npz] [--fission-yields FILE...] [--damage TABLE] [--self-shielding-table FILE] [--resonance FILE...] [--strict]";
 
+/// Parses the `actinv import-fispact` arguments into a `CliArgs`, or returns an error message.
 pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
     let mut cli = CliArgs::default();
     let mut positional = Vec::new();

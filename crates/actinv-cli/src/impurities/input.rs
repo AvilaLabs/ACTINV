@@ -2,6 +2,7 @@
 
 use super::*;
 
+/// An impurities spec: a base run spec, a balance element, fixed matrix constituents and the impurity ranges to screen against the declared endpoints.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImpuritiesSpec {
@@ -38,6 +39,7 @@ pub(super) fn default_rules() -> String {
     "us-nrc-10cfr61.55-v1".to_owned()
 }
 
+/// The waste-form block of an impurities spec: the rule pack, mass, optional volume and density, waste type and external tritium.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WasteInput {
@@ -60,16 +62,24 @@ pub struct Range {
     pub max: f64,
 }
 
+/// The quantity an impurities endpoint measures.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EndpointKind {
+    /// Total activity, Bq/g.
     ActivityTotal,
+    /// Total decay heat, W/g.
     HeatTotal,
+    /// The activity of one named nuclide, Bq/g.
     Nuclide(String),
+    /// The contact dose-rate proxy, Gy/h.
     ContactProxy,
+    /// The IAEA clearance index.
     Clearance,
+    /// The Part 61 waste class.
     WasteClass(WasteClass),
 }
 
+/// One endpoint of an impurities screen: its id, kind and optional limit.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Endpoint {
     pub id: String,
@@ -193,6 +203,7 @@ pub(super) fn parse_class(name: &str, text: &str) -> Result<WasteClass, String> 
     }
 }
 
+/// Parses one endpoint entry, a name string or an object with `endpoint` or `name`, `limit` and `class`, into an `Endpoint`.
 pub fn parse_endpoint(value: &Value) -> Result<Endpoint, String> {
     let (name, limit, class) = match value {
         Value::String(s) => (s.clone(), None, None),

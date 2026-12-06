@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+/// Schema tag of a study document.
 pub const STUDY_SCHEMA: &str = "actinv-study-1";
+/// Schema tag of a study record.
 pub const RECORD_SCHEMA: &str = "actinv-study-record-1";
 /// Hard population cap for this schema version: keeps a single study bounded
 /// and resumable. Named refusal, never truncation.
@@ -34,7 +36,9 @@ pub const SCALAR_RESPONSES: &[&str] = &[
 /// and each enabled channel is drawn again for attribution. Named refusal.
 pub const MAX_ROBUSTNESS_SAMPLES: u32 = 4096;
 
+/// The axes along which a comparison's cases may differ.
 pub const AXES: &[&str] = &["material", "spectrum", "schedule"];
+/// The decision-rule kinds a study accepts.
 pub const RULE_KINDS: &[&str] = &[
     "within_rel",
     "max_rel",
@@ -45,6 +49,9 @@ pub const RULE_KINDS: &[&str] = &[
 
 const UNQUALIFIED_FAMILIES: &[(&str, &str, &str)] = &[("spatial_handoff", "ACT-SOURCE-01", "P32")];
 
+/// An `actinv-study-1` document: its ids, optional template, library and decay references, case
+/// grid, cooling times in seconds, responses, and the optional comparison, refinement and
+/// robustness blocks.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Study {
@@ -184,8 +191,11 @@ pub struct SamplingStatistics {
     pub bootstrap_resamples: u32,
 }
 
+/// The most histogram bins a study may request.
 pub const MAX_STAT_HISTOGRAM_BINS: u32 = 1000;
+/// The most input-output correlation parameters a study may keep per response.
 pub const MAX_STAT_CORRELATION_TOP: u32 = 1000;
+/// The most bootstrap resamples a study may request.
 pub const MAX_STAT_BOOTSTRAP_RESAMPLES: u32 = 2000;
 
 fn default_stat_percentiles() -> Vec<f64> {
@@ -231,6 +241,7 @@ fn default_resource_limit() -> u32 {
     4
 }
 
+/// A template reference: the template id and version.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TemplateRef {
@@ -243,6 +254,7 @@ fn template_v1() -> u32 {
     1
 }
 
+/// The grid of materials, spectra and schedules whose combinations are the study's cases.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CasesGrid {
@@ -251,6 +263,8 @@ pub struct CasesGrid {
     pub schedules: Vec<StudySchedule>,
 }
 
+/// One material of the grid: name, optional mass in grams, weight-percent composition, and fission
+/// yields.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudyMaterial {
@@ -265,6 +279,8 @@ pub struct StudyMaterial {
     pub fission_yields: crate::spec::FissionYieldOptions,
 }
 
+/// One spectrum of the grid: a name and either a spec reference, a flux file, or inline group
+/// fluxes, with structure and boundaries.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudySpectrum {
@@ -293,6 +309,7 @@ fn fispact_709() -> String {
     "fispact-709".into()
 }
 
+/// One schedule of the grid: a name and its irradiation steps.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudySchedule {
@@ -302,6 +319,7 @@ pub struct StudySchedule {
     pub steps: Vec<Step>,
 }
 
+/// A comparison: the axes cases may differ along and the decision rules applied to each slice.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Comparison {
@@ -311,6 +329,7 @@ pub struct Comparison {
     pub decision_rules: Vec<DecisionRule>,
 }
 
+/// A decision rule: id, kind, response and the bound, band, expected order or times its kind uses.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionRule {
@@ -334,6 +353,7 @@ pub struct DecisionRule {
 }
 
 impl Study {
+    /// Parses a study from JSON and validates it, returning the reason when it fails.
     pub fn from_json(text: &str) -> Result<Self, String> {
         let study: Self = serde_json::from_str(text).map_err(|e| format!("study parse: {e}"))?;
         study.validate()?;

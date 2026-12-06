@@ -144,6 +144,8 @@ pub struct SummaryTotals {
     pub per_cm3: Option<SummaryScaled>,
 }
 
+/// One entry of a dominant list: nuclide, value, and its percent and cumulative percent of the
+/// total.
 #[derive(Debug, Clone, Serialize)]
 pub struct DominantEntry {
     pub nuclide: String,
@@ -163,6 +165,7 @@ pub struct DominantList {
     pub n_for_99_percent: usize,
 }
 
+/// The dominant lists of a step summary: activity, heat, and alpha, beta and gamma heat.
 #[derive(Debug, Clone, Serialize)]
 pub struct SummaryDominant {
     pub activity: DominantList,

@@ -5,6 +5,7 @@ use rayon::prelude::*;
 
 const SQPI: f64 = 1.772_453_850_905_516;
 const WINDOW: f64 = 8.0;
+/// Boltzmann constant in eV per kelvin.
 pub const KB_EV_PER_K: f64 = 8.617_333_262e-5;
 
 fn erf_difference(low: f64, high: f64) -> f64 {

@@ -404,6 +404,7 @@ pub(crate) fn load_rule_pack(rules: &str, base: &Path) -> Result<RulePack, Strin
     selected_rules(rules, base)
 }
 
+/// Runs `actinv waste` on the spec file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let source = Path::new(path);
     let base = source.parent().unwrap_or_else(|| Path::new("."));

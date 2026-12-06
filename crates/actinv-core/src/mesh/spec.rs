@@ -27,6 +27,8 @@ pub(super) fn default_true() -> bool {
     true
 }
 
+/// A mesh spec document: its schema tag, title, projectile, library and decay references, and
+/// materials.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeshSpec {
@@ -88,6 +90,7 @@ pub struct MeshSpec {
 }
 
 impl MeshSpec {
+    /// Parses a mesh spec from JSON and validates it, returning the reason when it fails.
     pub fn from_json(text: &str) -> Result<Self, String> {
         let spec: Self =
             serde_json::from_str(text).map_err(|error| format!("mesh spec: {error}"))?;
@@ -95,6 +98,8 @@ impl MeshSpec {
         Ok(spec)
     }
 
+    /// Checks the spec's schema tag and fields, returning the reason when one is unsupported or
+    /// inconsistent.
     pub fn validate(&self) -> Result<(), String> {
         if self.spec != MESH_SPEC_SCHEMA {
             return Err(format!("unsupported mesh spec version '{}'", self.spec));

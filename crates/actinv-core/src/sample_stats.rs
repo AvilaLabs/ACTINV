@@ -338,11 +338,13 @@ pub struct Correlation {
 }
 
 impl RankedInputs {
+    /// Builds the inputs from sample columns, one per parameter, ranking each.
     pub fn new(cols: Vec<Vec<f64>>) -> Self {
         let ranks = cols.iter().map(|c| average_ranks(c)).collect();
         Self { cols, ranks }
     }
 
+    /// The number of parameters.
     pub fn n_parameters(&self) -> usize {
         self.cols.len()
     }

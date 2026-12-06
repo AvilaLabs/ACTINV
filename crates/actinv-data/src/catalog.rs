@@ -7,20 +7,30 @@ use std::path::Path;
 const CATALOG_JSON: &str = include_str!("../data/actinv-data-catalog-v1.3.0.json");
 const MAX_ARTIFACT_BYTES: u64 = 2_000_000_000;
 
+/// What a catalog artifact is for, serialized in kebab-case.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ArtifactRole {
+    /// An activation cross-section library `.npz`.
     ActivationLibrary,
+    /// The index that goes with an activation library.
     ActivationIndex,
+    /// A covariance sidecar `.npz`.
     CovarianceSidecar,
+    /// The index that goes with a covariance sidecar.
     CovarianceIndex,
+    /// The primary decay sublibrary.
     DecayPrimary,
+    /// The fallback decay sublibrary.
     DecayFallback,
+    /// A notice file.
     Notice,
+    /// A damage-energy table.
     DamageTable,
 }
 
 impl ArtifactRole {
+    /// The kebab-case name of the role.
     pub fn name(self) -> &'static str {
         match self {
             Self::ActivationLibrary => "activation-library",
@@ -35,6 +45,7 @@ impl ArtifactRole {
     }
 }
 
+/// Where an artifact is downloaded from: URL, size in bytes, SHA-256 and an optional archive member.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DownloadSource {
@@ -45,6 +56,7 @@ pub struct DownloadSource {
     pub archive_member: Option<String>,
 }
 
+/// A catalog artifact: its id, role, install path, size, SHA-256, licence and download source.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DataArtifact {
@@ -57,6 +69,7 @@ pub struct DataArtifact {
     pub source: DownloadSource,
 }
 
+/// A named set of artifacts for one projectile, group structure and temperature (K).
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DataBundle {
@@ -69,6 +82,7 @@ pub struct DataBundle {
     pub artifacts: Vec<String>,
 }
 
+/// The data catalog: schema, version, default bundle, release URL, notice, artifacts and bundles.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DataCatalog {
@@ -174,6 +188,7 @@ fn validate_source(source: &DownloadSource, artifact: &DataArtifact) -> Result<(
 }
 
 impl DataCatalog {
+    /// Parses catalog JSON and validates it.
     pub fn parse(json: &str) -> Result<Self, String> {
         let catalog: Self = serde_json::from_str(json)
             .map_err(|error| format!("cannot parse data catalog: {error}"))?;
@@ -181,6 +196,8 @@ impl DataCatalog {
         Ok(catalog)
     }
 
+    /// Checks the `actinv-data-catalog-1` schema and that the catalog's identifiers and cross-references are
+    /// consistent.
     pub fn validate(&self) -> Result<(), String> {
         if self.schema != "actinv-data-catalog-1" {
             return Err(format!("unsupported data catalog schema '{}'", self.schema));
@@ -349,6 +366,7 @@ impl DataCatalog {
         Ok(())
     }
 
+    /// Looks up a bundle by id, or the default bundle when `id` is `None`.
     pub fn bundle(&self, id: Option<&str>) -> Result<&DataBundle, String> {
         let id = id.unwrap_or(&self.default_bundle);
         self.bundles
@@ -365,6 +383,7 @@ impl DataCatalog {
             })
     }
 
+    /// Looks up an artifact by id.
     pub fn artifact(&self, id: &str) -> Result<&DataArtifact, String> {
         self.artifacts
             .iter()
@@ -372,6 +391,8 @@ impl DataCatalog {
             .ok_or_else(|| format!("catalog has no artifact '{id}'"))
     }
 
+    /// Total source download size of a bundle's artifacts in bytes; errors on overflow or an unknown
+    /// artifact.
     pub fn source_download_bytes(&self, bundle: &DataBundle) -> Result<u64, String> {
         bundle.artifacts.iter().try_fold(0_u64, |total, id| {
             total
@@ -381,10 +402,12 @@ impl DataCatalog {
     }
 }
 
+/// The catalog JSON text embedded in the binary.
 pub fn embedded_catalog_json() -> &'static str {
     CATALOG_JSON
 }
 
+/// The embedded catalog, parsed and validated.
 pub fn embedded_catalog() -> Result<DataCatalog, String> {
     DataCatalog::parse(CATALOG_JSON)
 }

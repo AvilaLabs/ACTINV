@@ -30,17 +30,28 @@ use self::regulatory::*;
 
 pub use self::render::{render, render_stream, render_table};
 
+/// A table a report can build.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TableKind {
+    /// Atoms and mass per nuclide.
     Tab1,
+    /// Activity and heat per nuclide.
     Tab2,
+    /// Ingestion and inhalation dose.
     Tab3,
+    /// Photon source per energy group.
     Tab4,
+    /// Totals for each step.
     Totals,
+    /// The dominant nuclides.
     Dominant,
+    /// Per-element results.
     Elements,
+    /// Time series of the quantities the GRAPH and NUCGRAPH outputs plot.
     Timeseries,
+    /// Depletion of the initial nuclides.
     Depletion,
+    /// Regulatory indices: clearance, waste, A2 and activity limits.
     Regulatory,
 }
 
@@ -73,6 +84,7 @@ pub const NAMED_TABLES: [TableKind; 10] = [
 ];
 
 impl TableKind {
+    /// The table's name as `--tables` accepts it, such as "tab1".
     pub fn name(self) -> &'static str {
         match self {
             Self::Tab1 => "tab1",
@@ -88,6 +100,7 @@ impl TableKind {
         }
     }
 
+    /// The table's title line.
     pub fn title(self) -> &'static str {
         match self {
             Self::Tab1 => "TAB1 atoms and mass per nuclide",
@@ -103,20 +116,27 @@ impl TableKind {
         }
     }
 
+    /// Finds the named table, or none when the name is not one `--tables` accepts.
     pub fn from_name(name: &str) -> Option<Self> {
         NAMED_TABLES.into_iter().find(|kind| kind.name() == name)
     }
 }
 
+/// An output format for a report table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
+    /// Comma-separated values.
     Csv,
+    /// Tab-separated values.
     Tsv,
+    /// A markdown table.
     Markdown,
+    /// Fixed-width plain text.
     Text,
 }
 
 impl Format {
+    /// The file extension for the format.
     pub fn extension(self) -> &'static str {
         match self {
             Self::Csv => "csv",
@@ -127,9 +147,12 @@ impl Format {
     }
 }
 
+/// Which steps a report covers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepSelect {
+    /// Every step.
     All,
+    /// The step with the given number.
     One(u64),
 }
 
@@ -153,9 +176,13 @@ pub struct Table {
 /// One table cell. `Num` is a floating-point value; `Int` is a count or index.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Cell {
+    /// A text cell.
     Text(String),
+    /// A count or index.
     Int(u64),
+    /// A floating-point value.
     Num(f64),
+    /// A blank cell.
     Empty,
 }
 
@@ -170,6 +197,7 @@ impl Cell {
         }
     }
 
+    /// The display form: numbers to six significant digits, other cells as in `exact`.
     pub fn human(&self) -> String {
         match self {
             // `{:.5e}`: one digit before the point and five after, six significant digits.
@@ -179,6 +207,7 @@ impl Cell {
     }
 }
 
+/// A built table: its kind, headers, rows of cells, and notes on columns left out or rows trimmed.
 #[derive(Debug)]
 pub struct ReportTable {
     pub kind: TableKind,
@@ -191,6 +220,7 @@ pub struct ReportTable {
 /// A built table, or the reason it cannot be built from this result.
 pub type Built = Result<ReportTable, String>;
 
+/// A table kind with its result, either the built table or the reason it could not be built.
 #[derive(Debug)]
 pub struct Outcome {
     pub kind: TableKind,

@@ -1,6 +1,8 @@
 //! The `material` section: mass and composition.
 use super::*;
 
+/// The `material` section: mass in grams, composition basis, composition by element, and optional
+/// density in g/cm^3.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Material {

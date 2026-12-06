@@ -50,6 +50,7 @@ pub fn parse_endf_i32(s: &str) -> Result<i32, String> {
     }
 }
 
+/// Parses an ENDF integer count, erroring when it is negative.
 pub fn parse_endf_usize(s: &str) -> Result<usize, String> {
     let value = parse_endf_i32(s)?;
     usize::try_from(value).map_err(|_| format!("negative ENDF count {value}"))
@@ -125,6 +126,7 @@ pub fn tail(line: &str) -> Option<(i32, i32, i32)> {
     Some((mat, mf, mt))
 }
 
+/// Reads the MAT, MF and MT numbers from columns 67-75 of a record, erroring on a non-ASCII or short line.
 pub fn checked_tail(line: &str) -> Result<(i32, i32, i32), String> {
     if !line.is_ascii() {
         return Err("non-ASCII ENDF record".into());
@@ -139,6 +141,7 @@ pub fn checked_tail(line: &str) -> Result<(i32, i32, i32), String> {
     ))
 }
 
+/// An ENDF CONT record: the floats `c1` and `c2` and the integers `l1`, `l2`, `n1` and `n2`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ContRecord {
     pub c1: f64,
@@ -150,6 +153,7 @@ pub struct ContRecord {
 }
 
 impl ContRecord {
+    /// Parses a CONT record line.
     pub fn parse(line: &str) -> Result<Self, String> {
         let value = checked_fields(line)?;
         Ok(Self {
@@ -163,12 +167,14 @@ impl ContRecord {
     }
 }
 
+/// A LIST record: its CONT head and the list values.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CheckedListRecord {
     pub head: ContRecord,
     pub values: Vec<f64>,
 }
 
+/// A TAB1 record: its CONT head, interpolation ranges and `(x, y)` points.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CheckedTab1Record {
     pub head: ContRecord,
@@ -177,6 +183,7 @@ pub struct CheckedTab1Record {
     pub points: Vec<(f64, f64)>,
 }
 
+/// A TAB2 record: its CONT head and the interpolation ranges of the records that follow.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CheckedTab2Record {
     pub head: ContRecord,
@@ -213,11 +220,13 @@ pub(crate) fn require_payload_fields(
     Ok(())
 }
 
+/// Reads a checked CONT record at line `index`, returning it and the next line index.
 pub fn read_cont_checked(lines: &[&str], index: usize) -> Result<(ContRecord, usize), String> {
     let head = ContRecord::parse(line_at(lines, index, "CONT")?)?;
     Ok((head, index + 1))
 }
 
+/// Reads a checked LIST record at line `index`, returning it and the next line index.
 pub fn read_list_checked(
     lines: &[&str],
     index: usize,
@@ -238,6 +247,7 @@ pub fn read_list_checked(
     Ok((CheckedListRecord { head, values }, next))
 }
 
+/// Reads a checked TAB1 record at line `index`, returning it and the next line index.
 pub fn read_tab1_checked(
     lines: &[&str],
     index: usize,
@@ -322,6 +332,7 @@ pub fn read_tab1_checked(
     ))
 }
 
+/// Reads a checked TAB2 record at line `index`, returning it and the next line index.
 pub fn read_tab2_checked(
     lines: &[&str],
     index: usize,
@@ -382,6 +393,7 @@ pub fn read_tab2_checked(
     ))
 }
 
+/// One MF/MT section of a tape: its MAT, MF, MT and record lines.
 #[derive(Clone, Debug)]
 pub struct Section<'a> {
     pub mat: i32,

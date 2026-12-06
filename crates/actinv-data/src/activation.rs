@@ -14,20 +14,29 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+/// The incident particle of an activation evaluation, serialized as a lowercase name.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Projectile {
+    /// Incident neutron.
     #[default]
     Neutron,
+    /// Incident proton.
     Proton,
+    /// Incident deuteron.
     Deuteron,
+    /// Incident triton.
     Triton,
+    /// Incident helion.
     Helion,
+    /// Incident alpha particle.
     Alpha,
+    /// Incident photon.
     Gamma,
 }
 
 impl Projectile {
+    /// Parses a lowercase projectile name, erroring on an unknown one.
     pub fn parse(value: &str) -> Result<Self, String> {
         match value {
             "neutron" => Ok(Self::Neutron),
@@ -43,6 +52,7 @@ impl Projectile {
         }
     }
 
+    /// The lowercase name of the projectile.
     pub fn name(self) -> &'static str {
         match self {
             Self::Neutron => "neutron",
@@ -55,10 +65,12 @@ impl Projectile {
         }
     }
 
+    /// Whether the projectile is a neutron.
     pub fn is_neutron(self) -> bool {
         self == Self::Neutron
     }
 
+    /// Whether the projectile is a photon.
     pub fn is_gamma(self) -> bool {
         self == Self::Gamma
     }
@@ -128,6 +140,7 @@ impl Projectile {
     }
 }
 
+/// Target and projectile identity read from an evaluation's MF=1/MT=451 header.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TargetMetadata {
     pub mat: i32,
@@ -146,6 +159,7 @@ pub struct TargetMetadata {
     pub evaluation_temperature_k: f64,
 }
 
+/// A product listed in MF=8, with its ZAP, excitation energy `ELFS` (eV), `LFS` and `LMF`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ProductRef {
     pub zap: i32,
@@ -155,6 +169,7 @@ pub struct ProductRef {
     pub lmf: i32,
 }
 
+/// A product's MF=9/10 table together with the Q values from its TAB1 head.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProductTable {
     pub zap: i32,
@@ -166,6 +181,7 @@ pub struct ProductTable {
     pub table: Tabulated,
 }
 
+/// A product's MF=6 yield table with its `AWP` and `LAW`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mf6Product {
     pub zap: i32,
@@ -174,6 +190,7 @@ pub struct Mf6Product {
     pub yield_table: Tabulated,
 }
 
+/// A parsed ENDF evaluation: target metadata plus its resonance, MF=3 and MF=6 data.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Evaluation {
     pub metadata: TargetMetadata,

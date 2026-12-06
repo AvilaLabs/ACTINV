@@ -81,6 +81,8 @@ pub struct StateBounds {
     pub unbounded: Vec<usize>,
 }
 
+/// The result of pruning: the kept states, what was dropped, the shortfall bound on kept states,
+/// and the states kept because no bound was found.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PruneOutcome {
     /// Kept state indices, ascending.
@@ -133,6 +135,7 @@ thread_local! {
 pub mod capture {
     use super::{Capture, CAPTURE};
 
+    /// Starts capturing pruning calls on this thread.
     pub fn begin() {
         CAPTURE.with(|cell| *cell.borrow_mut() = Some(Vec::new()));
     }

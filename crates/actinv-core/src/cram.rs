@@ -3,12 +3,16 @@
 use crate::sparse::{lu, Csc};
 use num_complex::Complex64 as C64;
 
+/// CRAM coefficients in incomplete-partial-fraction form: the constant `alpha0` and the paired
+/// `theta` and `alpha` complex vectors.
 pub struct Cram {
     pub alpha0: f64,
     pub theta: Vec<C64>,
     pub alpha: Vec<C64>,
 }
 
+/// The result of a tangent-propagating CRAM step: the state, one tangent vector per direction, and
+/// the largest LU fill seen.
 pub struct TangentStep {
     pub state: Vec<f64>,
     pub tangents: Vec<Vec<f64>>,

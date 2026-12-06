@@ -12,6 +12,7 @@ use actinv_data::decay::Nuclide;
 use serde::Serialize;
 use serde_json::{json, Value};
 
+/// The inventory at one step time `t_s`: activities in Bq/g and atoms per g by nuclide.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct StepInventory {
     pub t_s: f64,
@@ -19,6 +20,7 @@ pub struct StepInventory {
     pub atoms_per_g: BTreeMap<String, f64>,
 }
 
+/// The result of a coverage scan: whether it is complete, the reasons if not, and the supporting evidence.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CoverageScan {
     pub complete: bool,

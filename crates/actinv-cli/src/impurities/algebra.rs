@@ -11,6 +11,7 @@ pub struct Frame {
 }
 
 impl Frame {
+    /// The nominal weight (wt%) of each impurity element in the frame.
     pub fn nominal(&self) -> BTreeMap<String, f64> {
         self.imps
             .iter()
@@ -64,6 +65,7 @@ pub enum Evaluator<'a> {
 }
 
 impl Evaluator<'_> {
+    /// The evaluator's value for the composition `comp`, or `None` where it is unavailable.
     pub fn value(&self, comp: &Comp) -> Option<f64> {
         match self {
             Evaluator::Linear { r, offset } => Some(
@@ -193,6 +195,7 @@ pub struct ImpurityResult {
     pub others_worst: Option<Limit>,
 }
 
+/// The analysis of one scalar endpoint: its matrix-only, nominal and worst-case values with the worst-case corner and weights.
 #[derive(Clone, Debug)]
 pub struct ScalarResult {
     pub matrix_only: Option<f64>,
@@ -360,6 +363,7 @@ pub(super) fn solve_joint(
     }
 }
 
+/// Analyses a scalar endpoint over the frame's impurity ranges using `eval`, against the optional `limit`.
 pub fn analyse_scalar(
     frame: &Frame,
     eval: &Evaluator,

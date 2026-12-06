@@ -520,6 +520,7 @@ fn normalized_compare(predicted: f64, solved: f64) -> (f64, bool) {
     (relative, difference <= VERIFY_ABS || relative <= VERIFY_REL)
 }
 
+/// Runs `actinv waste budget` on the spec file at `path`, optionally writing the result to `output`.
 pub fn run(path: &str, output: Option<&str>) -> Result<Value, String> {
     let spec_path = PathBuf::from(path);
     let text = std::fs::read_to_string(&spec_path)

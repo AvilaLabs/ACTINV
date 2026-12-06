@@ -4,6 +4,7 @@
 use crate::endf::{read_list_checked, read_tab1_checked, tail, ContRecord};
 use std::collections::HashMap;
 
+/// One decay mode: `RTYP`, final-state flag `RFS`, Q value, branching ratio and their uncertainties.
 #[derive(Clone, Debug)]
 pub struct Mode {
     pub rtyp: f64,
@@ -14,6 +15,8 @@ pub struct Mode {
     pub dbr: f64,
 }
 
+/// One discrete radiation line of a decay spectrum: energy, intensity, pair and conversion-coefficient data
+/// with their uncertainties.
 #[derive(Clone, Debug)]
 pub struct DiscreteRadiation {
     pub energy: f64,
@@ -32,6 +35,8 @@ pub struct DiscreteRadiation {
     pub d_conversion_l: f64,
 }
 
+/// A continuous radiation spectrum: interpolation ranges and `(energy_eV, relative_probability_per_eV)`
+/// points.
 #[derive(Clone, Debug)]
 pub struct ContinuousRadiation {
     pub rtyp: f64,
@@ -41,6 +46,8 @@ pub struct ContinuousRadiation {
     pub points: Vec<(f64, f64)>,
 }
 
+/// One radiation spectrum of a decaying nuclide: its type, normalization, average energy and discrete and
+/// continuous parts.
 #[derive(Clone, Debug)]
 pub struct Spectrum {
     pub styp: f64,
@@ -56,6 +63,7 @@ pub struct Spectrum {
     pub continuous: Option<ContinuousRadiation>,
 }
 
+/// A decay-sublibrary nuclide: ZA, isomer, half-life, mean energies, decay modes and radiation spectra.
 #[derive(Clone, Debug)]
 pub struct Nuclide {
     pub mat: i32,
@@ -73,9 +81,11 @@ pub struct Nuclide {
 }
 
 impl Nuclide {
+    /// Atomic number, from `ZA`.
     pub fn z(&self) -> i32 {
         self.za / 1000
     }
+    /// Mass number, from `ZA`.
     pub fn a(&self) -> i32 {
         self.za % 1000
     }
@@ -87,12 +97,15 @@ impl Nuclide {
             std::f64::consts::LN_2 / self.half_life
         }
     }
+    /// Mean light-particle decay energy, or zero when absent.
     pub fn e_light(&self) -> f64 {
         *self.energies.first().unwrap_or(&0.0)
     }
+    /// Mean electromagnetic decay energy, or zero when absent.
     pub fn e_em(&self) -> f64 {
         *self.energies.get(2).unwrap_or(&0.0)
     }
+    /// Mean heavy-particle decay energy, or zero when absent.
     pub fn e_heavy(&self) -> f64 {
         *self.energies.get(4).unwrap_or(&0.0)
     }
@@ -243,6 +256,7 @@ fn insert_unique(out: &mut HashMap<(i32, i32), Nuclide>, nuclide: Nuclide) -> Re
     Ok(())
 }
 
+/// Parses the text of an ENDF decay sublibrary into nuclides keyed by `(ZA, LISO)`.
 pub fn parse_text(text: &str) -> Result<HashMap<(i32, i32), Nuclide>, String> {
     let mut out = HashMap::new();
     let mut cur: Option<(i32, i32, i32)> = None;

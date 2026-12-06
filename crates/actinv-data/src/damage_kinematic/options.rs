@@ -5,6 +5,7 @@ use crate::groups::GroupStructure;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+/// How capture photons are treated in the damage build.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CapturePhotons {
     /// Evaluated MF=6 photon spectra where the evaluation carries them, else the excitation energy as one photon.
@@ -18,6 +19,7 @@ pub enum CapturePhotons {
 }
 
 impl CapturePhotons {
+    /// Parses a capture-photon mode name (`evaluated` or `one-photon`).
     pub fn parse(value: &str) -> Result<Self, String> {
         match value {
             "evaluated" => Ok(Self::Evaluated),
@@ -38,6 +40,7 @@ impl CapturePhotons {
     }
 }
 
+/// Source of the recoil of continuum reactions in the damage build.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContinuumRecoil {
     /// Recoil from momentum conservation with the emitted particle's evaluated energy and angular distribution.
@@ -48,6 +51,7 @@ pub enum ContinuumRecoil {
 }
 
 impl ContinuumRecoil {
+    /// Parses a continuum-recoil mode name (`kinematic` or `evaluated`).
     pub fn parse(value: &str) -> Result<Self, String> {
         match value {
             "kinematic" => Ok(Self::Kinematic),
@@ -66,6 +70,8 @@ impl ContinuumRecoil {
     }
 }
 
+/// Settings of a kinematic damage-table build: projectile, groups, temperature (K), displacement energies
+/// (eV), recoil and photon modes, and cache.
 #[derive(Clone, Debug)]
 pub struct KinematicOptions {
     pub projectile: Option<Projectile>,

@@ -38,6 +38,7 @@ const GAUSS_16_POSITIVE_WEIGHTS: [f64; 8] = [
     0.027_152_459_411_754_096,
 ];
 
+/// A tabulated function: ENDF one-based interpolation ranges with matching `x` and `y` arrays.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tabulated {
     /// One-based `(NBT, INT)` pairs.
@@ -62,6 +63,7 @@ impl TryFrom<CheckedTab1Record> for Tabulated {
 }
 
 impl Tabulated {
+    /// Checks the TAB1 invariants, such as matching nonempty `x` and `y` arrays.
     pub fn validate(&self) -> Result<(), String> {
         if self.x.is_empty() || self.x.len() != self.y.len() {
             return Err("TAB1 needs matching nonempty X/Y arrays".into());
@@ -622,6 +624,7 @@ pub const NAMED_STRUCTURES: [(&str, &str); 13] = [
     ),
 ];
 
+/// A named energy group structure, defined by its boundaries in eV.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GroupStructure {
     pub name: String,
@@ -636,10 +639,12 @@ struct GroupJson {
 }
 
 impl GroupStructure {
+    /// The built-in 709-group structure.
     pub fn fispact_709() -> Result<Self, String> {
         Self::from_json(include_str!("../data/fispact_709_groups.json"))
     }
 
+    /// The built-in 162-group structure.
     pub fn fispact_162() -> Result<Self, String> {
         Self::from_json(include_str!("../data/fispact_162_groups.json"))
     }
@@ -666,6 +671,7 @@ impl GroupStructure {
         name != "fispact-162" && NAMED_STRUCTURES.iter().any(|(known, _)| *known == name)
     }
 
+    /// Parses a group structure from JSON with `structure` and `boundaries_eV` fields.
     pub fn from_json(text: &str) -> Result<Self, String> {
         let parsed: GroupJson =
             serde_json::from_str(text).map_err(|error| format!("invalid group JSON: {error}"))?;
@@ -681,6 +687,7 @@ impl GroupStructure {
         Ok(groups)
     }
 
+    /// Checks that the boundaries are at least two, finite, positive and strictly increasing.
     pub fn validate(&self) -> Result<(), String> {
         if self.boundaries_ev.len() < 2 {
             return Err("group structure needs at least two boundaries".into());
@@ -696,6 +703,7 @@ impl GroupStructure {
         Ok(())
     }
 
+    /// The number of groups, one fewer than the boundaries.
     pub fn groups(&self) -> usize {
         self.boundaries_ev.len() - 1
     }
@@ -775,6 +783,7 @@ impl GroupStructure {
         }
     }
 
+    /// The SHA-256 of the boundaries as a hex string.
     pub fn hash(&self) -> String {
         let mut hasher = Sha256::new();
         hasher.update(b"ACTINV-GROUP-BOUNDARIES-v1\0");
@@ -784,6 +793,8 @@ impl GroupStructure {
         format!("{:x}", hasher.finalize())
     }
 
+    /// Collapses a tabulated function to one value per group: its lethargy integral divided by the group's
+    /// lethargy width.
     pub fn collapse(&self, table: &Tabulated) -> Result<Vec<f64>, String> {
         self.boundaries_ev
             .windows(2)
@@ -791,6 +802,8 @@ impl GroupStructure {
             .collect()
     }
 
+    /// Collapses the product of several tabulated functions to one value per group, integrating the product
+    /// exactly where possible.
     pub fn collapse_product(&self, tables: &[&Tabulated]) -> Result<Vec<f64>, String> {
         if tables.is_empty() {
             return Err("cannot collapse an empty product".into());

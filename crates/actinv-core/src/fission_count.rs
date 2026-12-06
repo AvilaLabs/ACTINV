@@ -54,6 +54,8 @@ pub struct SfNeutronSourceOut {
     pub uncovered_sf_decays_per_s_per_g: f64,
 }
 
+/// A step's fission output: the fission count and the spontaneous-fission neutron source, each
+/// present only when computed.
 #[derive(Serialize)]
 pub struct FissionStepOut {
     #[serde(skip_serializing_if = "Option::is_none")]
