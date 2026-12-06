@@ -1382,7 +1382,9 @@ db96f7ec4b8df63219775ca336b67eeec803c93a56c9d58bf26783055ed49770  ./crates/actin
 ef58bc1d0c77df4a5cd63ebb2d4d4985c1e246a8d38c498503b33b149472e237  ./crates/actinv-gui/assets/favicon.svg
 ba3dad3e79ca77e324554f943598000c523e4d777c4190b1682926d37bba8ab6  ./crates/actinv-gui/build.rs
 f9e911554b0627cc0ff5874f3e9b7d404426409a053f023305b90e0ffb3a3f89  ./crates/actinv-gui/index.html
-0c333059f749a65d7e3d787d7c8f8deeb8373b240401fa7b5355c35bd78b62de  ./crates/actinv-gui/src/app.rs
+784d96af5c6b247537fdd95d7416affd8fa97e5e07b8f494eda2fafbd1847137  ./crates/actinv-gui/src/app.rs
+5905735202568b57853033744c0143b46de41956ce32903d207af6859a999514  ./crates/actinv-gui/src/app/chrome.rs
+e6e7df8bd5dd9e6ff818b5f9f9990c7192479531e5d816955b0eea840ecf38b1  ./crates/actinv-gui/src/app/job.rs
 8bcfcfe488abe4b95eeac6c2148897793180c6aa54db60db36862fc491c60110  ./crates/actinv-gui/src/app/pages/advanced.rs
 91d21c10ffdfd097bc9cb0e911cb942b5674212dfba807b4288aa74f1f0505a3  ./crates/actinv-gui/src/app/pages/certify.rs
 ff4321be8985276230d62f67cb6333abcb65d825341ade50f8d1e60aefa3739d  ./crates/actinv-gui/src/app/pages/charts.rs
@@ -1413,6 +1415,9 @@ fca73b56415eed0dbdd827e4e692ca5e3602c5b32ef38cb2afeaa73dbc553c03  ./crates/actin
 26c5146291f23edf7e80c765ea9657e3bf74b074d2a9093e31627fba9e705139  ./crates/actinv-gui/src/app/pages/waste/evaluate.rs
 20f181d78e18906880a49a21a02891780591023f1581a116c6e6de5a94f70ca1  ./crates/actinv-gui/src/app/pages/waste/state.rs
 269dff26b42611a8a15f3a7c64f72d4b887c7de91d8e59801a9136d777e8a35d  ./crates/actinv-gui/src/app/pages/waste/tests.rs
+1c77fd575268754459d333018c14846fc72dee40a8ca1c234327e975997cda9f  ./crates/actinv-gui/src/app/problem.rs
+632a9f77c957db3f7b2af558260c9d2358a0acaf39bf576278dae7373c8f0948  ./crates/actinv-gui/src/app/state.rs
+dcc40dbc377a8940640570554376d54a0eef2516332d5139a9aca1c39a41caac  ./crates/actinv-gui/src/app/ui_tests.rs
 664f772fdac3797920685fd702e60dbb2286cad7288c22d9c11a544719fb880b  ./crates/actinv-gui/src/capture.rs
 43eb35ef6a381065a7e31e2774b35217aa82df8b9c92e9d15863298549ff082b  ./crates/actinv-gui/src/jobs.rs
 83c540fd256c8c15709dc7485ee4a1d1b2818665b0d972a9bb92a57cccf8f7b4  ./crates/actinv-gui/src/lib.rs
