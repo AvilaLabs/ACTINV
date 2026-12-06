@@ -449,8 +449,9 @@ An evaluation's MF=33 covariance can be zero over part of the energy range. TEND
 the resonance range, whose uncertainty TENDL gives as resonance-parameter covariance (MF=32), which the band does not
 propagate. Each sensitivity's parameter reports `uncovered_rate_fraction`, the share of its reaction rate under the
 problem's spectrum at energies the covariance does not reach (absent when zero). A state-resolved row that is nonzero
-where its reaction total is zero takes no covariance there, and that rate counts as outside too. A response with a
-propagated parameter whose share is 1% or more counts those parameters in `parameters_with_uncovered_energies`,
+where its reaction total is zero, or above it by more than one part in a million (TENDL-2025 has such rows near
+thresholds), takes no share of the total's absolute or short-range covariance there, and that rate counts as outside
+too. A response with a propagated parameter whose share is 1% or more counts those parameters in `parameters_with_uncovered_energies`,
 reports the largest share in `largest_uncovered_rate_fraction`, has coverage `partial`, and its `cross_section_mf33`
 channel says so in `note`. In a moderated field, for example, Co-60 from Co-59 capture is nearly all outside, and
 its band says so instead of showing a near-zero uncertainty as complete. These intervals are neither tolerance

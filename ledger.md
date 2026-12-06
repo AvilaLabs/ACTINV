@@ -6846,3 +6846,23 @@ builder fields; its counts (2,850 targets, 84,489 sections, 284,506 components) 
 - **Observation** (P198's problem C, the course bracket, end of irradiation; old → new sidecar): Co-60 2.72% → 1.41%
   with Co-59 capture's share outside the covariance 0.9999 → 0; Mn-54 29% → 1.45%; Mn-56 18.7% → 1.15%; Co-58 5.66% →
   2.04%; Cr-51 5.58% → 5.36%; Fe-55 12.9% → 12.9%.
+
+## Entry 392 — P199 registered: the MF=33 band for a state-resolved row above its reaction total; such a row takes no share of the total's absolute covariance there, and that rate is reported outside the band (2026-12-06)
+
+`protocols/ACTINV-P199_PROTOCOL.md`, `controls/p199_harness.py` and `controls/check_p199.py` are sealed in
+`protocols/protocol_hash.txt`.
+- **Why.** Learn ACTINV's steel bracket after two years in its field has a band of 4,900% on its total activity on
+  master. Nearly all of it is TENDL-2025's Mo-97(n,nd) MF=10 row to Nb-95: 1.5e-5 b at 14.0–14.1 MeV, where the MF=3
+  total is 2.1e-19 b. An absolute or short-range (LB=8) component reaches a state-resolved row through its share of
+  the total, row / total, so the total's 1e-20 b² LB=8 factor became thousands of barns. 2,973 of the library's
+  40,011 MF=10 rows are above their total by more than one part in a million somewhere.
+- **What.** Where a state-resolved row is above its total by more than one part in a million, its share is undefined,
+  as where the total is zero (P198): it takes none of an absolute or short-range component there, and its rate there
+  counts in `uncovered_rate_fraction`. Relative components, nominals and sensitivities are unchanged.
+- **Gates.** G2: on P198's three problems with the v1.3.0 sidecar, nominals, sensitivities and every band the rule
+  does not affect bit-identical to master. G3: each binary's bands and shares equal the checker's under its own rule.
+  G4: P198's reporting checks; Nb-95 in the bracket above 100% on master and at most 100% with the change, its Mo-97
+  parameter reported outside. G6 is CI on the evidence commit.
+- **Seen.** The library census; two master development runs of the bracket (one stopped at the 6 GiB limit), with
+  relative standard deviations, largest shares and two value-of-information tables read; the unit test. No candidate
+  run, and no run of the protocol's problems.

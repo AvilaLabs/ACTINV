@@ -336,6 +336,69 @@ fn state_row_nonzero_where_its_total_is_zero_is_reported_not_refused() {
 }
 
 #[test]
+fn state_row_above_its_total_takes_no_share_there() {
+    // TENDL-2025's Mo-97(n,nd) MF=10 row to Nb-95 is 1.5e-5 b at 14.0-14.1 MeV, where the MF=3 total is 2e-19 b.
+    // Carried through that share of 7e13, the total's absolute variance gave Nb-95 a band of thousands of percent.
+    // A row above its total by more than rounding takes no share there, and that rate counts as outside; a row equal
+    // to its total up to rounding keeps its share.
+    let row = |zap, lfs, lmf| crate::library::Row {
+        target: 0,
+        mt: 32,
+        zap,
+        lfs,
+        lmf,
+    };
+    let activation = Library {
+        rows: vec![row(-1, -1, 0), row(41095, 0, 10), row(41095, 1, 10)],
+        sig: vec![1e-12, 4.0, 3.0, 2.0, 1e-12 * (1.0 + 1e-7), 1.0],
+        ngroups: 2,
+        bounds: vec![1.0, 2.0, 5.0],
+    };
+    // the flux weights are 1/4 (group 0) and 3/4 (group 1), both inside the one covariance bin
+    // the variance of a row with shares a and b in groups 0 and 1
+    type Variance = fn(f64, f64) -> f64;
+    let cases: [(ComponentKind, _, Variance); 2] = [
+        (ComponentKind::Absolute, 0, |a, b| {
+            0.25 * (0.25 * a + 0.75 * b).powi(2)
+        }),
+        // LB=8: each segment adds weight^2 * factor * bin width / segment width
+        (ComponentKind::ShortRange8, 8, |a, b| {
+            0.25 * 4.0 * ((0.25 * a).powi(2) / 1.0 + (0.75 * b).powi(2) / 3.0)
+        }),
+    ];
+    for (kind, lb, per_share) in cases {
+        let component = ParsedComponent {
+            mat: 1,
+            mt: 32,
+            mt1: 32,
+            lb,
+            kind,
+            row_grid: vec![1.0, 5.0],
+            column_grid: vec![1.0, 5.0],
+            values: vec![0.25],
+        };
+        let covariance = CovarianceLibrary::from_parsed([(0, component)]).unwrap();
+        let collapsed = covariance
+            .collapse(&activation, &[1.0, 3.0], &[0, 1, 2])
+            .unwrap();
+        let c = &collapsed.covariance_barn2;
+        let close = |got: f64, want: f64| (got - want).abs() <= 1e-14 * want.abs();
+        assert!(close(c[0], per_share(1.0, 1.0)), "{kind:?} total {}", c[0]);
+        // the row above its total takes only group 1, at its share 2/4
+        assert!(close(c[4], per_share(0.0, 0.5)), "{kind:?} above {}", c[4]);
+        // the row equal to its total up to rounding keeps group 0
+        assert!(
+            close(c[8], per_share(1.0 + 1e-7, 0.25)),
+            "{kind:?} equal {}",
+            c[8]
+        );
+        // rates: above 1*3 (outside) of 1*3 + 3*2; equal wholly reached
+        assert!((collapsed.uncovered_rate_fraction[1] - 1.0 / 3.0).abs() < 1e-15);
+        assert_eq!(collapsed.uncovered_rate_fraction[2], 0.0);
+    }
+}
+
+#[test]
 fn rate_where_the_variance_is_zero_is_reported() {
     // TENDL's MF=33 capture covariance is zero through the resonance range (that uncertainty is MF=32).
     let component = ParsedComponent {

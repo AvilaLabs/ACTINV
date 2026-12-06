@@ -83,6 +83,11 @@
   as ln(1 + (y2 - y1)/y1), which cancels there, up to 1e-4 relative on a twelve-decade drop. It is now ln(y2/y1)
   unless the segment changes by less than a factor of two, where results are unchanged bit for bit. Libraries
   already built keep their values until rebuilt; the examples' outputs did not move.
+- MF=33 uncertainty bands could grow to thousands of percent in a 14 MeV field. A state-resolved (MF=10) product
+  row took its share of its reaction's absolute covariance as row / total, group by group; near thresholds TENDL-2025
+  has such rows far above their total (Mo-97(n,nd) to Nb-95 by 7e13 at 14 MeV), and the share carried the total's
+  variance up with it. A row above its total by more than one part in a million now takes no share there and that
+  rate is reported outside the band, as where the total is zero (P199).
 
 ## v1.7.2 — 2026-11-02
 

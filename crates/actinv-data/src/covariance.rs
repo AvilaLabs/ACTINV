@@ -122,7 +122,8 @@ pub struct CollapsedCovariance {
     pub one_group_barns: Vec<f64>,
     /// Per parameter, the share of its reaction rate under its spectrum that falls in activation groups the
     /// covariance does not reach: the reaction's MF=33 variance is zero there (TENDL puts resonance-range
-    /// uncertainty in MF=32, outside the band), or a state-resolved row is nonzero where its reaction total is zero.
+    /// uncertainty in MF=32, outside the band), or a state-resolved row has no defined share of its reaction total
+    /// there (the total is zero, or the row exceeds it by more than rounding).
     pub uncovered_rate_fraction: Vec<f64>,
     /// Dense row-major covariance matrix in barn^2.
     pub covariance_barn2: Vec<f64>,

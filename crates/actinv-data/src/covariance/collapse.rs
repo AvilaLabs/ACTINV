@@ -3,6 +3,18 @@
 use super::grid::symmetric_eigen_extremes;
 use super::*;
 
+/// How far a state-resolved row may sit above its reaction total and still count as part of it: library rows that
+/// carry a reaction's whole total match it only to rounding.
+const SHARE_ROUNDING: f64 = 1e-6;
+
+/// A state-resolved row's share of its reaction total in one group, or `None` where the share is undefined: the total
+/// is zero there, or the row exceeds it by more than rounding. TENDL-2025 has MF=10 rows far above their MF=3 total
+/// near thresholds; an absolute component's perturbation of the total, carried through such a share, would grow
+/// without bound.
+fn state_share(row: f64, total: f64) -> Option<f64> {
+    (total > 0.0 && row <= total * (1.0 + SHARE_ROUNDING)).then(|| row / total)
+}
+
 impl CovarianceLibrary {
     /// Per activation group, whether (target, MT)'s self-covariance has a positive variance anywhere over the group:
     /// the diagonal of a square relative or absolute block, or a short-range (LB=8/9) factor, on a covariance bin that
@@ -77,12 +89,10 @@ impl CovarianceLibrary {
                 row_sigma[group]
             } else if side.row == side.base {
                 1.0
-            } else if base_sigma[group] > 0.0 {
-                row_sigma[group] / base_sigma[group]
             } else {
-                // A state-resolved row nonzero where its reaction total is zero has no defined share of the
+                // Where a state-resolved row has no defined share of its reaction total, it takes no part of the
                 // reaction's perturbation; those groups are reported in `uncovered_rate_fraction`.
-                0.0
+                state_share(row_sigma[group], base_sigma[group]).unwrap_or(0.0)
             };
             if multiplier == 0.0 {
                 continue;
@@ -190,14 +200,12 @@ impl CovarianceLibrary {
         let left_base_sigma = library.sigma(left.base);
         let right_sigma = library.sigma(right.row);
         let right_base_sigma = library.sigma(right.base);
-        // As in `vector_for_grid`: a row nonzero where its reaction total is zero takes no share there.
+        // As in `vector_for_grid`: a row without a defined share of its reaction total takes none there.
         let ratio = |row: usize, base: usize, sigma: &[f64], base_sigma: &[f64], group: usize| {
             if row == base {
                 1.0
-            } else if base_sigma[group] > 0.0 {
-                sigma[group] / base_sigma[group]
             } else {
-                0.0
+                state_share(sigma[group], base_sigma[group]).unwrap_or(0.0)
             }
         };
         let mut sum = 0.0;
@@ -377,7 +385,10 @@ impl CovarianceLibrary {
                     continue;
                 }
                 all += rate;
-                if !reaches[group] || base_sigma.is_some_and(|base| base[group] <= 0.0) {
+                if !reaches[group]
+                    || base_sigma
+                        .is_some_and(|base| state_share(sigma[group], base[group]).is_none())
+                {
                     outside += rate;
                 }
             }
