@@ -28,6 +28,7 @@ pub mod command;
 pub mod decide;
 pub mod evalspread;
 pub mod fispact_import;
+mod flags;
 pub mod help;
 pub mod impurities;
 pub mod inspect;

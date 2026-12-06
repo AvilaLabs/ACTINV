@@ -40,20 +40,60 @@ pub(super) fn read(path: &str) -> String {
 /// A command failure: the message for stderr and the process exit status.
 pub type Failure = (i32, String);
 
-pub(super) fn valued_options(args: &[String]) -> BTreeMap<&str, &str> {
-    if !args.len().is_multiple_of(2) {
-        die(format!("option '{}' has no value", args.last().unwrap()), 2);
+/// Lower-case spellings of the unit-bearing options, accepted wherever the canonical one is.
+const UNIT_ALIASES: [(&str, &str); 3] = [
+    ("--energy-floor-ev", "--energy-floor-eV"),
+    ("--temperature-k", "--temperature-K"),
+    ("--splice-energy-mev", "--splice-energy-MeV"),
+];
+
+/// Option pairs as `--name value` or `--name=value`, each name folded to its canonical spelling
+/// (`aliases` beside the unit spellings). The errors are the messages `valued_options` exits with.
+fn parse_valued<'a>(
+    args: &'a [String],
+    aliases: &[(&'static str, &'static str)],
+) -> Result<BTreeMap<&'a str, &'a str>, String> {
+    let mut pairs: Vec<(&'a str, &'a str)> = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        let arg = args[index].as_str();
+        if let Some(pair) = crate::flags::split_assignment(arg) {
+            pairs.push(pair);
+            index += 1;
+        } else if let Some(value) = args.get(index + 1) {
+            pairs.push((arg, value.as_str()));
+            index += 2;
+        } else {
+            return Err(format!("option '{arg}' has no value"));
+        }
     }
     let mut options = BTreeMap::new();
-    for pair in args.chunks(2) {
-        if !pair[0].starts_with("--") {
-            die(format!("expected an option, got '{}'", pair[0]), 2);
+    for (name, value) in pairs {
+        if !name.starts_with("--") {
+            return Err(format!("expected an option, got '{name}'"));
         }
-        if options.insert(pair[0].as_str(), pair[1].as_str()).is_some() {
-            die(format!("duplicate option '{}'", pair[0]), 2);
+        let canonical = aliases
+            .iter()
+            .chain(UNIT_ALIASES.iter())
+            .find(|(alias, _)| *alias == name)
+            .map_or(name, |(_, canonical)| *canonical);
+        if options.insert(canonical, value).is_some() {
+            return Err(format!("duplicate option '{name}'"));
         }
     }
-    options
+    Ok(options)
+}
+
+pub(super) fn valued_options(args: &[String]) -> BTreeMap<&str, &str> {
+    valued_options_with(args, &[])
+}
+
+/// `valued_options` that also folds the given `(alias, canonical)` spellings.
+pub(super) fn valued_options_with<'a>(
+    args: &'a [String],
+    aliases: &[(&'static str, &'static str)],
+) -> BTreeMap<&'a str, &'a str> {
+    parse_valued(args, aliases).unwrap_or_else(|message| die(message, 2))
 }
 
 pub(super) fn required_option<'a>(options: &'a BTreeMap<&str, &str>, name: &str) -> &'a str {
@@ -76,8 +116,37 @@ pub(super) fn parsed_option<T: std::str::FromStr>(
 
 pub(super) fn reject_unknown(options: &BTreeMap<&str, &str>, allowed: &[&str]) {
     if let Some(name) = options.keys().find(|name| !allowed.contains(name)) {
-        die(format!("unknown option {name}"), 2);
+        die(crate::flags::unknown_option(name, allowed), 2);
     }
+}
+
+/// The message for the first `--` argument that is not in `allowed`, with the command's usage.
+/// A lone `-` is no flag: it names stdin or stdout.
+fn dashed_error(command: &str, args: &[String], allowed: &[&str]) -> Option<String> {
+    args.iter()
+        .find(|arg| arg.starts_with("--") && !allowed.contains(&arg.as_str()))
+        .map(|arg| {
+            format!(
+                "{}\n{}",
+                crate::flags::unknown_option(arg, allowed),
+                crate::help::usage(command)
+            )
+        })
+}
+
+/// Exit with a usage error when `args` hold a `--` argument the command does not accept, so a
+/// mistyped flag is never taken for a file name.
+pub(super) fn reject_dashed(command: &str, args: &[String], allowed: &[&str]) {
+    if let Some(message) = dashed_error(command, args, allowed) {
+        die(message, 2);
+    }
+}
+
+/// The line `actinv --version` prints, when `args` (after the command) ask for it.
+pub(super) fn version_request(args: &[String]) -> Option<String> {
+    args.iter()
+        .any(|arg| matches!(arg.as_str(), "--version" | "-V"))
+        .then(|| format!("actinv {}", env!("CARGO_PKG_VERSION")))
 }
 
 pub(super) fn human_bytes(bytes: u64) -> String {
@@ -92,5 +161,112 @@ pub(super) fn human_bytes(bytes: u64) -> String {
         format!("{bytes} {}", UNITS[unit])
     } else {
         format!("{value:.1} {}", UNITS[unit])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn strings(items: &[&str]) -> Vec<String> {
+        items.iter().map(|item| (*item).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_dashed_typo_is_an_unknown_option_not_an_output_path() {
+        for command in [
+            "twin",
+            "mesh",
+            "maintenance",
+            "eval-spread",
+            "doctor",
+            "waste",
+        ] {
+            let message = dashed_error(command, &strings(&["spec.json", "--oot"]), &[]).unwrap();
+            assert!(message.starts_with("unknown option --oot\n"), "{message}");
+            assert!(
+                message.contains(&format!("actinv help {command}")),
+                "{message}"
+            );
+        }
+        assert_eq!(
+            dashed_error("twin", &strings(&["spec.json", "-"]), &[]),
+            None
+        );
+        assert_eq!(
+            dashed_error("twin", &strings(&["a.json", "out.json"]), &[]),
+            None
+        );
+    }
+
+    #[test]
+    fn reverse_names_the_flag_it_took_for_segments() {
+        let allowed = ["--segments"];
+        let near = dashed_error("reverse", &strings(&["p", "m", "--segment"]), &allowed).unwrap();
+        assert!(
+            near.starts_with("unknown option --segment; did you mean --segments?\n"),
+            "{near}"
+        );
+        assert_eq!(
+            dashed_error("reverse", &strings(&["p", "m", "--segments"]), &allowed),
+            None
+        );
+        let far = dashed_error("reverse", &strings(&["p", "--zzzzzz"]), &allowed).unwrap();
+        assert!(far.starts_with("unknown option --zzzzzz\n"), "{far}");
+    }
+
+    #[test]
+    fn equals_and_space_are_the_same_option() {
+        let spaced = strings(&["--out", "x", "--tally", "3"]);
+        let joined = strings(&["--out=x", "--tally=3"]);
+        let mixed = strings(&["--out=x", "--tally", "3"]);
+        let expected = parse_valued(&spaced, &[]).unwrap();
+        assert_eq!(parse_valued(&joined, &[]).unwrap(), expected);
+        assert_eq!(parse_valued(&mixed, &[]).unwrap(), expected);
+        let nested = strings(&["--spec=a=b"]);
+        assert_eq!(parse_valued(&nested, &[]).unwrap()["--spec"], "a=b");
+    }
+
+    #[test]
+    fn the_old_option_errors_are_unchanged() {
+        let error = |items: &[&str]| parse_valued(&strings(items), &[]).unwrap_err();
+        assert_eq!(error(&["--a", "1", "--b"]), "option '--b' has no value");
+        assert_eq!(error(&["x", "1"]), "expected an option, got 'x'");
+        assert_eq!(error(&["--a", "1", "--a", "2"]), "duplicate option '--a'");
+        assert_eq!(error(&["--a=1", "--a", "2"]), "duplicate option '--a'");
+    }
+
+    #[test]
+    fn aliases_resolve_to_the_canonical_option() {
+        for (alias, canonical) in UNIT_ALIASES {
+            let alias_args = strings(&[alias, "5"]);
+            let name_args = strings(&[canonical, "5"]);
+            let by_alias = parse_valued(&alias_args, &[]).unwrap();
+            assert_eq!(by_alias, parse_valued(&name_args, &[]).unwrap());
+            assert_eq!(by_alias[canonical], "5");
+        }
+        let output = [("--output", "--out")];
+        let alias_args = strings(&["--output=r.json"]);
+        let name_args = strings(&["--out", "r.json"]);
+        let by_alias = parse_valued(&alias_args, &output).unwrap();
+        assert_eq!(by_alias, parse_valued(&name_args, &[]).unwrap());
+        // the folded spelling is a duplicate of the canonical one
+        let both = strings(&["--out", "a", "--output", "b"]);
+        assert!(parse_valued(&both, &output).is_err());
+        // without the alias the spelling stays unknown
+        let plain_args = strings(&["--output", "x"]);
+        let plain = parse_valued(&plain_args, &[]).unwrap();
+        assert_eq!(plain["--output"], "x");
+    }
+
+    #[test]
+    fn version_is_asked_for_after_any_command() {
+        let line = format!("actinv {}", env!("CARGO_PKG_VERSION"));
+        assert_eq!(
+            version_request(&strings(&["--version"])),
+            Some(line.clone())
+        );
+        assert_eq!(version_request(&strings(&["p.json", "-V"])), Some(line));
+        assert_eq!(version_request(&strings(&["p.json", "out.json"])), None);
     }
 }

@@ -390,7 +390,24 @@ pub struct NewLibrary {
 
 /// Parse the arguments after `new`. Errors are the message to print (exit 2).
 pub fn parse_new_args(args: &[String]) -> Result<NewRequest, String> {
+    const VALUED: [&str; 5] = [
+        "--material",
+        "--source",
+        "--flux",
+        "--irradiate",
+        "--data-dir",
+    ];
     let usage = || crate::help::usage("new");
+    // a flag the command does not take is named before the usage
+    let unknown = |flag: &str| {
+        let known: Vec<&str> = VALUED.iter().copied().chain(["--list"]).collect();
+        format!(
+            "{}\n{}",
+            crate::flags::unknown_option(flag, &known),
+            usage()
+        )
+    };
+    let args = crate::flags::expand_assignments(args, &VALUED);
     if args.first().map(String::as_str) == Some("--list") {
         return if args.len() == 1 {
             Ok(NewRequest::List)
@@ -400,6 +417,7 @@ pub fn parse_new_args(args: &[String]) -> Result<NewRequest, String> {
     }
     let out = match args.first() {
         Some(first) if !first.starts_with("--") => first.clone(),
+        Some(first) if !VALUED.contains(&first.as_str()) => return Err(unknown(first)),
         _ => return Err(usage()),
     };
     let (mut material, mut source, mut flux, mut irradiate, mut data_dir) =
@@ -412,6 +430,7 @@ pub fn parse_new_args(args: &[String]) -> Result<NewRequest, String> {
             "--flux" => &mut flux,
             "--irradiate" => &mut irradiate,
             "--data-dir" => &mut data_dir,
+            other if other.starts_with("--") => return Err(unknown(other)),
             _ => return Err(usage()),
         };
         match rest.next() {
@@ -588,6 +607,46 @@ mod tests {
             "lots"
         ]))
         .is_err());
+    }
+
+    #[test]
+    fn new_takes_equals_form_and_names_a_mistyped_flag() {
+        assert_eq!(
+            parse_new_args(&strings(&["p.json", "--data-dir=d"])).unwrap(),
+            parse_new_args(&strings(&["p.json", "--data-dir", "d"])).unwrap()
+        );
+        let by_equals = parse_new_args(&strings(&[
+            "p.json",
+            "--material=ss316",
+            "--source=fission",
+            "--flux=1e13",
+        ]))
+        .unwrap();
+        let by_space = parse_new_args(&strings(&[
+            "p.json",
+            "--material",
+            "ss316",
+            "--source",
+            "fission",
+            "--flux",
+            "1e13",
+        ]))
+        .unwrap();
+        assert_eq!(by_equals, by_space);
+        let near = parse_new_args(&strings(&["p.json", "--materal", "ss316"])).unwrap_err();
+        assert!(
+            near.starts_with(
+                "unknown option --materal; did you mean --material?\nusage: actinv new"
+            ),
+            "{near}"
+        );
+        let far = parse_new_args(&strings(&["p.json", "--zzzzzz", "1"])).unwrap_err();
+        assert!(far.starts_with("unknown option --zzzzzz\nusage:"), "{far}");
+        let first = parse_new_args(&strings(&["--flx", "1"])).unwrap_err();
+        assert!(
+            first.starts_with("unknown option --flx; did you mean --flux?\n"),
+            "{first}"
+        );
     }
 
     #[test]

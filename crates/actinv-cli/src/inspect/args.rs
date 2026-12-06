@@ -1,6 +1,7 @@
 //! Command-line parsing: the subcommands, their options and the parsed request.
 
 use super::decay_query::photon_group_selection;
+use crate::flags::{did_you_mean, expand_assignments};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, PartialEq)]
@@ -50,15 +51,74 @@ pub(super) struct Options {
     pub(super) flags: BTreeSet<String>,
 }
 
+/// Other spellings of an option, accepted where the option itself is.
+const ALIASES: [(&str, &str); 4] = [
+    ("--output", "--out"),
+    ("--tables", "--table"),
+    ("--groups", "--group-structure"),
+    ("--group-boundaries-ev", "--group-boundaries-eV"),
+];
+
+/// Every option of any subcommand that takes a value, under each of its spellings.
+const ANY_VALUED: [&str; 11] = [
+    "--out",
+    "--output",
+    "--group-structure",
+    "--groups",
+    "--group-boundaries-eV",
+    "--group-boundaries-ev",
+    "--target",
+    "--mt",
+    "--spectrum",
+    "--parent",
+    "--energy",
+];
+
+/// The option an argument spells, when the subcommand takes that option under another name.
+fn canonical<'a>(arg: &'a str, valued: &[&str], boolean: &[&str]) -> &'a str {
+    ALIASES
+        .iter()
+        .find(|(alias, name)| *alias == arg && (valued.contains(name) || boolean.contains(name)))
+        .map_or(arg, |(_, name)| *name)
+}
+
+/// The output path a command line names (`--out PATH` or `--output PATH`, also with `=`) and
+/// every other plain argument, which may be an input the output must not replace.
+pub(crate) fn output_and_inputs(args: &[String]) -> Option<(String, Vec<String>)> {
+    let args = expand_assignments(args, &ANY_VALUED);
+    let at = args
+        .iter()
+        .position(|arg| arg == "--out" || arg == "--output")?;
+    let out = args.get(at + 1)?.clone();
+    let inputs = args
+        .iter()
+        .enumerate()
+        .filter(|(i, arg)| *i != at + 1 && !arg.starts_with("--"))
+        .map(|(_, arg)| arg.clone())
+        .collect();
+    Some((out, inputs))
+}
+
 pub(super) fn parse_options(
     args: &[String],
     valued: &[&str],
     boolean: &[&str],
 ) -> Result<Options, String> {
+    let spellings: Vec<&str> = valued
+        .iter()
+        .copied()
+        .chain(
+            ALIASES
+                .iter()
+                .filter(|(_, name)| valued.contains(name))
+                .map(|(alias, _)| *alias),
+        )
+        .collect();
+    let args = expand_assignments(args, &spellings);
     let mut options = Options::default();
     let mut index = 0;
     while index < args.len() {
-        let arg = args[index].as_str();
+        let arg = canonical(args[index].as_str(), valued, boolean);
         if arg.starts_with("--") {
             if boolean.contains(&arg) {
                 if !options.flags.insert(arg.to_owned()) {
@@ -77,7 +137,11 @@ pub(super) fn parse_options(
                     return Err(format!("{arg} given more than once"));
                 }
             } else {
-                return Err(format!("unknown inspect option {arg}"));
+                let known: Vec<&str> = valued.iter().chain(boolean).copied().collect();
+                return Err(format!(
+                    "unknown inspect option {arg}{}",
+                    did_you_mean(arg, &known)
+                ));
             }
         } else {
             options.positional.push(arg.to_owned());

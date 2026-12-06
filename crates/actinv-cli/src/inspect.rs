@@ -22,6 +22,7 @@ mod tests;
 mod xs_query;
 mod yields_query;
 
+pub(crate) use self::args::output_and_inputs;
 use self::args::{parse_request, Command};
 use self::decay_query::{decay_report, estimated_spectrum_report};
 use self::format::{parse_nuclide, render_tables};
