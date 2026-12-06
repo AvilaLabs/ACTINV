@@ -6881,3 +6881,21 @@ scope (6 GiB, no swap, 128 tasks, 2 CPUs); both builds and all six runs exited 0
   outside.
 - **G5.** Every other response's relative standard deviation is unchanged (C: Co-60 1.41%, Mn-54 1.45%, Co-58 2.04%,
   Cr-51 5.36%, Fe-55 12.9%, Mn-56 1.15%). B's Nb92m1 largest share rises from 0.994 to 1.0; its band is unchanged.
+
+## Entry 394 — P199 verdict: P199-PASS; a state-resolved MF=10 row above its reaction total takes no share of the total's absolute covariance there, and that rate is reported outside the band (2026-12-06)
+
+CI on the evidence commit `98b4a488` passed `controls` and `fusion-isotope`, so G6 holds (`fns-iron` runs on the
+master push). With G0–G5 (ledger 393), P199 passes. Its sentences, filled from `results/p199_verdict.json`:
+
+> In ACTINV's MF=33 band, a state-resolved (MF=10) row that exceeds its reaction total in an energy group takes no
+> share of the total's absolute covariance there, and its rate there is reported outside the band.
+>
+> For Learn ACTINV's steel bracket with 0.1 wt% cobalt after 30 days in its moderated field, the cross-section part
+> of the relative standard deviation of the Nb95 activity was 2.63e+07% before this change and is 19% after it.
+
+The golden-outputs comparison on the branch (built against its merge base) reported the change in four examples,
+all in band fields: `mesh-banded` (Mn-52's band moves by 1e-14 relative; `uncovered_rate_fraction` and
+`parameters_with_uncovered_energies` grow where rows above their total are now counted outside), `export-r2s` and
+`clearance-mesh` (the same Mn-52 band, 1e-14), and `decide` (one design table's fourth reaction, at a variance share of
+1e-23). No nominal value moved. Reproduced locally with P199's two binaries. The work directories and the baseline
+worktree were deleted after the verdict.
