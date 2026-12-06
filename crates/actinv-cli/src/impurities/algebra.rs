@@ -48,7 +48,7 @@ pub(super) fn with_weight(
     x: f64,
 ) -> BTreeMap<String, f64> {
     let mut out = weights.clone();
-    out.insert(element.to_string(), x);
+    out.insert(element.to_owned(), x);
     out
 }
 
@@ -90,7 +90,7 @@ pub struct Limit {
 
 impl Limit {
     pub(super) fn found(x: f64) -> Self {
-        Limit {
+        Self {
             value: Some(x),
             status: "limit",
             detail: None,
@@ -99,19 +99,19 @@ impl Limit {
     }
 
     pub(super) fn none(status: &'static str, detail: &str) -> Self {
-        Limit {
+        Self {
             value: None,
             status,
-            detail: Some(detail.to_string()),
+            detail: Some(detail.to_owned()),
             capped_at: None,
         }
     }
 
     /// No response because the limit lies beyond `cap`.
     pub(super) fn beyond(cap: f64, detail: &str) -> Self {
-        Limit {
+        Self {
             capped_at: Some(cap),
-            ..Limit::none(NO_RESPONSE, detail)
+            ..Self::none(NO_RESPONSE, detail)
         }
     }
 }

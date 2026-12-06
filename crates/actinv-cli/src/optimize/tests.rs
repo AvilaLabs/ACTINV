@@ -43,7 +43,7 @@ fn lhs_is_seeded_and_deterministic() {
     // every axis stratum is hit once per dimension
     for k in 0..2 {
         let mut strata: Vec<usize> = pa.iter().map(|x| (x[k] * 8.0).floor() as usize).collect();
-        strata.sort();
+        strata.sort_unstable();
         assert_eq!(strata, (0..8).collect::<Vec<_>>());
     }
 }

@@ -415,13 +415,13 @@ pub struct Surrogate {
 }
 
 impl Surrogate {
-    pub fn load_file(path: &str) -> Result<Surrogate, String> {
+    pub fn load_file(path: &str) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
         let artifact: Value = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
-        Surrogate::from_artifact(&artifact, sha256_hex(text.as_bytes()))
+        Self::from_artifact(&artifact, sha256_hex(text.as_bytes()))
     }
 
-    pub fn from_artifact(artifact: &Value, sha: String) -> Result<Surrogate, String> {
+    pub fn from_artifact(artifact: &Value, sha: String) -> Result<Self, String> {
         if artifact["schema"].as_str() != Some("actinv-surrogate-1") {
             return Err("not an actinv-surrogate-1 artifact".into());
         }
@@ -438,7 +438,7 @@ impl Surrogate {
                 a["axis"]
                     .as_str()
                     .ok_or_else(|| format!("artifact axes[{i}].axis missing"))?
-                    .to_string(),
+                    .to_owned(),
             );
         }
         if grids.is_empty() {
@@ -481,7 +481,7 @@ impl Surrogate {
         if responses.is_empty() {
             return Err("artifact has no responses".into());
         }
-        Ok(Surrogate {
+        Ok(Self {
             axis_names,
             grids,
             responses,
@@ -554,7 +554,7 @@ pub fn run_eval(
             .iter()
             .map(|g| match (g.first(), g.last()) {
                 (Some(lo), Some(hi)) => format!("[{lo}, {hi}]"),
-                _ => "[]".to_string(),
+                _ => "[]".to_owned(),
             })
             .collect();
         format!("x outside surrogate domain {bounds:?} — refuse to extrapolate")

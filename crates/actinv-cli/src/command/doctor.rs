@@ -18,7 +18,7 @@ pub(super) fn try_standard_data(
     root: &std::path::Path,
 ) -> Result<StandardData, String> {
     let dir = root.join(format!("v{}", catalog.catalog_version));
-    let bundle = catalog.bundle(None).map_err(|error| error.to_string())?;
+    let bundle = catalog.bundle(None)?;
     let missing = bundle
         .artifacts
         .iter()
@@ -43,7 +43,7 @@ pub(super) fn try_standard_data(
 pub(super) fn fetch_hint(data_dir: Option<&str>) -> String {
     match data_dir {
         Some(dir) => format!("actinv data fetch --output {dir}"),
-        None => "actinv data fetch".to_string(),
+        None => "actinv data fetch".to_owned(),
     }
 }
 
@@ -74,9 +74,9 @@ pub(super) fn doctor_into(
         std::env::current_dir().unwrap_or_default().display(),
         match std::env::var_os("ACTINV_CACHE_DIR") {
             // Every cache user rejects an empty override; say so here too.
-            Some(value) if value.is_empty() => "set but empty (invalid)".to_string(),
+            Some(value) if value.is_empty() => "set but empty (invalid)".to_owned(),
             Some(value) => value.to_string_lossy().into_owned(),
-            None => "platform default".to_string(),
+            None => "platform default".to_owned(),
         }
     );
     match actinv_data::prepared::default_cache_root() {
@@ -87,8 +87,8 @@ pub(super) fn doctor_into(
             let _ = writeln!(text, "Cache directory: {error}");
         }
     }
-    let catalog = embedded_catalog().map_err(|error| (1, error.to_string()))?;
-    let root = crate::data_root().map_err(|error| (1, error.to_string()))?;
+    let catalog = embedded_catalog().map_err(|error| (1, error))?;
+    let root = crate::data_root().map_err(|error| (1, error))?;
     let from_env = std::env::var_os("ACTINV_DATA_DIR").is_some_and(|value| !value.is_empty());
     let _ = writeln!(
         text,
@@ -104,11 +104,10 @@ pub(super) fn doctor_into(
     );
     if let Some(read_problem) = problem {
         let spec = Spec::from_json(
-            &crate::resolve_catalog_json(&read_problem()?)
-                .map_err(|error| (2, error.to_string()))?,
+            &crate::resolve_catalog_json(&read_problem()?).map_err(|error| (2, error))?,
         )
-        .map_err(|error| (2, error.to_string()))?;
-        crate::workflow::check_files(&spec, false).map_err(|error| (1, error.to_string()))?;
+        .map_err(|error| (2, error))?;
+        crate::workflow::check_files(&spec, false).map_err(|error| (1, error))?;
         text.push_str("Input files are readable. Run `actinv validate SPEC.json --hashes` to check declared hashes.\n");
         return Ok(());
     }

@@ -159,7 +159,7 @@ pub(super) fn register_class_limit(
     let x = interval.upper.value;
     let nominal = frame.nominal();
     let imp: BTreeMap<String, f64> = match kind {
-        "alone" => BTreeMap::from([(element.to_string(), x)]),
+        "alone" => BTreeMap::from([(element.to_owned(), x)]),
         "joint" => nominal.iter().map(|(e, w)| (e.clone(), x * w)).collect(),
         _ => with_weight(&nominal, element, x),
     };

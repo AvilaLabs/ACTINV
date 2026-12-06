@@ -39,7 +39,7 @@ pub(super) fn yields_report(
             .collect();
         return Err(format!(
             "no fission-yield file has parent {}; found: {}",
-            parent.map_or("(any)".to_string(), |(za, liso)| nuclide_name(za, liso)),
+            parent.map_or("(any)".to_owned(), |(za, liso)| nuclide_name(za, liso)),
             found.join(", ")
         ));
     }
@@ -138,7 +138,7 @@ pub(super) fn yields_report(
                     .iter()
                     .flat_map(|table| table.products.keys().copied())
                     .collect();
-                let mut headers = vec!["Product".to_string()];
+                let mut headers = vec!["Product".to_owned()];
                 headers.extend(
                     tabulated
                         .iter()
@@ -152,12 +152,12 @@ pub(super) fn yields_report(
                             table
                                 .products
                                 .get(key)
-                                .map_or("-".to_string(), |value| sci(value.value))
+                                .map_or("-".to_owned(), |value| sci(value.value))
                         }));
                         cells
                     })
                     .collect();
-                let mut sums = vec!["sum".to_string()];
+                let mut sums = vec!["sum".to_owned()];
                 sums.extend(tabulated.iter().map(|table| sci(table.sum)));
                 rows.push(sums);
                 tables.push(Table {

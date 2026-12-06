@@ -453,7 +453,7 @@ fn run_doc_inner(text: &str, output: Option<&str>, emit_stdout: bool) -> Result<
         let id = component_out["id"]
             .as_str()
             .ok_or("bounds component has no id")?
-            .to_string();
+            .to_owned();
         let (weights, target_aux) = auxiliary
             .get(&id)
             .ok_or("composition metadata missing after bounds evaluation")?;

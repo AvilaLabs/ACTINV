@@ -80,8 +80,8 @@ enum UniqueJson {
     Bool(bool),
     Number(Number),
     String(String),
-    Array(Vec<UniqueJson>),
-    Object(BTreeMap<String, UniqueJson>),
+    Array(Vec<Self>),
+    Object(BTreeMap<String, Self>),
 }
 
 impl<'de> Deserialize<'de> for UniqueJson {
@@ -672,7 +672,7 @@ fn run_selected(
         weights.clone()
     } else {
         let element = element.ok_or("basis element is missing")?;
-        BTreeMap::from([(element.to_string(), 100.0)])
+        BTreeMap::from([(element.to_owned(), 100.0)])
     };
     let native = prepared
         .prepared
@@ -706,7 +706,7 @@ fn run_selected(
     replace_paths(&mut ledger, &prepared.path_rewrites);
     let evidence =
         json!({"ledger":ledger,"coverage":scan.evidence,"coverage_reasons":scan.reasons});
-    let basis_composition = element.map(|e| BTreeMap::from([(e.to_string(), 100.0)]));
+    let basis_composition = element.map(|e| BTreeMap::from([(e.to_owned(), 100.0)]));
     let record = json!({
         "element":element,
         "composition_wt_percent":composition.or(basis_composition.as_ref()),

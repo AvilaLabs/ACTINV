@@ -37,9 +37,9 @@ pub enum Axis {
 impl Axis {
     pub(crate) fn bounds(&self) -> [f64; 2] {
         match self {
-            Axis::CompositionFraction { bounds, .. }
-            | Axis::FluxScale { bounds }
-            | Axis::StepDt { bounds, .. } => *bounds,
+            Self::CompositionFraction { bounds, .. }
+            | Self::FluxScale { bounds }
+            | Self::StepDt { bounds, .. } => *bounds,
         }
     }
 }

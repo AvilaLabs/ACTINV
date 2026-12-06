@@ -70,7 +70,7 @@ pub(super) fn parsed_option<T: std::str::FromStr>(
     options.get(name).map(|value| {
         value
             .parse()
-            .unwrap_or_else(|_| die(format!("invalid value '{}' for {name}", value), 2))
+            .unwrap_or_else(|_| die(format!("invalid value '{value}' for {name}"), 2))
     })
 }
 

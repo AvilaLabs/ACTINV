@@ -24,7 +24,7 @@ pub(super) fn mode_label(rtyp: f64) -> String {
         })
         .collect();
     if names.is_empty() {
-        "?".to_string()
+        "?".to_owned()
     } else {
         names.join(" + ")
     }
@@ -143,7 +143,7 @@ pub(super) fn decay_row(nuclide: &Nuclide) -> Vec<String> {
     vec![
         nuclide_name(nuclide.za, nuclide.liso),
         if stable {
-            "stable".to_string()
+            "stable".to_owned()
         } else {
             sci(nuclide.half_life)
         },
@@ -330,14 +330,14 @@ pub(super) fn estimated_spectrum_report(
                     sci(spectrum.groups[g].photons_per_decay),
                     sci(spectrum.groups[g].energy_eV_per_decay),
                 ],
-                None => ["-".to_string(), "-".to_string()],
+                None => ["-".to_owned(), "-".to_owned()],
             };
             let evaluated_cells = match &evaluated {
                 Some(spectrum) => [
                     sci(spectrum.groups[g].photons_per_decay),
                     sci(spectrum.groups[g].energy_eV_per_decay),
                 ],
-                None => ["-".to_string(), "-".to_string()],
+                None => ["-".to_owned(), "-".to_owned()],
             };
             let [estimated_photons, estimated_energy] = estimate_cells;
             let [evaluated_photons, evaluated_energy] = evaluated_cells;
@@ -354,7 +354,7 @@ pub(super) fn estimated_spectrum_report(
             Some((model, _)) => {
                 let cap = match model.q_cap_eV {
                     Some(q) => format!("Q cap {} eV", sci(q)),
-                    None => "no Q cap".to_string(),
+                    None => "no Q cap".to_owned(),
                 };
                 format!(
                     "Estimated photon spectrum of {name} ({structure}): mode {}, E_max {} eV \

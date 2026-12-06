@@ -188,7 +188,7 @@ pub fn run_impurities_doc(text: &str, dir: &Path, verify: bool) -> Result<Value,
             .values()
             .flat_map(|m| m.values().flat_map(|t| t.activity.keys().cloned()))
             .collect();
-        active.insert("H3".to_string());
+        active.insert("H3".to_owned());
         let properties = crate::waste_composition_verify::derive_properties(prepared, &active)?;
         let mut doc = json!({
             "schema": "actinv-waste-budget-1",
@@ -450,7 +450,7 @@ pub fn run_impurities_doc(text: &str, dir: &Path, verify: bool) -> Result<Value,
                         tightest(pick_limits(by_step, e, which).into_iter(), "wt_pct"),
                     );
                 }
-                tight.insert(kind.to_string(), Value::Object(per));
+                tight.insert(kind.to_owned(), Value::Object(per));
             }
             entry["tightest_limit"] = Value::Object(tight);
             let joint: Vec<(u64, &Limit)> = by_step

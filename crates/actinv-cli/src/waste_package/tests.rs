@@ -68,7 +68,7 @@ impl Fixture {
             .iter()
             .map(|(name, z, years, alpha)| {
                 (
-                    (*name).to_string(),
+                    (*name).to_owned(),
                     NuclideProperties {
                         z: *z,
                         half_life_s: years * YEAR_S,
@@ -96,18 +96,18 @@ fn bq(ci_per_m3: f64, volume_cm3: f64) -> f64 {
 
 fn item(id: &str, btp_type: BtpType, volume_cm3: f64, acts: &[(&str, f64)]) -> Item {
     Item {
-        id: id.to_string(),
+        id: id.to_owned(),
         btp_type,
         volume_cm3,
         mass_g: volume_cm3 * 7.8,
-        acts: acts.iter().map(|(n, v)| ((*n).to_string(), *v)).collect(),
+        acts: acts.iter().map(|(n, v)| ((*n).to_owned(), *v)).collect(),
         section_of: None,
     }
 }
 
 fn piece(id: &str, section: &str, volume_cm3: f64, acts: &[(&str, f64)]) -> Item {
     Item {
-        section_of: Some(section.to_string()),
+        section_of: Some(section.to_owned()),
         ..item(id, BtpType::ActivatedMetal, volume_cm3, acts)
     }
 }
@@ -511,7 +511,7 @@ fn tested_class_changes_the_items_that_pass() {
     assert_eq!(out.json["candidates"][2]["qualifies"], true);
     // the lowest qualifying class is A (the remainder is the filler alone); the item alone is Class C
     assert_eq!(out.json["mixture_class"], "A");
-    assert_eq!(out.removed, vec![("m".to_string(), WasteClass::C)]);
+    assert_eq!(out.removed, vec![("m".to_owned(), WasteClass::C)]);
 }
 
 #[test]
@@ -1124,7 +1124,7 @@ fn section_refusals() {
 fn encapsulation_refusals() {
     let block = json!({"total_volume_cm3": 1.0e5, "encapsulant_mass_g": 1.0e5, "encapsulant_density_g_cm3": 2.0});
     let mut doc = spec();
-    doc["encapsulation"] = block.clone();
+    doc["encapsulation"] = block;
     assert!(run_doc(&doc.to_string(), Path::new(".")).is_ok());
 
     let mut mixed = doc.clone();

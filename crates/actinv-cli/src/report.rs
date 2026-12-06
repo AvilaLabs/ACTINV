@@ -66,7 +66,7 @@ fn parse_names(text: &str, what: &str) -> Result<Vec<String>, String> {
         if names.iter().any(|existing| existing == name) {
             return Err(format!("{what} '{name}' is listed twice"));
         }
-        names.push(name.to_string());
+        names.push(name.to_owned());
     }
     Ok(names)
 }
@@ -161,7 +161,7 @@ fn parse_request(args: &[String]) -> Result<Request, String> {
         None => Vec::new(),
     };
     Ok(Request {
-        path: positional[0].to_string(),
+        path: positional[0].to_owned(),
         format,
         page,
         problem: values.get("--problem").map(|value| value.to_string()),
@@ -298,7 +298,7 @@ mod tests {
         }
 
         fn file(&self, name: &str) -> String {
-            self.0.join(name).to_str().unwrap().to_string()
+            self.0.join(name).to_str().unwrap().to_owned()
         }
     }
 
@@ -380,7 +380,7 @@ mod tests {
         assert_eq!(full.out.as_deref(), Some("dir"));
         assert_eq!(
             full.select.nuclides,
-            vec!["Co60".to_string(), "Mn54".to_string()]
+            vec!["Co60".to_owned(), "Mn54".to_owned()]
         );
 
         // the opt-in tables are accepted by name, in any case, and only then

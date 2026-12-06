@@ -116,9 +116,7 @@ pub(super) fn xs_report(
         return Err(format!(
             "no reactions match target {} and MT {} in {source}",
             selection.target_label.as_deref().unwrap_or("(any)"),
-            selection
-                .mt
-                .map_or("(any)".to_string(), |mt| mt.to_string())
+            selection.mt.map_or("(any)".to_owned(), |mt| mt.to_string())
         ));
     }
     // Group-resolved values are only listed for one chosen target; a whole library would be huge.
@@ -166,7 +164,7 @@ pub(super) fn xs_report(
         let mut cells = vec![
             target_name(row.target).unwrap_or_else(|| row.target.to_string()),
             row.mt.to_string(),
-            mt_label(row.mt).unwrap_or("").to_string(),
+            mt_label(row.mt).unwrap_or("").to_owned(),
             product.unwrap_or_default(),
             library.ngroups.to_string(),
             nonzero.to_string(),
@@ -238,10 +236,7 @@ pub(super) fn xs_report(
         if let Some((xs, rate)) = last_one_group {
             tables.push(Table {
                 title: String::new(),
-                headers: vec![
-                    "One-group xs (b)".to_string(),
-                    "Rate (1/atom/s)".to_string(),
-                ],
+                headers: vec!["One-group xs (b)".to_owned(), "Rate (1/atom/s)".to_owned()],
                 rows: vec![vec![sci(xs), sci(rate)]],
             });
         }

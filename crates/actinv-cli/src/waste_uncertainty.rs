@@ -106,7 +106,7 @@ impl Tally {
     /// weaken an established class.
     fn fail(&mut self, sample: usize, error: &str) {
         self.counts[UNKNOWN] += 1;
-        self.failed.push((sample, error.to_string()));
+        self.failed.push((sample, error.to_owned()));
     }
 
     /// Record one sample's classification, a target of the nominal waste result's shape.
@@ -453,7 +453,7 @@ pub(crate) fn run_doc(text: &str, base: &Path) -> Result<Value, String> {
                 let (external, _) =
                     waste::external_tritium_at(&validated.component.external_tritium, step)?;
                 if external > 0.0 {
-                    active.insert("H3".to_string());
+                    active.insert("H3".to_owned());
                 }
             }
             crate::waste_composition_verify::derive_properties(&prepared, &active)?
@@ -796,7 +796,7 @@ mod tests {
         tally.counts[0] = 71;
         tally.fail(71, "solve failed");
         assert_eq!(tally.counts, [71, 0, 0, 0, 1]);
-        assert_eq!(tally.failed, vec![(71, "solve failed".to_string())]);
+        assert_eq!(tally.failed, vec![(71, "solve failed".to_owned())]);
         // 71 of 72 in class A: not established, and not established as any class either
         assert_eq!(established_class(&tally.counts, 0.95), None);
         let all_good = [72, 0, 0, 0, 0];
@@ -870,7 +870,7 @@ mod tests {
 
     #[test]
     fn constraint_percentiles_are_nearest_rank_and_count_the_exceedances() {
-        let values: Vec<f64> = (1..=40).rev().map(|i| i as f64 / 20.0).collect();
+        let values: Vec<f64> = (1..=40).rev().map(|i| f64::from(i) / 20.0).collect();
         let report = constraint_report(&(2, 2, 0), &values);
         assert_eq!(report["target_class"], "C");
         assert_eq!(report["table"], 2);
@@ -930,7 +930,7 @@ mod tests {
         assert_eq!(compact["entry_point"], "study");
         let mut active = BTreeSet::new();
         add_active(&compact, &mut active);
-        assert_eq!(active, BTreeSet::from(["Fe55".to_string()]));
+        assert_eq!(active, BTreeSet::from(["Fe55".to_owned()]));
         assert!(compact_run(&result, &[3])
             .unwrap_err()
             .contains("no step 3"));
@@ -1018,7 +1018,7 @@ mod tests {
             p.schedule[0].library = Some(LibraryRef {
                 path: "other.npz".into(),
                 sha256: None,
-            })
+            });
         })
         .contains("switches library or projectile"));
         assert!(problem_error(|p| p.schedule[1].power_W_per_g = Some(1.0)).contains("power-driven"));

@@ -80,7 +80,7 @@ pub fn full_composition(
             "matrix and impurities sum to {others} wt%; the balance element {balance} needs a positive remainder"
         ));
     }
-    comp.insert(balance.to_string(), rest);
+    comp.insert(balance.to_owned(), rest);
     Ok(comp)
 }
 
@@ -418,7 +418,7 @@ pub fn run_budget_doc(text: &str, dir: &Path, verify: bool) -> Result<Value, Str
         }
         v @ Value::Object(_) => (
             serde_json::to_string(v).map_err(|e| e.to_string())?,
-            "<embedded>".to_string(),
+            "<embedded>".to_owned(),
         ),
         _ => return Err("base_spec must be a path string or an embedded object".into()),
     };
@@ -567,8 +567,7 @@ pub fn run_budget_doc(text: &str, dir: &Path, verify: bool) -> Result<Value, Str
     );
 
     let verification = if verify {
-        let mut points: Vec<(String, BTreeMap<String, f64>)> =
-            vec![("at_spec".into(), spec_comp.clone())];
+        let mut points: Vec<(String, BTreeMap<String, f64>)> = vec![("at_spec".into(), spec_comp)];
         for (&k, (a, _)) in &analyses {
             if let (Some(kf), "feasible") = (a.margin_factor, a.margin_status) {
                 let scaled = b

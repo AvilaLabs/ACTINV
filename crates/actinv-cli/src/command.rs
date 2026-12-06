@@ -480,7 +480,7 @@ pub fn main_from(a: Vec<String>) {
                 "optimize: {} evals, best {} ({}), {:.1} s -> {}",
                 summary.n_evals,
                 if summary.infeasible {
-                    "none (infeasible box)".to_string()
+                    "none (infeasible box)".to_owned()
                 } else {
                     format!("eval {}", summary.best_feasible.unwrap_or(0))
                 },
@@ -1090,7 +1090,7 @@ pub fn main_from(a: Vec<String>) {
                         if out_path.is_some() {
                             die("clearance takes exactly one output path", 2);
                         }
-                        out_path = Some(positional.to_string());
+                        out_path = Some(positional.to_owned());
                         i += 1;
                     }
                 }
@@ -1107,8 +1107,8 @@ pub fn main_from(a: Vec<String>) {
                     None
                 }
                 Some(code) => Some(actinv_core::clearance::NationalSelect {
-                    jurisdiction: code.to_string(),
-                    route: route.clone(),
+                    jurisdiction: code.to_owned(),
+                    route,
                     negligible_bq_g: negligible,
                 }),
             };

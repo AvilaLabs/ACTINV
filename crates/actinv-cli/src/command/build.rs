@@ -132,7 +132,7 @@ pub(super) fn build_damage(args: &[String]) {
                 );
             }
             if displacement_energies
-                .insert(symbol.to_string(), energy)
+                .insert(symbol.to_owned(), energy)
                 .is_some()
             {
                 die(format!("duplicate --displacement-energy for {symbol}"), 2);

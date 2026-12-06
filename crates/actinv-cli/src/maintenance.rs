@@ -123,7 +123,7 @@ pub fn evaluate_file(plan_path: &str) -> Result<Value, String> {
             .ok_or_else(|| format!("{plan_path} has no dose_rates"))?,
     )
     .map_err(|_| {
-        "dose_rates must be {\"runs\": [{\"result\", \"location\"}]}, {\"twin\", \"shutdown_s\", \"sv_per_gy\"} or {\"table\"}".to_string()
+        "dose_rates must be {\"runs\": [{\"result\", \"location\"}]}, {\"twin\", \"shutdown_s\", \"sv_per_gy\"} or {\"table\"}".to_owned()
     })?;
     let plan: Plan = serde_json::from_value(document).map_err(|e| format!("{plan_path}: {e}"))?;
     let base = Path::new(plan_path).parent().unwrap_or(Path::new("."));

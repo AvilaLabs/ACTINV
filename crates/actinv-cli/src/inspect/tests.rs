@@ -29,7 +29,7 @@ impl Scratch {
     }
 
     fn file(&self, name: &str) -> String {
-        self.0.join(name).to_str().unwrap().to_string()
+        self.0.join(name).to_str().unwrap().to_owned()
     }
 }
 
@@ -693,7 +693,7 @@ fn toy_yields() -> FissionYields {
 
 #[test]
 fn yields_report_lists_tables_and_interpolates() {
-    let parsed = vec![("u235.endf".to_string(), toy_yields())];
+    let parsed = vec![("u235.endf".to_owned(), toy_yields())];
     let all = yields_report(&parsed, None, None, false).unwrap();
     assert_eq!(all.json["schema"], "actinv-inspect-yields-1");
     assert_eq!(all.json["kind"], "independent");
@@ -727,7 +727,7 @@ fn yields_report_lists_tables_and_interpolates() {
 
 #[test]
 fn cumulative_yields_use_mt459_and_require_it() {
-    let parsed = vec![("u235.endf".to_string(), toy_yields())];
+    let parsed = vec![("u235.endf".to_owned(), toy_yields())];
     let cumulative = yields_report(&parsed, None, Some(2.0e6), true).unwrap();
     assert_eq!(cumulative.json["kind"], "cumulative");
     let parent = &cumulative.json["parents"][0];
@@ -736,7 +736,7 @@ fn cumulative_yields_use_mt459_and_require_it() {
 
     let mut bare = toy_yields();
     bare.cumulative.clear();
-    let parsed = vec![("bare.endf".to_string(), bare)];
+    let parsed = vec![("bare.endf".to_owned(), bare)];
     let error = yields_report(&parsed, None, None, true).err().unwrap();
     assert!(error.contains("no cumulative yields (MT=459)"));
     assert!(yields_report(&parsed, None, None, false).is_ok());
@@ -744,7 +744,7 @@ fn cumulative_yields_use_mt459_and_require_it() {
 
 #[test]
 fn yields_parent_filter_names_what_was_found() {
-    let parsed = vec![("u235.endf".to_string(), toy_yields())];
+    let parsed = vec![("u235.endf".to_owned(), toy_yields())];
     let error = yields_report(&parsed, Some((94239, 0)), None, false)
         .err()
         .unwrap();
@@ -862,7 +862,7 @@ fn p140_library(bounds: Vec<f64>) -> Library {
 /// 709 strictly ascending boundaries over the fispact-709 range, none of them its own.
 fn p140_log_grid_709() -> Vec<f64> {
     (0..=709)
-        .map(|i| 1.0e-5 * 1.0e14_f64.powf(i as f64 / 709.0))
+        .map(|i| 1.0e-5 * 1.0e14_f64.powf(f64::from(i) / 709.0))
         .collect()
 }
 

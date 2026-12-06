@@ -61,7 +61,7 @@ pub(super) fn parse_options(
         let arg = args[index].as_str();
         if arg.starts_with("--") {
             if boolean.contains(&arg) {
-                if !options.flags.insert(arg.to_string()) {
+                if !options.flags.insert(arg.to_owned()) {
                     return Err(format!("{arg} given more than once"));
                 }
             } else if valued.contains(&arg) {
@@ -71,7 +71,7 @@ pub(super) fn parse_options(
                     .ok_or_else(|| format!("{arg} needs a value"))?;
                 if options
                     .values
-                    .insert(arg.to_string(), value.clone())
+                    .insert(arg.to_owned(), value.clone())
                     .is_some()
                 {
                     return Err(format!("{arg} given more than once"));
@@ -80,7 +80,7 @@ pub(super) fn parse_options(
                 return Err(format!("unknown inspect option {arg}"));
             }
         } else {
-            options.positional.push(arg.to_string());
+            options.positional.push(arg.to_owned());
         }
         index += 1;
     }

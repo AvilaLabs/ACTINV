@@ -112,12 +112,8 @@ fn parse_resume_ledger(
             status: "resumed".into(),
         };
         resumed.insert(
-            d.to_string(),
-            (
-                eval_id,
-                out,
-                row["spec_sha256"].as_str().map(str::to_string),
-            ),
+            d.to_owned(),
+            (eval_id, out, row["spec_sha256"].as_str().map(str::to_owned)),
         );
     }
     Ok((resumed, next_id))
@@ -456,14 +452,14 @@ pub fn run_optimize(
                     .and_then(Value::as_f64);
                 // Resumed rows carry no detail: the fresh re-run is the
                 // certification edge on its own — skip the comparison.
-                let same = if !has_detail {
-                    re_edge.is_some()
-                } else {
+                let same = if has_detail {
                     match (re_edge, ledgered) {
                         (Some(a), Some(b)) => a == b,
                         (None, None) => true,
                         _ => false,
                     }
+                } else {
+                    re_edge.is_some()
                 };
                 constraints_identical &= same;
                 constraint_checks.push(serde_json::json!({

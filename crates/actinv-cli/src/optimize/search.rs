@@ -13,7 +13,7 @@ pub struct Rng(u64);
 impl Rng {
     pub fn new(seed: u64) -> Self {
         // zero state is a fixed point; fold the seed so 0 still mixes
-        Rng(seed ^ 0x9E37_79B9_7F4A_7C15 | 1)
+        Self(seed ^ 0x9E37_79B9_7F4A_7C15 | 1)
     }
     fn next_u64(&mut self) -> u64 {
         let mut x = self.0;
@@ -117,7 +117,7 @@ pub fn run_search<F: FnMut(&[f64]) -> EvalOutcome>(
     let n_lhs = n1 - n_corners;
     if n_lhs > 0 {
         let mut strata: Vec<Vec<usize>> = (0..d).map(|_| (0..n_lhs).collect()).collect();
-        for axis_strata in strata.iter_mut() {
+        for axis_strata in &mut strata {
             for i in (1..n_lhs).rev() {
                 let j = (rng.next_u64() % (i as u64 + 1)) as usize;
                 axis_strata.swap(i, j);
@@ -181,7 +181,7 @@ pub fn run_search<F: FnMut(&[f64]) -> EvalOutcome>(
             }
         }
         if !improved {
-            for s in steps.iter_mut() {
+            for s in &mut steps {
                 *s *= 0.5;
             }
             if steps

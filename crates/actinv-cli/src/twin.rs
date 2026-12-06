@@ -431,7 +431,7 @@ pub fn run(spec_path: &str, out_path: Option<&str>) -> Result<Value, String> {
             if rec["record"].as_str() != Some("cell") {
                 continue;
             }
-            let id = rec["id"].as_str().unwrap_or("?").to_string();
+            let id = rec["id"].as_str().unwrap_or("?").to_owned();
             let centroid: [f64; 3] = (0..3)
                 .map(|ax| {
                     let b = &rec["bounds_cm"][ax];
@@ -606,7 +606,7 @@ pub fn run(spec_path: &str, out_path: Option<&str>) -> Result<Value, String> {
             continue;
         }
         n_cells += 1;
-        let id = rec["id"].as_str().unwrap_or("?").to_string();
+        let id = rec["id"].as_str().unwrap_or("?").to_owned();
         // Dose assays land first: the pre-pass already fused the linear
         // combination, so these write the joint posterior in place — a
         // later cell assay then sees it as its prior.
@@ -811,7 +811,7 @@ pub fn run(spec_path: &str, out_path: Option<&str>) -> Result<Value, String> {
                 })
                 .unwrap_or(0.0);
             if photons_s > 0.0 {
-                for pt in point_rows.iter_mut() {
+                for pt in &mut point_rows {
                     let dist = ((centroid[0] - pt.position[0]).powi(2)
                         + (centroid[1] - pt.position[1]).powi(2)
                         + (centroid[2] - pt.position[2]).powi(2))
@@ -899,7 +899,7 @@ pub fn run(spec_path: &str, out_path: Option<&str>) -> Result<Value, String> {
         } else {
             "restricted"
         };
-        cell_verdicts.insert(id.clone(), verdict.to_string());
+        cell_verdicts.insert(id.clone(), verdict.to_owned());
         cells.push(json!({
             "cell": id,
             "ordinal": rec["ordinal"],

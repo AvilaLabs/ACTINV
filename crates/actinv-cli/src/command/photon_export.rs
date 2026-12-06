@@ -67,7 +67,7 @@ pub fn mesh_photon_cells(path: &str, step: usize) -> Result<Vec<MeshPhotonCell>,
                 if !seen_header {
                     return Err((2, format!("{path} cell record precedes its header")));
                 }
-                let id = record["id"].as_str().unwrap_or("?").to_string();
+                let id = record["id"].as_str().unwrap_or("?").to_owned();
                 let bounds: [[f64; 2]; 3] = serde_json::from_value(record["bounds_cm"].clone())
                     .map_err(|_| {
                         (

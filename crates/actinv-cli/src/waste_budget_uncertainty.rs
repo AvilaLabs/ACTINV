@@ -106,7 +106,7 @@ struct SampleValue {
 
 impl SampleValue {
     fn failed() -> Self {
-        SampleValue {
+        Self {
             status: "failed",
             lower: None,
             raw_supremum: None,
@@ -117,16 +117,16 @@ impl SampleValue {
     }
 
     fn from_interval(interval: &Interval) -> Self {
-        let (status, effective) = if !interval.feasible {
-            ("infeasible", Some(0.0))
-        } else {
+        let (status, effective) = if interval.feasible {
             match interval.status {
                 "no_response" => ("no_response", None),
                 "composition_bound" => ("capped", Some(interval.upper.value)),
                 _ => ("bound", Some(interval.upper.value)),
             }
+        } else {
+            ("infeasible", Some(0.0))
         };
-        SampleValue {
+        Self {
             status,
             lower: Some(interval.lower.value),
             raw_supremum: Some(interval.upper.value),
@@ -488,7 +488,7 @@ fn point_composition(
     if quantity == JOINT {
         impurities.values_mut().for_each(|weight| *weight *= value);
     } else {
-        impurities.insert(quantity.to_string(), value);
+        impurities.insert(quantity.to_owned(), value);
     }
     full_composition(&b.balance, &b.matrix, &impurities)
 }
@@ -506,9 +506,8 @@ fn verify_point(
     value: f64,
 ) -> Result<Option<(Value, bool)>, String> {
     // a point beyond the balance bound is no composition: it cannot be classified
-    let composition = match point_composition(setup, quantity, value) {
-        Ok(composition) => composition,
-        Err(_) => return Ok(None),
+    let Ok(composition) = point_composition(setup, quantity, value) else {
+        return Ok(None);
     };
     let title = format!("waste budget uncertainty verification {quantity} sample {sample}");
     let mut spec = budget::element_spec(&setup.base, &composition, &title)?;
@@ -568,7 +567,7 @@ pub(crate) fn run_doc(text: &str, base: &Path) -> Result<Value, String> {
 
     let mut cache = PreparedCache::new();
     let mut quantity_names: Vec<String> = setup.b.impurities.keys().cloned().collect();
-    quantity_names.push(JOINT.to_string());
+    quantity_names.push(JOINT.to_owned());
     let mut per_quantity: BTreeMap<String, Vec<SampleValue>> = quantity_names
         .iter()
         .map(|name| (name.clone(), Vec::with_capacity(blocks.len())))
@@ -604,7 +603,7 @@ pub(crate) fn run_doc(text: &str, base: &Path) -> Result<Value, String> {
 
     let class = serde_json::to_value(setup.b.target_class)
         .ok()
-        .and_then(|value| value.as_str().map(str::to_string))
+        .and_then(|value| value.as_str().map(str::to_owned))
         .unwrap_or_default();
     let mut results: Vec<(String, QuantityResult)> = Vec::with_capacity(quantity_names.len());
     for name in &quantity_names {
@@ -643,11 +642,11 @@ pub(crate) fn run_doc(text: &str, base: &Path) -> Result<Value, String> {
             let (supremum, sample, capped) = result.sorted[rank - 1];
             if supremum.is_finite() && supremum > 0.0 {
                 points.push((rank, "0.99_supremum", BELOW * supremum));
-                if !capped {
-                    points.push((rank, "1.01_supremum", ABOVE * supremum));
-                } else {
+                if capped {
                     // no constraint binds a capped supremum and the point above it leaves no balance
                     skipped.push(json!({"quantity": name, "sample": sample, "rank": rank, "point": "1.01_supremum", "value": ABOVE * supremum, "reason": "capped supremum: the balance limit binds, not a class constraint"}));
+                } else {
+                    points.push((rank, "1.01_supremum", ABOVE * supremum));
                 }
             }
         }
@@ -768,7 +767,7 @@ fn solve_sample(
                     values.insert(name.clone(), SampleValue::from_interval(interval));
                 }
                 values.insert(
-                    JOINT.to_string(),
+                    JOINT.to_owned(),
                     SampleValue::from_interval(&intervals.joint),
                 );
             }
@@ -968,7 +967,7 @@ mod tests {
     #[test]
     fn failed_and_infeasible_samples_count_as_zero_and_only_lower_the_budget() {
         let mut values: Vec<SampleValue> = (0..72)
-            .map(|i| bound(10.0 + i as f64, 3, 1, None))
+            .map(|i| bound(10.0 + f64::from(i), 3, 1, None))
             .collect();
         let clean = quantity_result(false, &values, &nominal(10.0), 1, 0.95, "A");
         assert_eq!(clean.budget, Some(10.0));
@@ -1056,8 +1055,9 @@ mod tests {
 
     #[test]
     fn a_positive_lower_bound_is_not_established() {
-        let mut values: Vec<SampleValue> =
-            (0..72).map(|i| bound(5.0 + i as f64, 3, 1, None)).collect();
+        let mut values: Vec<SampleValue> = (0..72)
+            .map(|i| bound(5.0 + f64::from(i), 3, 1, None))
+            .collect();
         values[10].positive_lower = true;
         values[40].positive_lower = true;
         let result = quantity_result(false, &values, &nominal(5.0), 1, 0.95, "A");
@@ -1067,7 +1067,9 @@ mod tests {
         assert_eq!(result.report["positive_lower_bound_samples"], 2);
         assert!(result.report["budget"].is_null());
         // the nominal alone is enough
-        let values: Vec<SampleValue> = (0..72).map(|i| bound(5.0 + i as f64, 3, 1, None)).collect();
+        let values: Vec<SampleValue> = (0..72)
+            .map(|i| bound(5.0 + f64::from(i), 3, 1, None))
+            .collect();
         let mut positive = nominal(5.0);
         positive["lower_wt_pct"] = json!(0.2);
         let result = quantity_result(false, &values, &positive, 1, 0.95, "A");

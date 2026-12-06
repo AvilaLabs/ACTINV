@@ -365,7 +365,7 @@ pub(crate) fn preflight_aggregated_activities(
         }
         let (external, _) = waste::external_tritium_at(&component.external_tritium, *step)?;
         if external > 0.0 {
-            let h3 = canonical_activity.entry("H3".to_string()).or_insert(0.0);
+            let h3 = canonical_activity.entry("H3".to_owned()).or_insert(0.0);
             *h3 += external;
             if !h3.is_finite() {
                 return Err(format!(

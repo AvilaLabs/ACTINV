@@ -19,7 +19,7 @@ pub struct StepInventory {
     pub atoms_per_g: BTreeMap<String, f64>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CoverageScan {
     pub complete: bool,
     pub reasons: Vec<String>,
@@ -927,8 +927,8 @@ mod tests {
 
     #[test]
     fn activity_l1_disagreement_does_not_cancel_opposite_sign_errors() {
-        let predicted = BTreeMap::from([("A1".to_string(), 100.0), ("B1".to_string(), 0.0)]);
-        let solved = BTreeMap::from([("A1".to_string(), 0.0), ("B1".to_string(), 100.0)]);
+        let predicted = BTreeMap::from([("A1".to_owned(), 100.0), ("B1".to_owned(), 0.0)]);
+        let solved = BTreeMap::from([("A1".to_owned(), 0.0), ("B1".to_owned(), 100.0)]);
         let (_, errors) = super::value_map_close(&predicted, &solved, 1e-6, 1e-12);
         assert!(close(l1_disagreement(&errors), 200.0, 0.0, 0.0));
         assert!(close(l1(&predicted), l1(&solved), 0.0, 0.0));
@@ -938,14 +938,14 @@ mod tests {
     fn native_evaluation_comparison_rejects_predicate_metadata_drift() {
         let pack = RulePack::bundled().unwrap();
         let properties = BTreeMap::from([(
-            "Co60".to_string(),
+            "Co60".to_owned(),
             NuclideProperties {
                 z: 27,
                 half_life_s: 5.2714 * 365.25 * 86_400.0,
                 alpha_emitting: false,
             },
         )]);
-        let activities = BTreeMap::from([("Co60".to_string(), 1.0e6)]);
+        let activities = BTreeMap::from([("Co60".to_owned(), 1.0e6)]);
         let evaluation = evaluate_component(
             &pack,
             WasteType::ActivatedMetal,
@@ -968,7 +968,7 @@ mod tests {
 
     #[test]
     fn external_tritium_is_added_once_after_activation_mass_scaling() {
-        let activation = BTreeMap::from([("H3".to_string(), 2.0)]);
+        let activation = BTreeMap::from([("H3".to_owned(), 2.0)]);
         let total = add_external_h3(&activation, 3.0, 5.0).unwrap();
         assert!(close(total["H3"], 11.0, 0.0, 0.0));
         assert!(add_external_h3(&activation, f64::MAX, f64::MAX).is_err());

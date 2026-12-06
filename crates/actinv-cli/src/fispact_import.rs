@@ -112,12 +112,12 @@ pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
             }
             other if other.starts_with("--") => return Err(format!("unknown option {other}")),
             other => {
-                positional.push(other.to_string());
+                positional.push(other.to_owned());
                 index += 1;
             }
         }
     }
-    let [deck, out] = <[String; 2]>::try_from(positional).map_err(|_| USAGE.to_string())?;
+    let [deck, out] = <[String; 2]>::try_from(positional).map_err(|_| USAGE.to_owned())?;
     cli.deck = deck;
     cli.out = out;
     Ok(cli)
@@ -234,7 +234,7 @@ pub fn run(cli: &CliArgs) -> Result<String, String> {
                 .file_stem()
                 .map(|stem| stem.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            [format!("{stem}_files"), "files".to_string()]
+            [format!("{stem}_files"), "files".to_owned()]
                 .iter()
                 .map(|name| deck_dir.join(name))
                 .find(|candidate| candidate.is_file())
@@ -467,7 +467,7 @@ mod tests {
         assert!(cli.strict);
         assert_eq!(cli.fluxes.as_deref(), Some("f"));
         assert_eq!(cli.library.as_deref(), Some("l.npz"));
-        assert!(parse_cli(&["deck.i".to_string()]).is_err());
+        assert!(parse_cli(&["deck.i".to_owned()]).is_err());
         assert!(parse_cli(&["a".into(), "b".into(), "--bogus".into()]).is_err());
         assert!(parse_cli(&["a".into(), "b".into(), "--fluxes".into()]).is_err());
         assert_eq!(report_path("out.json"), "out.import.json");
@@ -602,7 +602,7 @@ mod tests {
     // ---- P155: the new options ----
 
     fn words(line: &str) -> Vec<String> {
-        line.split_whitespace().map(str::to_string).collect()
+        line.split_whitespace().map(str::to_owned).collect()
     }
 
     /// An 80-column ENDF record.

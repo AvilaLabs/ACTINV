@@ -1,5 +1,26 @@
 //! Command-line support that does not belong to the scientific solver.
 #![forbid(unsafe_code)]
+// Lints this library passes beyond the workspace set (docs/maintainers/CODE_STYLE.md, "Lint ratchet").
+// They are set here rather than in Cargo.toml so they do not reach the protocol probes under src/bin,
+// whose sources are sealed by hash. The data crate's set, less single_match_else and
+// match_wildcard_for_single_variants: here they flag commented match arms and guarded fallthroughs
+// that read better as written. unused_qualifications and redundant_closure_for_method_calls wait
+// on a clippy fix that rewrites paths into private modules.
+#![warn(
+    clippy::cast_lossless,
+    clippy::derive_partial_eq_without_eq,
+    clippy::elidable_lifetime_names,
+    clippy::explicit_iter_loop,
+    clippy::if_not_else,
+    clippy::iter_on_single_items,
+    clippy::manual_let_else,
+    clippy::redundant_clone,
+    clippy::semicolon_if_nothing_returned,
+    clippy::stable_sort_primitive,
+    clippy::str_to_string,
+    clippy::uninlined_format_args,
+    clippy::use_self
+)]
 
 pub mod assimilate;
 pub mod budget;
@@ -515,7 +536,7 @@ fn download_source_mirrored(
         eprintln!("  {hint}: {error}; trying ACTINV's copy {url}");
     }
     let copy = DownloadSource {
-        url: (*url).to_string(),
+        url: (*url).to_owned(),
         ..source.clone()
     };
     download_one(downloader, &copy, parent, hint, show_progress)
@@ -950,7 +971,7 @@ mod tests {
             let bytes = self
                 .payloads
                 .get(&source.url)
-                .ok_or_else(|| "planted download failure".to_string())?
+                .ok_or_else(|| "planted download failure".to_owned())?
                 .clone();
             Ok(Download {
                 content_length: Some(bytes.len() as u64),
@@ -1252,9 +1273,7 @@ mod tests {
             primary.source.archive_member = Some("primary.dat".into());
             primary.source.url.clone()
         };
-        downloader
-            .payloads
-            .insert(source_url.clone(), archive.clone());
+        downloader.payloads.insert(source_url.clone(), archive);
         catalog.validate().unwrap();
 
         let output = TestDirectory::new("archive");
@@ -1340,7 +1359,7 @@ mod tests {
                 .map(|artifact| &artifact.source)
                 .find(|source| source.sha256 == *sha256)
                 .unwrap_or_else(|| panic!("{url} copies no source of the catalog"));
-            let name = |u: &str| u.rsplit('/').next().unwrap().to_string();
+            let name = |u: &str| u.rsplit('/').next().unwrap().to_owned();
             assert_eq!(name(url), name(&source.url));
             assert!(url.starts_with("https://github.com/AvilaLabs/ACTINV/releases/download/"));
         }

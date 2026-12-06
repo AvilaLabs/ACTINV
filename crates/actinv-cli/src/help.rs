@@ -427,7 +427,7 @@ Reads actinv-worker-request-1 lines on stdin and answers one\n\
 actinv-worker-response-1 line each on stdout. Not for direct use.",
         _ => return None,
     };
-    Some(text.to_string())
+    Some(text.to_owned())
 }
 
 /// The usage lines of one command's page and a pointer to the page, for a usage error.

@@ -105,16 +105,16 @@ pub(super) fn structure_name(
     index: Option<&LibraryIndex>,
 ) -> String {
     if let Some(name) = index.and_then(|index| index.text("groups")) {
-        return name.to_string();
+        return name.to_owned();
     }
     for (name, _) in actinv_data::groups::NAMED_STRUCTURES {
         if let Ok(Some(named)) = GroupStructure::named(name) {
             if named.groups() == ngroups && same_boundaries_bitwise(&named.boundaries_ev, bounds) {
-                return name.to_string();
+                return name.to_owned();
             }
         }
     }
-    "custom".to_string()
+    "custom".to_owned()
 }
 
 pub(super) fn mt_label(mt: i32) -> Option<&'static str> {
@@ -209,7 +209,7 @@ pub(super) fn library_report(
         "target_names": target_names,
     });
     let mut table_rows: Vec<Vec<String>> = vec![
-        vec!["source".into(), source.to_string()],
+        vec!["source".into(), source.to_owned()],
         vec!["targets".into(), target_count.to_string()],
         vec![
             "targets with reactions".into(),
@@ -217,7 +217,7 @@ pub(super) fn library_report(
         ],
         vec!["reactions".into(), rows.len().to_string()],
         vec!["groups".into(), ngroups.to_string()],
-        vec!["energy structure".into(), structure.clone()],
+        vec!["energy structure".into(), structure],
         vec![
             "energy range (eV)".into(),
             format!(
@@ -229,8 +229,8 @@ pub(super) fn library_report(
         vec![
             "projectile".into(),
             match projectile {
-                Some(name) => name.to_string(),
-                None => "neutron (no index)".to_string(),
+                Some(name) => name.to_owned(),
+                None => "neutron (no index)".to_owned(),
             },
         ],
     ];
@@ -238,7 +238,7 @@ pub(super) fn library_report(
         table_rows.push(vec![
             format!("MT {mt} {}", mt_label(*mt).unwrap_or(""))
                 .trim_end()
-                .to_string(),
+                .to_owned(),
             format!("{count} reactions"),
         ]);
     }
@@ -257,8 +257,8 @@ pub(super) fn library_report(
     Output {
         json,
         tables: vec![Table {
-            title: "Activation library".to_string(),
-            headers: vec!["Field".to_string(), "Value".to_string()],
+            title: "Activation library".to_owned(),
+            headers: vec!["Field".to_owned(), "Value".to_owned()],
             rows: table_rows,
         }],
     }

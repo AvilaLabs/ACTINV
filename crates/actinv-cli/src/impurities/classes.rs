@@ -60,7 +60,7 @@ pub(super) fn raw_sums(ev: &Evaluation) -> Result<[f64; 4], String> {
             .iter()
             .find(|c| c.target_class == target && c.table == table && c.column == column)
             .map(|c| c.source_sum_fraction)
-            .ok_or_else(|| "the evaluation lacks a class constraint".to_string())
+            .ok_or_else(|| "the evaluation lacks a class constraint".to_owned())
     };
     Ok([
         get(WasteClass::C, 1, None)?,
@@ -79,7 +79,7 @@ pub(super) fn constraint(
     ev.constraints
         .iter()
         .find(|c| c.target_class == target && c.table == table && c.column == column)
-        .ok_or_else(|| "the evaluation lacks a class constraint".to_string())
+        .ok_or_else(|| "the evaluation lacks a class constraint".to_owned())
 }
 
 pub(super) fn sum_check(c: &ClassConstraint) -> SumCheck {

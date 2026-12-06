@@ -177,7 +177,7 @@ pub(crate) fn full_composition(
             "fixed constituents sum to {sum} wt%; balance element must remain positive"
         ));
     }
-    composition.insert(balance.to_string(), rest);
+    composition.insert(balance.to_owned(), rest);
     Ok(composition)
 }
 
@@ -430,7 +430,7 @@ fn endpoint_open(
             *value *= edge_value;
         }
     } else {
-        impurities.insert(variable.to_string(), edge_value);
+        impurities.insert(variable.to_owned(), edge_value);
     }
     let composition = full_composition(balance, matrix, &impurities)?;
     let mut boundary = (false, Vec::new(), 0);
@@ -703,7 +703,7 @@ pub(crate) fn external_basis(s: &Setup) -> Result<BTreeMap<ConstraintKey, f64>, 
         }
         let mut activities = BTreeMap::new();
         if h3 > 0.0 {
-            activities.insert("H-3".to_string(), h3);
+            activities.insert("H-3".to_owned(), h3);
         }
         let evaluation = evaluate_component(
             &s.rules,
@@ -963,7 +963,7 @@ pub(crate) fn run_doc_unchecked(text: &str, dir: &Path) -> Result<Value, String>
 
     // Verification points are inward of every upper edge (including the positive-balance bound); an
     // interval with a lower bound is inset inward from that side to stay inside narrow feasible windows.
-    let mut verification_inputs = vec![("at_spec".to_string(), at_spec_comp)];
+    let mut verification_inputs = vec![("at_spec".to_owned(), at_spec_comp)];
     for (element, kind, interval) in &all_intervals {
         if !interval.feasible {
             continue;

@@ -374,7 +374,7 @@ pub(super) fn test_unit(
     let table2_ok = table2_sum <= 1.0;
     let factor_ok = failing.is_empty();
     let limit_met = if table2_ok {
-        Some("table2".to_string())
+        Some("table2".to_owned())
     } else if factor_ok {
         Some(format!("factor{factor}"))
     } else {
@@ -429,7 +429,7 @@ pub(super) fn test_unit(
             .is_none_or(|limit| activity <= limit);
         let factor10_pass = concentration < thresholds.factor_other * limit;
         others.push(OtherTest {
-            nuclide: ALPHA_TRU_KEY.to_string(),
+            nuclide: ALPHA_TRU_KEY.to_owned(),
             limit_met: other_limit_met(table3_pass, factor10_pass, thresholds.factor_other),
         });
     }
@@ -451,7 +451,7 @@ pub(super) fn test_unit(
 
 pub(super) fn other_limit_met(table3_ok: bool, factor_ok: bool, factor: f64) -> Option<String> {
     if table3_ok {
-        Some("table3".to_string())
+        Some("table3".to_owned())
     } else if factor_ok {
         Some(format!("factor{factor}"))
     } else {

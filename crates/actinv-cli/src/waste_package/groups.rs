@@ -57,7 +57,7 @@ pub(super) fn build_units(ctx: &Ctx, items: &[Item], x: usize) -> (Vec<Unit>, Ve
         }
         let merged = keep.len() >= 2;
         info.push(SectionInfo {
-            component: (*section).to_string(),
+            component: (*section).to_owned(),
             pieces: pieces.iter().map(|&i| items[i].id.clone()).collect(),
             merged,
             split_out: split.iter().map(|&i| items[i].id.clone()).collect(),
@@ -81,7 +81,7 @@ pub(super) fn build_units(ctx: &Ctx, items: &[Item], x: usize) -> (Vec<Unit>, Ve
                     let parts: Vec<Unit> = members.iter().map(|&i| items[i].unit()).collect();
                     let (volume_cm3, mass_g, acts) = totals(&parts);
                     units.push(Unit {
-                        id: section.to_string(),
+                        id: section.to_owned(),
                         volume_cm3,
                         mass_g,
                         acts,

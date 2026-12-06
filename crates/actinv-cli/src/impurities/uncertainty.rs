@@ -67,7 +67,7 @@ pub(super) struct LimSample {
 
 impl LimSample {
     pub fn failed() -> Self {
-        LimSample {
+        Self {
             status: "failed",
             effective: Some(0.0),
             positive_lower: false,
@@ -82,7 +82,7 @@ impl LimSample {
             (None, None) if l.status == UNAVAILABLE => ("unavailable", Some(0.0)),
             (None, None) => ("no_response", None),
         };
-        LimSample {
+        Self {
             status,
             effective,
             positive_lower: false,
@@ -90,16 +90,16 @@ impl LimSample {
     }
 
     pub fn from_interval(i: &waste_budget::Interval) -> Self {
-        let (status, effective) = if !i.feasible {
-            ("infeasible", Some(0.0))
-        } else {
+        let (status, effective) = if i.feasible {
             match i.status {
                 "no_response" => ("no_response", None),
                 "composition_bound" => ("capped", Some(i.upper.value)),
                 _ => ("bound", Some(i.upper.value)),
             }
+        } else {
+            ("infeasible", Some(0.0))
         };
-        LimSample {
+        Self {
             status,
             effective,
             positive_lower: i.feasible && i.lower.value > 0.0,
@@ -340,7 +340,7 @@ fn class_limit_samples(iv: &waste_budget::Intervals) -> BTreeMap<String, LimSamp
         );
     }
     out.insert(
-        "joint_scale_factor".to_string(),
+        "joint_scale_factor".to_owned(),
         LimSample::from_interval(&iv.joint),
     );
     out
@@ -651,7 +651,7 @@ pub(super) fn scalar_bands(
             &column(col, |r| r.impurities[e.as_str()].contribution_nominal),
             k,
         );
-        let mut entry = json!({"contribution_nominal": band.json.clone()});
+        let mut entry = json!({"contribution_nominal": band.json});
         contributions.insert(e.clone(), band);
         if ep.limit.is_some() {
             let mut per = Map::new();
@@ -664,7 +664,7 @@ pub(super) fn scalar_bands(
                 ("others_at_worst", |r: &ImpurityResult| &r.others_worst),
             ] {
                 let band = limit_band(&limit_column(col, e, which), k, false, "wt_pct");
-                per.insert(kind.to_string(), band.json.clone());
+                per.insert(kind.to_owned(), band.json.clone());
                 limits.push((Some(e.clone()), kind, band));
             }
             entry["limits"] = Value::Object(per);
@@ -748,9 +748,9 @@ fn class_limit_bands(
         match key.rsplit_once('/') {
             Some((e, which)) => {
                 impurities
-                    .entry(e.to_string())
+                    .entry(e.to_owned())
                     .or_default()
-                    .insert(which.to_string(), band.json);
+                    .insert(which.to_owned(), band.json);
             }
             None => joint = band.json,
         }
@@ -816,7 +816,7 @@ fn limit_comp(
     x: f64,
 ) -> Result<Comp, String> {
     match (kind, imp) {
-        ("alone", Some(e)) => frame.comp(&BTreeMap::from([(e.to_string(), x)])),
+        ("alone", Some(e)) => frame.comp(&BTreeMap::from([(e.to_owned(), x)])),
         ("others_at_nominal", Some(e)) => frame.comp(&with_weight(&frame.nominal(), e, x)),
         ("others_at_worst", Some(e)) => frame.comp(&with_weight(&res.worst_weights, e, x)),
         _ => {
@@ -1362,7 +1362,7 @@ mod tests {
 
     #[test]
     fn a_sample_without_a_value_widens_the_upper_bound() {
-        let mut values: Vec<Option<f64>> = (0..72).map(|i| Some(1.0 + i as f64)).collect();
+        let mut values: Vec<Option<f64>> = (0..72).map(|i| Some(1.0 + f64::from(i))).collect();
         assert_eq!(value_band(&values, 1).upper, Some(72.0));
         values[3] = None;
         let band = value_band(&values, 1);
@@ -1387,7 +1387,7 @@ mod tests {
         assert_eq!(band.json["sample_status"]["bound"], 200);
         assert_eq!(band.sorted[k - 1].0, k as f64);
         // a failed sample enters at 0 and only lowers the bound
-        let mut samples: Vec<LimSample> = (0..72).map(|i| bound(10.0 + i as f64)).collect();
+        let mut samples: Vec<LimSample> = (0..72).map(|i| bound(10.0 + f64::from(i))).collect();
         assert_eq!(limit_band(&samples, 1, false, "wt_pct").bound, Some(10.0));
         samples[5] = LimSample::failed();
         let band = limit_band(&samples, 1, false, "wt_pct");
@@ -1400,13 +1400,13 @@ mod tests {
         assert_eq!(band.bound, None);
         assert_eq!(band.json["status"], "not_established");
         assert_eq!(band.json["positive_lower_bound_samples"], 1);
-        let none_positive: Vec<LimSample> = (0..72).map(|i| bound(1.0 + i as f64)).collect();
+        let none_positive: Vec<LimSample> = (0..72).map(|i| bound(1.0 + f64::from(i))).collect();
         assert_eq!(
             limit_band(&none_positive, 1, true, "wt_pct").json["status"],
             "not_established"
         );
         // no response sorts last; when k reaches one the limit is unbounded
-        let mut open: Vec<LimSample> = (0..72).map(|i| bound(1.0 + i as f64)).collect();
+        let mut open: Vec<LimSample> = (0..72).map(|i| bound(1.0 + f64::from(i))).collect();
         open[0].effective = None;
         open[0].status = "no_response";
         assert_eq!(limit_band(&open, 1, false, "wt_pct").bound, Some(2.0));
@@ -1473,8 +1473,8 @@ mod tests {
         let mut largest: Vec<Option<String>> = Vec::new();
         for i in 0..10 {
             largest.push(match i {
-                0..=5 => Some("Nb".to_string()),
-                6..=8 => Some("Co".to_string()),
+                0..=5 => Some("Nb".to_owned()),
+                6..=8 => Some("Co".to_owned()),
                 _ => None,
             });
         }
@@ -1497,7 +1497,7 @@ mod tests {
         };
         assert_eq!(
             largest_class(&level(&[("Nb", 2.0), ("Co", 5.0), ("Al", 5.0)])),
-            Some("Al".to_string())
+            Some("Al".to_owned())
         );
         assert_eq!(largest_class(&level(&[])), None);
     }

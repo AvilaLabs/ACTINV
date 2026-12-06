@@ -113,7 +113,7 @@ pub fn run_decide_doc(dtext: &str, base_dir: &Path, spec_path: &str) -> Result<V
         }
         v @ Value::Object(_) => (
             serde_json::to_string(v).map_err(|e| format!("embedded run spec: {e}"))?,
-            "<embedded>".to_string(),
+            "<embedded>".to_owned(),
         ),
         _ => {
             return Err("run_spec must be a path string or an embedded object".into());

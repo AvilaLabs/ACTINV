@@ -683,8 +683,8 @@ mod tests {
     #[test]
     fn shared_nominal_evaluator_aggregates_mass_and_external_h3_once() {
         let groups = HashMap::from([(
-            "primary".to_string(),
-            vec!["cell-a".to_string(), "cell-b".to_string()],
+            "primary".to_owned(),
+            vec!["cell-a".to_owned(), "cell-b".to_owned()],
         )]);
         let bytes = synthetic_mesh(10.0, 2.0);
         let (classification, summary) = evaluate(
@@ -712,8 +712,8 @@ mod tests {
     #[test]
     fn adapter_evaluation_orders_rows_without_changing_inventory_or_null_columns() {
         let groups = HashMap::from([(
-            "primary".to_string(),
-            vec!["cell-a".to_string(), "cell-b".to_string()],
+            "primary".to_owned(),
+            vec!["cell-a".to_owned(), "cell-b".to_owned()],
         )]);
         let mut extension = synthetic_extension();
         extension["nuclide_properties"]["Co60"] = serde_json::json!({
@@ -769,8 +769,8 @@ mod tests {
     #[test]
     fn component_timestamp_equality_is_exact_and_membership_is_disjoint() {
         let groups = HashMap::from([(
-            "primary".to_string(),
-            vec!["cell-a".to_string(), "cell-b".to_string()],
+            "primary".to_owned(),
+            vec!["cell-a".to_owned(), "cell-b".to_owned()],
         )]);
         let bytes = synthetic_mesh(f64::from_bits(10.0f64.to_bits() + 1), 0.0);
         assert!(evaluate(
@@ -816,10 +816,10 @@ mod tests {
         let input = waste::load_input_bytes(&synthetic_mesh(10.0, 0.0)).unwrap();
         for _ in 0..64 {
             let groups = HashMap::from([
-                ("component-b".to_string(), vec!["cell-b".to_string()]),
+                ("component-b".to_owned(), vec!["cell-b".to_owned()]),
                 (
-                    "component-a".to_string(),
-                    vec!["cell-a".to_string(), "cell-b".to_string()],
+                    "component-a".to_owned(),
+                    vec!["cell-a".to_owned(), "cell-b".to_owned()],
                 ),
             ]);
             let error = validate_component_membership(&groups, &extension, &input).unwrap_err();
@@ -830,8 +830,8 @@ mod tests {
     #[test]
     fn upper_positive_missing_properties_yield_unknown_nominal_class() {
         let groups = HashMap::from([(
-            "primary".to_string(),
-            vec!["cell-a".to_string(), "cell-b".to_string()],
+            "primary".to_owned(),
+            vec!["cell-a".to_owned(), "cell-b".to_owned()],
         )]);
         let mut extension = synthetic_extension();
         extension["nuclide_properties"] = serde_json::json!({});
@@ -856,8 +856,8 @@ mod tests {
     #[test]
     fn activity_aliases_and_required_external_tritium_fail_closed() {
         let groups = HashMap::from([(
-            "primary".to_string(),
-            vec!["cell-a".to_string(), "cell-b".to_string()],
+            "primary".to_owned(),
+            vec!["cell-a".to_owned(), "cell-b".to_owned()],
         )]);
         let alias_mesh = String::from_utf8(synthetic_mesh(10.0, 0.0))
             .unwrap()
@@ -895,7 +895,7 @@ mod tests {
         let mut extension = synthetic_extension();
         extension["components"]["primary"]["mass_g"] = serde_json::json!(1.0);
         extension["components"]["primary"]["cell_masses_g"] = serde_json::json!({"cell-a":1.0});
-        let groups = HashMap::from([("primary".to_string(), vec!["cell-a".to_string()])]);
+        let groups = HashMap::from([("primary".to_owned(), vec!["cell-a".to_owned()])]);
         let (classification, summary) = evaluate(
             &extension,
             Some(&groups),

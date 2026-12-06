@@ -36,9 +36,8 @@ fn handle(request: Value, cache: &mut PreparedCache, queued_at: Instant) -> Valu
     {
         return error_response(id, format!("unknown request key '{bad}'"));
     }
-    let op = match request.get("op").and_then(Value::as_str) {
-        Some(op) => op,
-        None => return error_response(id, "request op must be a string"),
+    let Some(op) = request.get("op").and_then(Value::as_str) else {
+        return error_response(id, "request op must be a string");
     };
     match op {
         "run" => {
@@ -98,9 +97,9 @@ pub fn serve() -> i32 {
     let mut cache = PreparedCache::new();
     let mut lines = stdin.lock().lines();
     loop {
-        let line = match lines.next() {
-            Some(Ok(line)) => line,
-            _ => return 0, // EOF or a dead stdin: clean exit
+        // EOF or a dead stdin: clean exit.
+        let Some(Ok(line)) = lines.next() else {
+            return 0;
         };
         if line.trim().is_empty() {
             continue;

@@ -38,12 +38,9 @@ fn series_spread(
     let mut at = None;
     let mut skipped = 0usize;
     for (b, a) in base.iter().zip(alt.iter()) {
-        let (vb, va) = match (grab(b), grab(a)) {
-            (Some(vb), Some(va)) => (vb, va),
-            _ => {
-                skipped += 1;
-                continue;
-            }
+        let (Some(vb), Some(va)) = (grab(b), grab(a)) else {
+            skipped += 1;
+            continue;
         };
         if vb <= 0.0 || va <= 0.0 {
             skipped += 1;
@@ -82,7 +79,7 @@ pub fn run(spec_path: &str, out: Option<&str>) -> Result<Value, String> {
     // Alternate arm: swap the primacy. The merged view is identical, so
     // XS coverage is unchanged; only which evaluation's decay constants
     // lead (and which fills gaps) differs.
-    let mut alt_doc = doc.clone();
+    let mut alt_doc = doc;
     let decay = alt_doc["decay"]
         .as_object_mut()
         .ok_or("spec decay block is not an object")?;

@@ -78,7 +78,7 @@ pub fn parse_assay(av: &Value, source: &str) -> Result<(f64, AssayBody), String>
     // `response` is the unique scalar marker — `value`/`su` also appear
     // on mixture documents as the measured combination.
     let has_scalar = av["response"].is_string();
-    let declared = has_entries as u8 + has_mixture as u8 + has_scalar as u8;
+    let declared = u8::from(has_entries) + u8::from(has_mixture) + u8::from(has_scalar);
     if declared == 0 {
         return Err(format!(
             "{source}: assay requires `response`, `entries`, or `mixture`"
@@ -121,7 +121,7 @@ pub fn parse_assay(av: &Value, source: &str) -> Result<(f64, AssayBody), String>
             if !c.is_finite() {
                 return Err(format!("{source}: mixture[{i}] coefficient must be finite"));
             }
-            terms.push((resp.to_string(), c));
+            terms.push((resp.to_owned(), c));
         }
         return Ok((
             time_s,
@@ -158,7 +158,7 @@ pub fn parse_assay(av: &Value, source: &str) -> Result<(f64, AssayBody), String>
                 ));
             }
             out.push(AssayEntry {
-                response: resp.to_string(),
+                response: resp.to_owned(),
                 value: meas,
                 standard_uncertainty: su,
             });
@@ -184,7 +184,7 @@ pub fn parse_assay(av: &Value, source: &str) -> Result<(f64, AssayBody), String>
             ));
         }
         out.push(AssayEntry {
-            response: resp.to_string(),
+            response: resp.to_owned(),
             value: meas,
             standard_uncertainty: su,
         });
@@ -347,9 +347,8 @@ pub fn apply_mixture_fusion(
     weight: f64,
     assay_sha: &str,
 ) {
-    let obj = match resp.as_object_mut() {
-        Some(o) => o,
-        None => return,
+    let Some(obj) = resp.as_object_mut() else {
+        return;
     };
     let half = (multiplier * post_s_ln).exp();
     let band = [post / half, post * half];
@@ -377,9 +376,8 @@ pub fn apply_mixture_fusion(
 /// standard uncertainties, and both intervals move to the posterior, and
 /// the fusion is stamped under `assimilation` for provenance.
 pub fn apply_fusion(resp: &mut Value, f: &Fusion, assay_sha: &str) {
-    let obj = match resp.as_object_mut() {
-        Some(o) => o,
-        None => return,
+    let Some(obj) = resp.as_object_mut() else {
+        return;
     };
     obj.insert("nominal".into(), json!(f.posterior));
     obj.insert(
@@ -561,9 +559,9 @@ impl JointState {
             return i;
         }
         let i = self.responses.len();
-        self.responses.push(response.to_string());
+        self.responses.push(response.to_owned());
         self.ln_mean.push(nominal.ln());
-        for row in self.ln_cov.iter_mut() {
+        for row in &mut self.ln_cov {
             row.push(0.0);
         }
         let mut row = vec![0.0; i + 1];
@@ -634,7 +632,7 @@ fn load_joint(result: &Value, time_s: f64) -> Result<Option<JointState>, String>
         .iter()
         .map(|v| {
             v.as_str()
-                .map(str::to_string)
+                .map(str::to_owned)
                 .ok_or_else(|| bad("responses contains a non-string"))
         })
         .collect::<Result<_, _>>()?;
@@ -733,9 +731,8 @@ fn apply_correlated(
     measured: &[String],
     assay_sha: &str,
 ) {
-    let obj = match resp.as_object_mut() {
-        Some(o) => o,
-        None => return,
+    let Some(obj) = resp.as_object_mut() else {
+        return;
     };
     let half = (multiplier * post_s_ln).exp();
     let band = [post / half, post * half];

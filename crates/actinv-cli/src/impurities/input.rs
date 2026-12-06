@@ -35,7 +35,7 @@ pub struct ImpuritiesSpec {
 }
 
 pub(super) fn default_rules() -> String {
-    "us-nrc-10cfr61.55-v1".to_string()
+    "us-nrc-10cfr61.55-v1".to_owned()
 }
 
 #[derive(Debug, Deserialize)]
@@ -60,7 +60,7 @@ pub struct Range {
     pub max: f64,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EndpointKind {
     ActivityTotal,
     HeatTotal,
@@ -210,7 +210,7 @@ pub fn parse_endpoint(value: &Value) -> Result<Endpoint, String> {
                 .or_else(|| o.get("name"))
                 .and_then(Value::as_str)
                 .ok_or("each endpoint object needs an 'endpoint' name")?
-                .to_string();
+                .to_owned();
             let limit = match o.get("limit") {
                 None | Some(Value::Null) => None,
                 Some(x) => Some(
@@ -226,7 +226,7 @@ pub fn parse_endpoint(value: &Value) -> Result<Endpoint, String> {
                 Some(x) => Some(
                     x.as_str()
                         .ok_or_else(|| format!("endpoint {name}: class must be A, B or C"))?
-                        .to_string(),
+                        .to_owned(),
                 ),
             };
             (name, limit, class)
@@ -264,8 +264,8 @@ pub fn parse_endpoint(value: &Value) -> Result<Endpoint, String> {
         }
         other => match other.strip_prefix("activity:") {
             Some(nuclide) if !nuclide.is_empty() => (
-                other.to_string(),
-                EndpointKind::Nuclide(nuclide.to_string()),
+                other.to_owned(),
+                EndpointKind::Nuclide(nuclide.to_owned()),
                 limit,
             ),
             _ => {
@@ -484,7 +484,7 @@ pub(super) fn parse_doc(text: &str, dir: &Path) -> Result<Parsed, String> {
         }
         v @ Value::Object(_) => (
             serde_json::to_string(v).map_err(|e| e.to_string())?,
-            "<embedded>".to_string(),
+            "<embedded>".to_owned(),
         ),
         _ => return Err("base_spec must be a path string or an embedded object".into()),
     };

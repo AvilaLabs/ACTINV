@@ -16,9 +16,9 @@ fn frame() -> Frame {
         balance: "Fe".into(),
         matrix: m(&[("Ni", 1.0)]),
         imps: BTreeMap::from([
-            ("Co".to_string(), range(0.0005, 0.0, 0.002)),
-            ("Nb".to_string(), range(0.001, 0.0005, 0.004)),
-            ("Al".to_string(), range(0.01, 0.0, 0.05)),
+            ("Co".to_owned(), range(0.0005, 0.0, 0.002)),
+            ("Nb".to_owned(), range(0.001, 0.0005, 0.004)),
+            ("Al".to_owned(), range(0.01, 0.0, 0.05)),
         ]),
     }
 }
@@ -579,7 +579,7 @@ fn ranking_orders_by_contribution_and_puts_missing_last() {
     .unwrap();
     // Nb: 0.001 * 19.9999 ; Co: 0.0005 * 9.9999 ; Al negative
     assert_eq!(ranking(&res), vec!["Nb", "Co", "Al"]);
-    let mut cut = res.clone();
+    let mut cut = res;
     cut.impurities.get_mut("Nb").unwrap().contribution_nominal = None;
     assert_eq!(ranking(&cut), vec!["Co", "Al", "Nb"]);
 }

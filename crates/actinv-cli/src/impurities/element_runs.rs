@@ -64,7 +64,7 @@ pub(super) fn extract_target(
                 .ok_or("photon_source nuclide carries no groups")?;
             let num = |g: &Value, k: &str| g.get(k).and_then(Value::as_f64).unwrap_or(0.0);
             nuclides.insert(
-                name.to_string(),
+                name.to_owned(),
                 NuclideGroupSource {
                     photons_s_g: groups.iter().map(|g| num(g, "photons_s_g")).collect(),
                     power_W_g: groups.iter().map(|g| num(g, "power_W_g")).collect(),

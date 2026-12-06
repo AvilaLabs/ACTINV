@@ -9,7 +9,7 @@ pub(super) fn opt_num(x: Option<f64>) -> Value {
 /// A limit as JSON: its value under `key` (`wt_pct`, or `k` for the joint factor), its status, and why.
 pub(super) fn limit_json(l: &Limit, key: &str) -> Value {
     let mut m = Map::new();
-    m.insert(key.to_string(), opt_num(l.value));
+    m.insert(key.to_owned(), opt_num(l.value));
     m.insert("status".into(), Value::from(l.status));
     if let Some(d) = &l.detail {
         m.insert("detail".into(), Value::from(d.as_str()));
@@ -53,7 +53,7 @@ pub(super) fn scalar_json(
         imps.insert(e.clone(), entry);
     }
     let method = if res.worst_exact {
-        "exact for a linear endpoint: each impurity at min or max by the sign of its gradient (a tie goes to max)".to_string()
+        "exact for a linear endpoint: each impurity at min or max by the sign of its gradient (a tie goes to max)".to_owned()
     } else {
         format!(
             "corner maximum: the largest of {} corners of the range box ({} unavailable); an interior maximum is not excluded",
@@ -106,7 +106,7 @@ pub(super) fn tightest<'a>(items: impl Iterator<Item = (u64, &'a Limit)>, key: &
         (None, None) => (None, None, NO_RESPONSE),
     };
     let mut m = Map::new();
-    m.insert(key.to_string(), opt_num(value));
+    m.insert(key.to_owned(), opt_num(value));
     m.insert("step".into(), step.map_or(Value::Null, Value::from));
     m.insert("status".into(), Value::from(status));
     Value::Object(m)

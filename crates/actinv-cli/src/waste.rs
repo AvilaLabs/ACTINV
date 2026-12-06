@@ -234,7 +234,7 @@ pub(crate) fn load_input_bytes(bytes: &[u8]) -> Result<InputResults, String> {
                     .get("id")
                     .and_then(Value::as_str)
                     .ok_or("mesh cell has no id")?
-                    .to_string();
+                    .to_owned();
                 if id.is_empty() {
                     return Err("mesh cell id must not be empty".into());
                 }
