@@ -1,0 +1,80 @@
+name: mutants
+
+# Mutation testing (docs/maintainers/CODE_STYLE.md): cargo-mutants changes one expression at a
+# time and reports each change the package's tests did not notice ("missed"). A missed mutant is
+# either a test gap or dead weight in the code. Run by hand on a set of files; sharded so a
+# module set finishes in an hour or two.
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Cargo package to mutate"
+        required: true
+        default: actinv-core
+        type: string
+      files:
+        description: "Space-separated --file globs (e.g. 'crates/actinv-core/src/spec.rs crates/actinv-core/src/spec/**')"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      RAYON_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          shared-key: mutants
+      - name: Install cargo-mutants
+        run: cargo install cargo-mutants --locked --version 27.1.0
+      - name: Mutate
+        env:
+          PACKAGE: ${{ inputs.package }}
+          FILES: ${{ inputs.files }}
+        run: |
+          args=()
+          for glob in $FILES; do args+=(--file "$glob"); done
+          # Missed mutants are findings, not a failed job: the summary job reports them.
+          cargo mutants -p "$PACKAGE" "${args[@]}" --exclude 'src/bin/**' \
+            --shard ${{ matrix.shard }}/16 --in-place --no-shuffle --timeout-multiplier 3 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: mutants.out/*.txt
+          if-no-files-found: ignore
+
+  summary:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: shards }
+      - name: Report missed mutants
+        run: |
+          cat shards/*/missed.txt 2>/dev/null | sort > missed.txt || true
+          cat shards/*/caught.txt 2>/dev/null | wc -l > caught.count || true
+          {
+            echo "## Mutants: $(wc -l < missed.txt) missed, $(cat caught.count) caught"
+            echo
+            echo '```'
+            cat missed.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutants-missed
+          path: missed.txt
