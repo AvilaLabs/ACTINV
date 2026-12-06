@@ -859,15 +859,21 @@ pub fn main_from(a: Vec<String>) {
                     );
                 }
             }
+            // Profiled runs keep serialization and writing apart, as P14 measures them. Otherwise
+            // the result streams to its destination: a result with many bands can run to
+            // gigabytes, and one string of it would double the run's peak memory.
             let serialization_started = profile.then(std::time::Instant::now);
-            let js = serde_json::to_string_pretty(&r).expect("serialise result");
+            let js = profile.then(|| serde_json::to_string_pretty(&r).expect("serialise result"));
             let serialization_ms = serialization_started
                 .map(|started| started.elapsed().as_secs_f64() * 1e3)
                 .unwrap_or(0.0);
             let output_started = profile.then(std::time::Instant::now);
             if a.len() > 3 && a[3] != "-" {
-                std::fs::write(&a[3], js)
-                    .unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[3]), 1));
+                let written = match &js {
+                    Some(js) => std::fs::write(&a[3], js),
+                    None => write_json_pretty(&a[3], &r),
+                };
+                written.unwrap_or_else(|e| die(format!("cannot write {}: {e}", a[3]), 1));
                 eprintln!(
                     "{} steps, {} of {} states, {:.1} ms -> {}",
                     r.steps.len(),
@@ -880,7 +886,18 @@ pub fn main_from(a: Vec<String>) {
                     eprintln!("Next: actinv report {}", a[3]);
                 }
             } else {
-                println!("{js}");
+                match &js {
+                    Some(js) => println!("{js}"),
+                    None => {
+                        let stdout = std::io::stdout();
+                        let mut out = std::io::BufWriter::new(stdout.lock());
+                        serde_json::to_writer_pretty(&mut out, &r)
+                            .map_err(std::io::Error::from)
+                            .and_then(|()| std::io::Write::write_all(&mut out, b"\n"))
+                            .and_then(|()| std::io::Write::flush(&mut out))
+                            .unwrap_or_else(|e| die(format!("cannot write the result: {e}"), 1));
+                    }
+                }
             }
             if profile {
                 let output_write_ms = output_started
@@ -1199,4 +1216,12 @@ pub fn main_from(a: Vec<String>) {
         }
         _ => die(crate::help::unknown(&a[1]), 2),
     }
+}
+
+/// Writes `value` as pretty JSON to `path` without holding the whole text in memory: the same
+/// bytes as `std::fs::write(path, serde_json::to_string_pretty(value))`.
+fn write_json_pretty<T: serde::Serialize>(path: &str, value: &T) -> std::io::Result<()> {
+    let mut out = std::io::BufWriter::new(std::fs::File::create(path)?);
+    serde_json::to_writer_pretty(&mut out, value)?;
+    std::io::Write::flush(&mut out)
 }
