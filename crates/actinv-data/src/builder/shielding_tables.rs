@@ -62,6 +62,12 @@ pub(super) fn shielding_cache_key(
         let mut hash = Sha256::new();
         hash.update(builder_fingerprint().as_bytes());
         hash.update(source_without_tests(include_bytes!("../shielding.rs")));
+        hash.update(include_bytes!("../shielding/constants.rs"));
+        hash.update(include_bytes!("../shielding/voigt.rs"));
+        hash.update(include_bytes!("../shielding/unresolved.rs"));
+        hash.update(include_bytes!("../shielding/ladder.rs"));
+        hash.update(include_bytes!("../shielding/nodes.rs"));
+        hash.update(include_bytes!("../shielding/collapse_kernels.rs"));
         format!("{:x}", hash.finalize())
     });
     let mut hasher = Sha256::new();
