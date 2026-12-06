@@ -4,6 +4,7 @@
 //! themselves are `actinv_core::report`, a pure function of the result file (no solver, no
 //! data files) that the GUI shares, so the screen, the exports and this command agree.
 
+use crate::flags::{did_you_mean, expand_assignments};
 use actinv_core::report::{
     build, render, render_stream, Format, Outcome, Request as TableRequest, StepSelect, TableKind,
     ALL_TABLES, NAMED_TABLES,
@@ -82,14 +83,29 @@ fn parse_request(args: &[String]) -> Result<Request, String> {
         "--nuclides",
         "--problem",
     ];
+    // other spellings of the table list and of the output directory
+    const ALIASES: [(&str, &str); 2] = [("--table", "--tables"), ("--output", "--out")];
+    let spellings: Vec<&str> = VALUED
+        .iter()
+        .copied()
+        .chain(ALIASES.iter().map(|(alias, _)| *alias))
+        .collect();
+    let args = expand_assignments(args, &spellings);
     let mut positional: Vec<&str> = Vec::new();
     let mut values: BTreeMap<&str, &str> = BTreeMap::new();
     let mut index = 0;
     while index < args.len() {
-        let arg = args[index].as_str();
+        let typed = args[index].as_str();
+        let arg = ALIASES
+            .iter()
+            .find(|(alias, _)| *alias == typed)
+            .map_or(typed, |(_, name)| *name);
         if arg.starts_with("--") {
             if !VALUED.contains(&arg) {
-                return Err(format!("unknown report option {arg}"));
+                return Err(format!(
+                    "unknown report option {arg}{}",
+                    did_you_mean(arg, &VALUED)
+                ));
             }
             index += 1;
             let value = args
@@ -99,7 +115,7 @@ fn parse_request(args: &[String]) -> Result<Request, String> {
                 return Err(format!("{arg} given more than once"));
             }
         } else {
-            positional.push(arg);
+            positional.push(typed);
         }
         index += 1;
     }
@@ -418,7 +434,7 @@ mod tests {
         };
         rejected(&[], "exactly one RESULT.json");
         rejected(&["a.json", "b.json"], "exactly one RESULT.json");
-        rejected(&["a.json", "--table"], "unknown report option --table");
+        rejected(&["a.json", "--tabel"], "unknown report option --tabel");
         rejected(&["a.json", "--format"], "--format needs a value");
         rejected(&["a.json", "--format", "xml"], "--format must be");
         rejected(
@@ -432,6 +448,53 @@ mod tests {
         rejected(&["a.json", "--tables", "tab1,tab1"], "listed twice");
         rejected(&["a.json", "--tables", "tab1,"], "empty entry");
         rejected(&["a.json", "--out", "a", "--out", "b"], "more than once");
+    }
+
+    #[test]
+    fn a_near_miss_names_the_option_it_looks_like() {
+        let error = parse_request(&args(&["r.json", "--tabel", "tab1"])).unwrap_err();
+        assert_eq!(
+            error,
+            "unknown report option --tabel; did you mean --tables?"
+        );
+        let error = parse_request(&args(&["r.json", "--zzzzzz", "1"])).unwrap_err();
+        assert_eq!(error, "unknown report option --zzzzzz");
+    }
+
+    #[test]
+    fn equals_form_and_aliases_mean_the_canonical_options() {
+        let canonical = parse_request(&args(&[
+            "r.json", "--tables", "tab1", "--format", "tsv", "--out", "d", "--step", "2",
+        ]))
+        .unwrap();
+        for spelled in [
+            vec![
+                "r.json",
+                "--tables=tab1",
+                "--format=tsv",
+                "--out=d",
+                "--step=2",
+            ],
+            vec![
+                "r.json", "--table", "tab1", "--format", "tsv", "--output", "d", "--step", "2",
+            ],
+            vec![
+                "r.json",
+                "--table=tab1",
+                "--format=tsv",
+                "--output=d",
+                "--step=2",
+            ],
+        ] {
+            assert_eq!(
+                parse_request(&args(&spelled)).unwrap(),
+                canonical,
+                "{spelled:?}"
+            );
+        }
+        // the alias and its option are the same option, given twice
+        let error = parse_request(&args(&["r.json", "--out", "a", "--output", "b"])).unwrap_err();
+        assert!(error.contains("more than once"), "{error}");
     }
 
     #[test]

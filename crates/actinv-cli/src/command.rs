@@ -135,8 +135,14 @@ pub fn main_from(a: Vec<String>) {
         }
         return;
     }
+    if let Some(line) = version_request(&a[2..]) {
+        println!("{line}");
+        return;
+    }
     match a[1].as_str() {
         "waste" => {
+            // no waste command takes a flag: a mistyped one must not become a file name
+            reject_dashed("waste", &a[2..], &[]);
             if a.get(2).is_some_and(|arg| arg == "composition") {
                 if a.get(3).is_some_and(|arg| arg == "solve") {
                     if a.len() < 5 || a.len() > 6 {
@@ -230,16 +236,9 @@ pub fn main_from(a: Vec<String>) {
         }
         "inspect" => {
             // every other argument is a candidate input; the one after --out is the output
-            if let Some(at) = a.iter().position(|arg| arg == "--out") {
-                if let Some(out) = a.get(at + 1) {
-                    let inputs: Vec<&str> = a[2..]
-                        .iter()
-                        .enumerate()
-                        .filter(|(i, arg)| i + 2 != at + 1 && !arg.starts_with("--"))
-                        .map(|(_, arg)| arg.as_str())
-                        .collect();
-                    guard_out(Some(out.as_str()), &inputs);
-                }
+            if let Some((out, inputs)) = crate::inspect::output_and_inputs(&a[2..]) {
+                let inputs: Vec<&str> = inputs.iter().map(String::as_str).collect();
+                guard_out(Some(out.as_str()), &inputs);
             }
             match crate::inspect::run(&a[2..]) {
                 Ok(()) => {}
@@ -334,6 +333,7 @@ pub fn main_from(a: Vec<String>) {
             }
         }
         "doctor" => {
+            reject_dashed("doctor", &a[2..], &[]);
             if a.len() > 3 {
                 die(crate::help::usage("doctor"), 2);
             }
@@ -361,6 +361,7 @@ pub fn main_from(a: Vec<String>) {
             );
         }
         "reverse" => {
+            reject_dashed("reverse", &a[2..], &["--segments"]);
             let mut args = a[2..].iter().filter(|arg| arg.as_str() != "--segments");
             let (Some(problem), Some(measurements)) = (args.next(), args.next()) else {
                 die(
@@ -398,6 +399,7 @@ pub fn main_from(a: Vec<String>) {
             }
         }
         "reverse-qualified" => {
+            reject_dashed("reverse-qualified", &a[2..], &[]);
             const RQ_USAGE: &str =
                 "usage: actinv reverse-qualified PROBLEM.json MEASUREMENTS.json OUT.ndjson";
             let positional: Vec<&String> = a[2..].iter().filter(|x| !x.starts_with("--")).collect();
@@ -426,6 +428,7 @@ pub fn main_from(a: Vec<String>) {
             );
         }
         "unfold" => {
+            reject_dashed("unfold", &a[2..], &[]);
             const UNFOLD_USAGE: &str =
                 "usage: actinv unfold PROBLEM.json MEASUREMENTS.json [OUT.json]";
             let positional: Vec<&String> = a[2..].iter().filter(|x| !x.starts_with("--")).collect();
@@ -460,6 +463,7 @@ pub fn main_from(a: Vec<String>) {
             }
         }
         "optimize" => {
+            reject_dashed("optimize", &a[2..], &["--resume"]);
             const OPT_USAGE: &str = "usage: actinv optimize OPTSPEC.json [OUTDIR] [--resume]";
             let resume = a.iter().any(|x| x == "--resume");
             let positional: Vec<&String> =
@@ -496,7 +500,7 @@ pub fn main_from(a: Vec<String>) {
                     2,
                 );
             }
-            let options = valued_options(&a[2..]);
+            let options = valued_options_with(&a[2..], &[("--output", "--out")]);
             reject_unknown(&options, &["--result", "--assay", "--out", "--emit-result"]);
             let result = required_option(&options, "--result");
             let assay = required_option(&options, "--assay");
@@ -519,6 +523,7 @@ pub fn main_from(a: Vec<String>) {
             }
         }
         "eval-spread" => {
+            reject_dashed("eval-spread", &a[2..], &[]);
             if a.len() < 3 || a.len() > 4 {
                 die(
                     "usage: actinv eval-spread SPEC.json [OUT.json]\nSolve the spec under both decay primacies and report the per-quantity spread in log space.\nRequires decay.fallback naming the alternate evaluation; emits actinv-eval-spread-1.",
@@ -530,6 +535,7 @@ pub fn main_from(a: Vec<String>) {
             println!("{}", serde_json::to_string(&summary).unwrap());
         }
         "surrogate" => {
+            reject_dashed("surrogate", &a[2..], &[]);
             const SUR_USAGE: &str = "usage: actinv surrogate fit SURSPEC.json [OUTDIR]\n       \
                  actinv surrogate eval ARTIFACT.json X.json [OUT.json]";
             let positional: Vec<&String> = a[2..].iter().filter(|x| !x.starts_with("--")).collect();
@@ -589,7 +595,13 @@ pub fn main_from(a: Vec<String>) {
             for x in &a[2..] {
                 match x.as_str() {
                     "--no-verify" => verify = false,
-                    f if f.starts_with("--") => die(format!("unknown budget flag {f}"), 2),
+                    f if f.starts_with("--") => die(
+                        format!(
+                            "unknown budget flag {f}{}",
+                            crate::flags::did_you_mean(f, &["--no-verify"])
+                        ),
+                        2,
+                    ),
                     p => positional.push(p),
                 }
             }
@@ -627,7 +639,13 @@ pub fn main_from(a: Vec<String>) {
             for x in &a[2..] {
                 match x.as_str() {
                     "--no-verify" => verify = false,
-                    f if f.starts_with("--") => die(format!("unknown impurities flag {f}"), 2),
+                    f if f.starts_with("--") => die(
+                        format!(
+                            "unknown impurities flag {f}{}",
+                            crate::flags::did_you_mean(f, &["--no-verify"])
+                        ),
+                        2,
+                    ),
                     p => positional.push(p),
                 }
             }
@@ -649,6 +667,7 @@ pub fn main_from(a: Vec<String>) {
             }
         }
         "decide" => {
+            reject_dashed("decide", &a[2..], &[]);
             const DECIDE_USAGE: &str = "usage: actinv decide DECISION.json [OUT.json]";
             let positional: Vec<&String> = a[2..].iter().filter(|x| !x.starts_with("--")).collect();
             if positional.is_empty() || positional.len() > 2 || positional.len() != a.len() - 2 {
@@ -677,6 +696,7 @@ pub fn main_from(a: Vec<String>) {
             }
         }
         "mesh" => {
+            reject_dashed("mesh", &a[2..], &[]);
             if a.len() != 4 {
                 die(crate::help::usage(&a[1]), 2);
             }
@@ -691,6 +711,7 @@ pub fn main_from(a: Vec<String>) {
             );
         }
         "twin" => {
+            reject_dashed("twin", &a[2..], &[]);
             if a.len() < 3 || a.len() > 4 {
                 die(
                     "usage: actinv twin TWINSPEC.json [OUT.json]\nEvaluate declared clearance limits against per-cell certified bands from an `actinv mesh` output.",
@@ -709,6 +730,7 @@ pub fn main_from(a: Vec<String>) {
             }
         }
         "maintenance" => {
+            reject_dashed("maintenance", &a[2..], &[]);
             if a.len() < 3 || a.len() > 4 {
                 die(crate::help::usage(&a[1]), 2);
             }
@@ -982,7 +1004,13 @@ pub fn main_from(a: Vec<String>) {
                         );
                         i += 2;
                     }
-                    flag => die(format!("unknown export-source alara argument '{flag}'"), 2),
+                    flag => die(
+                        format!(
+                            "unknown export-source alara argument '{flag}'{}",
+                            crate::flags::did_you_mean(flag, &["--shutdown-t-s"])
+                        ),
+                        2,
+                    ),
                 }
             }
             let shutdown_t_s = shutdown_t_s
@@ -1043,6 +1071,18 @@ pub fn main_from(a: Vec<String>) {
             let mut negligible = actinv_core::clearance::DEFAULT_NEGLIGIBLE_BQ_G;
             let mut confidence = 0.95f64;
             let mut out_path: Option<String> = None;
+            const CLEARANCE_FLAGS: [&str; 5] = [
+                "--jurisdiction",
+                "--route",
+                "--negligible",
+                "--limits",
+                "--confidence",
+            ];
+            let a = {
+                let mut expanded = a[..4].to_vec();
+                expanded.extend(crate::flags::expand_assignments(&a[4..], &CLEARANCE_FLAGS));
+                expanded
+            };
             let mut i = 4;
             while i < a.len() {
                 match a[i].as_str() {
@@ -1083,9 +1123,13 @@ pub fn main_from(a: Vec<String>) {
                             .unwrap_or_else(|| die(usage, 2));
                         i += 2;
                     }
-                    flag if flag.starts_with("--") => {
-                        die(format!("unknown clearance flag {flag}"), 2)
-                    }
+                    flag if flag.starts_with("--") => die(
+                        format!(
+                            "unknown clearance flag {flag}{}",
+                            crate::flags::did_you_mean(flag, &CLEARANCE_FLAGS)
+                        ),
+                        2,
+                    ),
                     positional => {
                         if out_path.is_some() {
                             die("clearance takes exactly one output path", 2);

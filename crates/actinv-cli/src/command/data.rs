@@ -11,7 +11,6 @@ pub(super) fn data_command(args: &[String]) {
         die(DATA_USAGE, 2);
     }
     match args[0].as_str() {
-        "--help" | "-h" if args.len() == 1 => println!("{DATA_USAGE}"),
         "manifest" if args.len() == 1 => print!("{}", embedded_catalog_json()),
         "list" if args.len() == 1 => {
             let catalog = embedded_catalog().unwrap_or_else(|error| die(error, 1));
@@ -48,10 +47,18 @@ pub(super) fn data_command(args: &[String]) {
             };
             let mut output_seen = false;
             let mut force = false;
+            let args = {
+                let mut expanded = vec![args[0].clone()];
+                expanded.extend(crate::flags::expand_assignments(
+                    &args[1..],
+                    &["--output", "--out"],
+                ));
+                expanded
+            };
             let mut index = 1;
             while index < args.len() {
                 match args[index].as_str() {
-                    "--output" => {
+                    "--output" | "--out" => {
                         if output_seen || index + 1 == args.len() {
                             die("--output must occur once and name a directory", 2);
                         }
@@ -67,7 +74,18 @@ pub(super) fn data_command(args: &[String]) {
                         index += 1;
                     }
                     value if value.starts_with('-') => {
-                        die(format!("unknown data option {value}"), 2)
+                        let known: &[&str] = if operation == "fetch" {
+                            &["--output", "--force"]
+                        } else {
+                            &["--output"]
+                        };
+                        die(
+                            format!(
+                                "unknown data option {value}{}",
+                                crate::flags::did_you_mean(value, known)
+                            ),
+                            2,
+                        )
                     }
                     value => {
                         if bundle.replace(value).is_some() {

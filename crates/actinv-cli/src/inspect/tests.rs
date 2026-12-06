@@ -974,3 +974,95 @@ fn p140_sc_f11_inspect_xs_does_not_collapse_a_rebin_spectrum_as_if_on_the_librar
         Ok(flux) => assert_eq!(flux.len(), 709),
     }
 }
+
+#[test]
+fn equals_form_and_aliases_parse_like_the_canonical_options() {
+    let canonical = parse_request(&args(&[
+        "decay",
+        "d.endf",
+        "Co60",
+        "--estimated-spectrum",
+        "--group-structure",
+        "custom",
+        "--group-boundaries-eV",
+        "1,2,3",
+        "--table",
+        "--out",
+        "o.json",
+    ]))
+    .unwrap();
+    for spelled in [
+        vec![
+            "decay",
+            "d.endf",
+            "Co60",
+            "--estimated-spectrum",
+            "--group-structure=custom",
+            "--group-boundaries-eV=1,2,3",
+            "--table",
+            "--out=o.json",
+        ],
+        vec![
+            "decay",
+            "d.endf",
+            "Co60",
+            "--estimated-spectrum",
+            "--groups",
+            "custom",
+            "--group-boundaries-ev",
+            "1,2,3",
+            "--tables",
+            "--output",
+            "o.json",
+        ],
+        vec![
+            "decay",
+            "d.endf",
+            "Co60",
+            "--estimated-spectrum",
+            "--groups=custom",
+            "--group-boundaries-ev=1,2,3",
+            "--tables",
+            "--output=o.json",
+        ],
+    ] {
+        assert_eq!(
+            parse_request(&args(&spelled)).unwrap(),
+            canonical,
+            "{spelled:?}"
+        );
+    }
+    // an alias only stands where its option does
+    let error = parse_request(&args(&["xs", "a.npz", "--groups", "x"])).unwrap_err();
+    assert!(
+        error.starts_with("unknown inspect option --groups"),
+        "{error}"
+    );
+}
+
+#[test]
+fn an_unknown_inspect_option_suggests_the_nearest_one() {
+    let near = parse_request(&args(&["library", "a.npz", "--tabel"])).unwrap_err();
+    assert_eq!(
+        near,
+        "unknown inspect option --tabel; did you mean --table?"
+    );
+    let far = parse_request(&args(&["library", "a.npz", "--zzzzzz"])).unwrap_err();
+    assert_eq!(far, "unknown inspect option --zzzzzz");
+}
+
+#[test]
+fn the_output_guard_sees_every_spelling_of_the_output() {
+    for spelled in [
+        ["decay", "d.endf", "--out", "o.json"],
+        ["decay", "d.endf", "--output", "o.json"],
+        ["decay", "d.endf", "--out=o.json", "x"],
+        ["decay", "d.endf", "--output=o.json", "x"],
+    ] {
+        let (out, inputs) = output_and_inputs(&args(&spelled)).unwrap();
+        assert_eq!(out, "o.json");
+        assert!(inputs.contains(&"d.endf".to_owned()), "{inputs:?}");
+        assert!(!inputs.contains(&"o.json".to_owned()), "{inputs:?}");
+    }
+    assert!(output_and_inputs(&args(&["decay", "d.endf"])).is_none());
+}

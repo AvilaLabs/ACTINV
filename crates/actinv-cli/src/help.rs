@@ -27,7 +27,7 @@ Move between codes
   export-openmc-mesh  export-r2s  export-r2s-joint  export-r2s-cov
 
 Check and inspect
-  validate  doctor  inspect  data list|verify|manifest  clearance
+  validate  doctor  inspect  data fetch|list|verify|manifest  clearance
 
 Build nuclear data
   build-library  build-damage  build-shielding  build-covariance
@@ -464,7 +464,7 @@ pub fn unknown(typed: &str) -> String {
 }
 
 /// Edits between two words, counting a swap of neighbouring letters as one ("rnu" is one from "run").
-fn edit_distance(a: &str, b: &str) -> usize {
+pub(crate) fn edit_distance(a: &str, b: &str) -> usize {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     let mut d = vec![vec![0usize; b.len() + 1]; a.len() + 1];
     for (i, row) in d.iter_mut().enumerate() {

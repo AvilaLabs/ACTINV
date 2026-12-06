@@ -58,6 +58,19 @@ pub const USAGE: &str = "usage: actinv import-fispact DECK.i OUT.json [--fluxes 
 
 /// Parses the `actinv import-fispact` arguments into a `CliArgs`, or returns an error message.
 pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
+    // every option but --strict, as `--name value` or `--name=value`
+    const VALUED: [&str; 9] = [
+        "--fluxes",
+        "--files",
+        "--library",
+        "--decay",
+        "--covariance",
+        "--damage",
+        "--self-shielding-table",
+        "--fission-yields",
+        "--resonance",
+    ];
+    let args = crate::flags::expand_assignments(args, &VALUED);
     let mut cli = CliArgs::default();
     let mut positional = Vec::new();
     let mut index = 0;
@@ -113,7 +126,10 @@ pub fn parse_cli(args: &[String]) -> Result<CliArgs, String> {
                 index += 1 + files.len();
                 *slot = files;
             }
-            other if other.starts_with("--") => return Err(format!("unknown option {other}")),
+            other if other.starts_with("--") => {
+                let known: Vec<&str> = VALUED.iter().copied().chain(["--strict"]).collect();
+                return Err(crate::flags::unknown_option(other, &known));
+            }
             other => {
                 positional.push(other.to_owned());
                 index += 1;
