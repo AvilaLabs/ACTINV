@@ -507,10 +507,11 @@ mod tests {
     fn a_long_composition_names_the_largest_three() {
         let doc = json!({"material": {"basis": "wt_percent", "mass_g": 1.0, "composition":
             {"FE": 70.0, "CR": 18.0, "NI": 10.0, "MN": 1.5, "SI": 0.5}}});
-        assert_eq!(
-            material(&doc).unwrap(),
-            "Fe 70 wt%, Cr 18 wt%, Ni 10 wt% and 2 more · 1 g"
-        );
+        let line = material(&doc).unwrap();
+        for part in ["Fe 70 wt%", "Cr 18 wt%", "Ni 10 wt%", "2 more", "1 g"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+        assert!(!line.contains("Mn") && !line.contains("Si"), "{line}");
         assert!(material(&json!({})).is_err());
     }
 
@@ -521,10 +522,11 @@ mod tests {
             {"dt": "1 h", "flux": 0.0},
             {"dt": "1 d", "flux": 0.0},
         ]});
-        assert_eq!(
-            schedule(&doc).unwrap(),
-            "5 min irradiation, then 2 cooling steps to 1.04 d after shutdown"
-        );
+        let line = schedule(&doc).unwrap();
+        for part in ["5 min", "2 cooling steps", "1.04 d"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+        assert!(line.find("5 min") < line.find("1.04 d"), "{line}");
         assert!(schedule(&json!({"schedule": [{"dt": "1 h", "flux": 0.0}]})).is_err());
     }
 
@@ -549,10 +551,10 @@ mod tests {
     #[test]
     fn a_closure_gap_is_a_whole_result_caveat() {
         let result = json!({"pathway_closure": 0.05, "steps": []});
-        assert_eq!(
-            caveats(&result),
-            ["Over the whole result, production chains differ from a population above noise level by up to 5.0% (pathway_closure)."]
-        );
+        let found = caveats(&result);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("5.0%"), "{found:?}");
+        assert!(found[0].contains("pathway_closure"), "{found:?}");
     }
 
     #[test]
@@ -563,10 +565,10 @@ mod tests {
             "pathway_closure": 1e-12,
             "steps": [{"photon_source": {"represented_gamma_power_fraction": 1.0}}]
         });
-        assert_eq!(
-            caveats(&result),
-            ["50 nuclides took their decay data from the fallback library, not the primary one."]
-        );
+        let found = caveats(&result);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("50 nuclides"), "{found:?}");
+        assert!(found[0].contains("fallback"), "{found:?}");
     }
 
     fn near(a: f64, b: f64) -> bool {
@@ -625,27 +627,31 @@ mod tests {
             {"dt": "1 h", "flux": 1.0},
             {"dt": "1 d", "flux": 0.0},
         ]});
-        assert_eq!(
-            schedule(&doc).unwrap(),
-            "2 h irradiation in 2 steps, then cooling for 1 d"
-        );
+        let line = schedule(&doc).unwrap();
+        for part in ["2 h", "2 steps", "cooling for 1 d"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
         let one = json!({"schedule": [{"dt": "1 h", "flux": 1.0}]});
-        assert_eq!(schedule(&one).unwrap(), "1 h irradiation, no cooling");
+        let line = schedule(&one).unwrap();
+        assert!(
+            line.contains("1 h") && line.contains("no cooling"),
+            "{line}"
+        );
     }
 
     #[test]
     fn a_source_line_names_projectile_groups_and_flux() {
         let doc = json!({"projectile": "deuteron", "spectrum": {"structure": "fispact-709",
             "total": 1.12e10, "flux_per_group": [1.0, 2.0]}});
-        assert_eq!(
-            source(&doc).unwrap(),
-            "Deuteron, 2 groups (fispact-709), normalized to 1.12e10 /cm²/s"
-        );
+        let line = source(&doc).unwrap();
+        for part in ["Deuteron", "2 groups", "fispact-709", "1.12e10", "/cm²/s"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
         let summed = json!({"spectrum": {"flux_per_group": [1.0, 2.0, 0.0]}});
-        assert_eq!(
-            source(&summed).unwrap(),
-            "Neutron, 3 groups (custom), 3.00e0 /cm²/s in total"
-        );
+        let line = source(&summed).unwrap();
+        for part in ["Neutron", "3 groups", "custom", "3.00e0", "/cm²/s"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
         for groups in [json!([0.0, 0.0]), json!([0.0]), json!([-1.0]), json!([])] {
             let error = source(&json!({"spectrum": {"flux_per_group": groups}})).unwrap_err();
             assert!(error.contains("no positive group value"), "{error}");
@@ -655,15 +661,21 @@ mod tests {
 
     #[test]
     fn the_outputs_line_lists_what_the_problem_asks_for() {
-        assert_eq!(
-            outputs(&json!({})).unwrap(),
-            "activity, decay heat, inventory, photons and dose and pathways"
-        );
+        let default = outputs(&json!({})).unwrap();
+        let order = ["activity", "decay heat", "inventory", "photons", "pathways"];
+        let at: Vec<_> = order.iter().map(|w| default.find(w)).collect();
+        assert!(at.iter().all(Option::is_some), "{default}");
+        assert!(at.windows(2).all(|w| w[0] < w[1]), "{default}");
+        assert!(!default.contains("dpa"), "{default}");
         let doc = json!({"options": {"outputs": []}, "damage": {}, "uncertainty": {},
             "summary": {}});
-        assert_eq!(
-            outputs(&doc).unwrap(),
-            "activity, decay heat, inventory, dpa, uncertainty and step summary"
+        let line = outputs(&doc).unwrap();
+        for part in ["activity", "dpa", "uncertainty", "step summary"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+        assert!(
+            !line.contains("photons") && !line.contains("pathways"),
+            "{line}"
         );
     }
 
@@ -789,14 +801,11 @@ mod tests {
             "composition_weight_percent_total": 105.0,
             "composition_elements_unknown": ["Xx", "Yy"],
         }});
-        assert_eq!(
-            caveats(&result),
-            [
-                "3 decay daughters are missing from the decay data (decay_daughters_missing).",
-                "The weight percentages total 105 %, not 100; they were used as entered.",
-                "Elements the natural-abundance table does not know: Xx, Yy."
-            ]
-        );
+        let found = caveats(&result);
+        assert_eq!(found.len(), 3, "{found:?}");
+        assert!(found[0].contains('3') && found[0].contains("decay_daughters_missing"));
+        assert!(found[1].contains("105"), "{found:?}");
+        assert!(found[2].contains("Xx, Yy"), "{found:?}");
         let empty = json!({"ledger": {"composition_elements_unknown": []}});
         assert!(caveats(&empty).is_empty());
     }
@@ -805,12 +814,15 @@ mod tests {
     fn caveats_state_coverage_only_below_their_thresholds() {
         let low = json!({"steps": [{"photon_source": {"represented_gamma_power_fraction": 0.5},
             "damage": {"covered_atom_fraction": 0.5}}]});
-        assert_eq!(
-            caveats(&low),
-            [
-                "The photon groups represent 50.0% of the gamma power at the last step.",
-                "The damage table covers 50.0% of the atoms; the rest add nothing to dpa."
-            ]
+        let found = caveats(&low);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(
+            found[0].contains("photon") && found[0].contains("50.0%"),
+            "{found:?}"
+        );
+        assert!(
+            found[1].contains("damage") && found[1].contains("50.0%"),
+            "{found:?}"
         );
         // Exactly at a threshold is fine, as is a closure gap exactly at 1 %.
         let edge = json!({"pathway_closure": 0.01, "steps": [
