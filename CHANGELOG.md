@@ -60,6 +60,11 @@
 - Mixture self-shielding computes the mixture's total cross section once per energy point, not once per nuclide,
   and walks each nuclide's grid instead of searching it. P178's Inconel 718 region (34 nuclides from pointwise tables)
   plans in 5 s instead of 70 s. Results are unchanged, byte for byte.
+- Uncertainty runs use far less memory and run faster: `actinv run` writes its result as it is produced instead of
+  building it as one string first, a band keeps only the nonzero entries of its collapsed covariance (20,672 of 126
+  million for the TENDL-2025 bracket), and a band reads only the activation rows of the targets it reaches. On
+  TENDL-2025 a one-band run peaks at 0.72 GB instead of 1.56 GB and takes 42 s instead of 58 s; a 128-band run peaks
+  at 2.6 GB instead of 4.6 GB. Results are unchanged, byte for byte.
 - Argument errors read the same everywhere: `--x needs a value`, `--x was given more than once`, and a stray word
   after a value is named as such (`unexpected 'b' after the value of --out`).
 - Problem-file errors name the file and schedule step, list the allowed units and bases, and suggest the nearest
