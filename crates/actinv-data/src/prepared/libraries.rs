@@ -1,6 +1,5 @@
 //! Compact groupwise and spectrum-collapsed library types served from prepared artifacts.
 
-use super::*;
 use crate::library::{self, flux_window, ReactionLibrary, Row};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

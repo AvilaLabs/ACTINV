@@ -2,7 +2,9 @@
 
 use super::*;
 use crate::doppler;
-use crate::resonance::{LegacyLGroup, LegacyResolved, ResonanceIsotope, ResonanceRange};
+use crate::resonance::{
+    LegacyLGroup, LegacyResolved, LegacyResonance, ResonanceIsotope, ResonanceRange,
+};
 
 fn ultra_narrow_evaluation() -> ResonanceEvaluation {
     ResonanceEvaluation {

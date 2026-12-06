@@ -1,6 +1,6 @@
 //! The page's drawing helpers: step headers, file fields and the cell, banded and facility tables.
 use super::{
-    state::{CellRow, Limit, MeshRun, MeshState},
+    state::{CellRow, MeshRun, MeshState},
     Context,
 };
 use crate::model;

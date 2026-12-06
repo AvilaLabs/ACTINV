@@ -82,7 +82,7 @@ fn read_bounded(path: &Path) -> Option<Vec<u8>> {
 }
 
 /// A JSON file of at most `MAX_PROGRESS_BYTES`; `None` when it is larger, unreadable or not JSON.
-fn read_bounded_json(path: &Path) -> Option<Value> {
+pub(super) fn read_bounded_json(path: &Path) -> Option<Value> {
     let bytes = read_bounded(path)?;
     if bytes.len() as u64 >= MAX_PROGRESS_BYTES {
         return None;
