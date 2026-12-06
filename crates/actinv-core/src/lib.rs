@@ -24,6 +24,13 @@
 pub mod chain;
 pub mod clearance;
 pub mod clock;
+#[allow(
+    clippy::explicit_iter_loop,
+    clippy::use_self,
+    clippy::if_not_else,
+    clippy::uninlined_format_args,
+    reason = "byte-identical to the solver source the fusion-isotope-001 receipt hashes (results/fusion-isotope-001); edit only with a re-seated receipt"
+)]
 pub mod cram;
 pub mod cram_coeffs;
 pub mod damage;
@@ -55,6 +62,13 @@ pub mod run;
 pub mod sample_stats;
 pub mod shielding;
 pub mod source_adapter;
+#[allow(
+    clippy::explicit_iter_loop,
+    clippy::use_self,
+    clippy::if_not_else,
+    clippy::uninlined_format_args,
+    reason = "byte-identical to the solver source the fusion-isotope-001 receipt hashes (results/fusion-isotope-001); edit only with a re-seated receipt"
+)]
 pub mod sparse;
 pub mod spec;
 pub mod study;

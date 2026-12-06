@@ -3,16 +3,12 @@
 use crate::sparse::{lu, Csc};
 use num_complex::Complex64 as C64;
 
-/// CRAM coefficients in incomplete-partial-fraction form: the constant `alpha0` and the paired
-/// `theta` and `alpha` complex vectors.
 pub struct Cram {
     pub alpha0: f64,
     pub theta: Vec<C64>,
     pub alpha: Vec<C64>,
 }
 
-/// The result of a tangent-propagating CRAM step: the state, one tangent vector per direction, and
-/// the largest LU fill seen.
 pub struct TangentStep {
     pub state: Vec<f64>,
     pub tangents: Vec<Vec<f64>>,
@@ -35,7 +31,7 @@ pub fn step(a: &Csc, n0: &[f64], dt: f64, c: &Cram) -> Result<(Vec<f64>, usize),
             y[i] += 2.0 * (al * z[i]).re;
         }
     }
-    for v in &mut y {
+    for v in y.iter_mut() {
         *v *= c.alpha0;
     }
     Ok((y, max_fill))
@@ -126,7 +122,7 @@ pub fn step_multi(a: &Csc, cols: &[Vec<f64>], dt: f64, c: &Cram) -> Result<Vec<V
     for (th, al) in c.theta.iter().zip(c.alpha.iter()) {
         let m = a.scale_shift(C64::new(dt, 0.0), -*th);
         let f = lu(&m)?;
-        for y in &mut ys {
+        for y in ys.iter_mut() {
             let b: Vec<C64> = y.iter().map(|v| C64::new(*v, 0.0)).collect();
             let z = f.solve_refined(&m, &b)?;
             for i in 0..n {
@@ -134,7 +130,7 @@ pub fn step_multi(a: &Csc, cols: &[Vec<f64>], dt: f64, c: &Cram) -> Result<Vec<V
             }
         }
     }
-    for y in &mut ys {
+    for y in ys.iter_mut() {
         for v in y.iter_mut() {
             *v *= c.alpha0;
         }
