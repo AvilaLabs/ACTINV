@@ -41,12 +41,17 @@ use std::sync::{Mutex, OnceLock};
 
 mod activation_library;
 mod cache;
+mod certificate_blocks;
+mod completeness_audit;
 mod data_files;
 mod design_report;
 mod execute;
+mod ledger_blocks;
+mod pathway_outputs;
 mod prepare;
 mod prepared_run;
 mod run_result;
+mod screening;
 mod sensitivity_reports;
 mod step_uncertainty;
 
