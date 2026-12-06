@@ -83,3 +83,6 @@ pub mod waste_intrusion;
 
 #[cfg(test)]
 mod waste_verification_tests;
+
+#[cfg(test)]
+mod sparse_property_tests;

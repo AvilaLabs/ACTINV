@@ -30,3 +30,6 @@ path = "src/bin/fission_probe.rs"
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+proptest = { version = "1.12", default-features = false, features = ["std"] }

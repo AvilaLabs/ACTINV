@@ -540,3 +540,6 @@ mod tests {
         assert_eq!(fields(&unicode), [""; 6]);
     }
 }
+
+#[cfg(test)]
+mod property_tests;

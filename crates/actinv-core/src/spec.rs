@@ -1355,3 +1355,6 @@ mod p140_sg_tests;
 #[cfg(test)]
 #[path = "spec/tests/photon_option_tests.rs"]
 mod photon_option_tests;
+#[cfg(test)]
+#[path = "spec/tests/property_tests.rs"]
+mod property_tests;

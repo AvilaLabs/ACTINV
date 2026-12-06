@@ -489,3 +489,6 @@ mod tests {
         assert!(material_atoms_per_gram(&mixed, "atom_fraction", &HashMap::new()).is_err());
     }
 }
+
+#[cfg(test)]
+mod property_tests;
