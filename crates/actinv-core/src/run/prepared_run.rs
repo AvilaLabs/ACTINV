@@ -88,6 +88,8 @@ pub struct PreparedRun {
     pub(super) shielding: Option<PreparedShielding>,
     /// Libraries named by schedule-step overrides, in order of first use (empty without overrides).
     pub(super) step_libraries: Vec<PreparedStepLibrary>,
+    /// The activation-library rows an uncertainty setup last read (see `uncertainty_rows`); empty until one runs.
+    pub(super) uncertainty_rows: Mutex<Option<std::sync::Arc<super::row_subset::RowSubset>>>,
 }
 
 /// P125 spontaneous-fission inputs, resolved at preparation. The yields are already routed in

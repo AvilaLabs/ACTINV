@@ -1,4 +1,5 @@
 //! Stage 8 of a run: the uncertainty runtime — collapsed covariance channels, their submatrix directions and the depletion table's loss covariance — built when the spec requests uncertainty and the library carries covariance.
+use super::row_subset::RowSubset;
 use super::*;
 
 /// Sparse directions of one spectrum's reaction derivatives, keyed by library row.
@@ -6,10 +7,10 @@ pub(super) type DirectionMap = BTreeMap<usize, Vec<(usize, usize, C64)>>;
 /// Sparse directions of the independent fission yields, keyed by (parent ZA, parent LISO,
 /// product ZA, product LISO).
 pub(super) type YieldTangents = BTreeMap<(i32, i32, i32, i32), Vec<(usize, usize, C64)>>;
-/// Builds the flux channel's parameters and directions from a dense library and the base
-/// spectrum's derivative directions.
+/// Builds the flux channel's parameters and directions from the rows read for uncertainty and the
+/// base spectrum's derivative directions, keyed by full-library row.
 pub(super) type FluxChannelBuilder<'a> = dyn Fn(
-        &library::Library,
+        &RowSubset,
         &BTreeMap<usize, Vec<(usize, usize, C64)>>,
     ) -> Result<(Vec<FluxParameter>, Vec<Csc>), String>
     + 'a;
@@ -77,9 +78,11 @@ impl PreparedRun {
                     .collect::<BTreeSet<usize>>()
                     .into_iter()
                     .collect();
-                let dense_library = lib.dense().ok_or(
-                    "uncertainty propagation requires the verified dense activation library",
-                )?;
+                let covered_targets: BTreeSet<usize> = active_rows
+                    .iter()
+                    .map(|&row| lib.rows()[row].target)
+                    .collect();
+                let row_subset = self.uncertainty_rows(&covered_targets)?;
                 // When self-shielding is active the depletion folds per-group
                 // scale factors into each row's collapsed cross section; the
                 // covariance must collapse under the same per-row weights so
@@ -88,7 +91,7 @@ impl PreparedRun {
                     let Some(plan) = shield_plan.as_ref() else {
                         return 1.0;
                     };
-                    let descriptor = dense_library.rows[row];
+                    let descriptor = lib.rows()[row];
                     let Some(&(za, liso)) = lib_targets.get(descriptor.target) else {
                         return 1.0;
                     };
@@ -99,12 +102,25 @@ impl PreparedRun {
                 let phis: Vec<&[f64]> = std::iter::once(phi)
                     .chain(extra_spectra.iter().copied())
                     .collect();
+                // The collapse runs on the rows read for it, numbered from zero; its row
+                // numbers go back to the full library's before anything else sees them.
+                let active_subset_rows = active_rows
+                    .iter()
+                    .map(|&row| row_subset.to_subset(row))
+                    .collect::<Result<Vec<usize>, String>>()?;
                 let mut collapsed = prepared.library.collapse_weighted_multi_sparse(
-                    dense_library,
+                    &row_subset.library,
                     &phis,
-                    &active_rows,
-                    &row_scale,
+                    &active_subset_rows,
+                    &|row, group| row_scale(row_subset.to_original(row), group),
                 )?;
+                for row in collapsed
+                    .row_indices
+                    .iter_mut()
+                    .chain(&mut collapsed.uncovered_rows)
+                {
+                    *row = row_subset.to_original(*row);
+                }
                 let n_covered_rows = collapsed
                     .row_indices
                     .iter()
@@ -398,7 +414,7 @@ impl PreparedRun {
                     }
                 }
                 let (flux_parameters, flux_directions) =
-                    build_flux_channel(dense_library, &derivative_subs[0])?;
+                    build_flux_channel(&row_subset, &derivative_subs[0])?;
                 for direction in flux_directions {
                     directions.push(direction);
                     parameter_spectrum.push(Some(0));
@@ -469,11 +485,13 @@ impl PreparedRun {
             (None, Some(options)) => {
                 // P93 flux-only mode: `spec.validate()` guarantees
                 // `channels == ["flux"]` whenever covariance is absent.
-                let dense_library = lib.dense().ok_or(
-                    "uncertainty propagation requires the verified dense activation library",
-                )?;
+                let covered_targets: BTreeSet<usize> = derivative_subs[0]
+                    .keys()
+                    .map(|&row| lib.rows()[row].target)
+                    .collect();
+                let row_subset = self.uncertainty_rows(&covered_targets)?;
                 let (flux_parameters, flux_directions) =
-                    build_flux_channel(dense_library, &derivative_subs[0])?;
+                    build_flux_channel(&row_subset, &derivative_subs[0])?;
                 let mut directions = Vec::with_capacity(flux_parameters.len());
                 let mut parameter_spectrum = Vec::with_capacity(flux_parameters.len());
                 for direction in flux_directions {

@@ -567,7 +567,7 @@ impl PreparedRun {
             None
         };
         let build_flux_channel =
-            |dense_library: &library::Library,
+            |row_subset: &super::row_subset::RowSubset,
              derivative_sub_base: &BTreeMap<usize, Vec<(usize, usize, C64)>>|
              -> Result<(Vec<FluxParameter>, Vec<Csc>), String> {
                 if !flux_channel_requested {
@@ -582,15 +582,21 @@ impl PreparedRun {
                         weights: weights.clone(),
                     },
                     _ => FluxInputGroups::Identity {
-                        boundaries_ev: dense_library.boundaries_ev(),
+                        boundaries_ev: row_subset.library.boundaries_ev(),
                         flux_per_group: phi,
                         relative_error,
                         descending: spec.spectrum.descending,
                     },
                 };
+                // The directions are keyed by full-library row; the rows read for the flux
+                // channel are numbered from zero, in the same order.
+                let derivative_sub_base = derivative_sub_base
+                    .iter()
+                    .map(|(&row, entries)| Ok((row_subset.to_subset(row)?, entries.clone())))
+                    .collect::<Result<BTreeMap<usize, Vec<(usize, usize, C64)>>, String>>()?;
                 build_flux_parameters(
-                    derivative_sub_base,
-                    dense_library,
+                    &derivative_sub_base,
+                    &row_subset.library,
                     lib_targets,
                     shield_plan.as_ref(),
                     m,

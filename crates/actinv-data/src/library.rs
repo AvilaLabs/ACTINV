@@ -736,22 +736,50 @@ pub fn read_npz_targets(
     path: &str,
     targets: &std::collections::BTreeSet<usize>,
 ) -> Result<Library, String> {
-    let mut archive = open_npz(path)?;
-    let all_rows = read_rows(&mut archive)?;
-    let selected: Vec<bool> = all_rows
-        .iter()
-        .map(|row| targets.contains(&row.target))
-        .collect();
-    let rows: Vec<Row> = all_rows
-        .into_iter()
-        .filter(|row| targets.contains(&row.target))
-        .collect();
+    Ok(read_target_subset(open_npz(path)?, targets, false)?.library)
+}
 
-    let member = archive
-        .by_name("sig.npy")
-        .map_err(|error| error.to_string())?;
-    let member_size = member.size();
-    let mut reader = BufReader::with_capacity(64 * 1024, member);
+/// The rows of a library that belong to chosen targets, kept whole and in their original order, and the original
+/// row number of each kept row.
+#[derive(Clone, Debug)]
+pub struct TargetSubset {
+    /// The kept rows, renumbered from zero: row `i` here is row `original_row[i]` of the full library.
+    pub library: Library,
+    /// For each kept row, its row number in the full library, ascending.
+    pub original_row: Vec<usize>,
+}
+
+/// [`read_npz_targets`] that also reports the original row numbers, for an NPZ the caller has already matched
+/// against its declared SHA-256 as [`read_npz_after_sha256_verification`] requires. The kept values are checked
+/// exactly as the full read checks them.
+pub fn read_npz_target_subset_after_sha256_verification(
+    path: &str,
+    targets: &std::collections::BTreeSet<usize>,
+) -> Result<TargetSubset, String> {
+    read_target_subset(open_npz(path)?, targets, true)
+}
+
+/// [`read_npz_targets`] over an in-memory NPZ buffer, reporting the original row numbers. The ZIP CRC-32 of every
+/// member is checked.
+pub fn read_npz_target_subset_bytes(
+    bytes: &[u8],
+    targets: &std::collections::BTreeSet<usize>,
+) -> Result<TargetSubset, String> {
+    read_target_subset(
+        open_npz_reader(std::io::Cursor::new(bytes))?,
+        targets,
+        false,
+    )
+}
+
+/// Decode `sig.npy`, keeping only the rows flagged in `selected`; every kept value must be finite and nonnegative.
+fn decode_sig_selected(
+    reader: impl Read,
+    member_size: u64,
+    selected: &[bool],
+    kept_rows: usize,
+) -> Result<(Vec<f64>, usize), String> {
+    let mut reader = BufReader::with_capacity(64 * 1024, reader);
     let header = read_npy_header(&mut reader)?;
     if header.dtype != NpyDtype::F64 || header.shape.len() != 2 || header.shape[0] != selected.len()
     {
@@ -768,12 +796,12 @@ pub fn read_npz_targets(
     let mut raw_row = vec![0u8; row_bytes];
     let mut sig = Vec::new();
     sig.try_reserve_exact(
-        rows.len()
+        kept_rows
             .checked_mul(ngroups)
             .ok_or("selected target dimensions overflow")?,
     )
     .map_err(|error| format!("cannot allocate selected target groups: {error}"))?;
-    for keep in selected {
+    for &keep in selected {
         reader
             .read_exact(&mut raw_row)
             .map_err(|error| format!("truncated sig.npy row: {error}"))?;
@@ -791,8 +819,49 @@ pub fn read_npz_targets(
         }
     }
     ensure_eof(&mut reader, "sig.npy")?;
-    drop(reader);
-    let bounds = read_bounds(&mut archive, ngroups)?;
+    Ok((sig, ngroups))
+}
+
+/// Stream an archive and keep the requested targets' rows. With `after_sha256_verified` the members are read as in
+/// [`read_npz_after_sha256_verification`], without the CRC-32 pass; otherwise the ZIP CRC-32 is checked.
+fn read_target_subset<R: Read + Seek>(
+    mut archive: zip::ZipArchive<R>,
+    targets: &std::collections::BTreeSet<usize>,
+    after_sha256_verified: bool,
+) -> Result<TargetSubset, String> {
+    let all_rows = if after_sha256_verified {
+        let (reader, size) = sha256_verified_member(&mut archive, "rows.npy")?;
+        decode_rows(reader, size)?
+    } else {
+        read_rows(&mut archive)?
+    };
+    let selected: Vec<bool> = all_rows
+        .iter()
+        .map(|row| targets.contains(&row.target))
+        .collect();
+    let original_row: Vec<usize> = selected
+        .iter()
+        .enumerate()
+        .filter_map(|(index, keep)| keep.then_some(index))
+        .collect();
+    let rows: Vec<Row> = original_row.iter().map(|&index| all_rows[index]).collect();
+    drop(all_rows);
+    let (sig, ngroups) = if after_sha256_verified {
+        let (reader, size) = sha256_verified_member(&mut archive, "sig.npy")?;
+        decode_sig_selected(reader, size, &selected, rows.len())?
+    } else {
+        let member = archive
+            .by_name("sig.npy")
+            .map_err(|error| error.to_string())?;
+        let size = member.size();
+        decode_sig_selected(member, size, &selected, rows.len())?
+    };
+    let bounds = if after_sha256_verified {
+        let (reader, size) = sha256_verified_member(&mut archive, "bounds.npy")?;
+        decode_bounds(reader, size, ngroups)?
+    } else {
+        read_bounds(&mut archive, ngroups)?
+    };
     let library = Library {
         rows,
         sig,
@@ -800,7 +869,10 @@ pub fn read_npz_targets(
         bounds,
     };
     library.validate_structure()?;
-    Ok(library)
+    Ok(TargetSubset {
+        library,
+        original_row,
+    })
 }
 
 /// Stream an NPZ and retain only one target's rows.
@@ -1259,5 +1331,63 @@ mod tests {
         assert_eq!(selected.sig, library.sig);
         std::fs::remove_file(first).unwrap();
         std::fs::remove_file(second).unwrap();
+    }
+
+    #[test]
+    fn target_subset_keeps_whole_targets_in_order_with_original_row_numbers() {
+        let row = |target, mt| Row {
+            target,
+            mt,
+            zap: -1,
+            lfs: 0,
+            lmf: 3,
+        };
+        let library = Library {
+            rows: vec![
+                row(0, 102),
+                row(2, 16),
+                row(1, 102),
+                row(2, 102),
+                row(0, 16),
+            ],
+            sig: (0..10).map(|value| f64::from(value) * 0.5 + 0.1).collect(),
+            ngroups: 2,
+            bounds: vec![1.0, 2.0, 4.0],
+        };
+        let bytes = npz_bytes(&library).unwrap();
+        let targets = std::collections::BTreeSet::from([0, 2]);
+        let subset = read_npz_target_subset_bytes(&bytes, &targets).unwrap();
+        assert_eq!(subset.original_row, vec![0, 1, 3, 4]);
+        assert_eq!(subset.library.bounds, library.bounds);
+        for (kept, &original) in subset.original_row.iter().enumerate() {
+            assert_eq!(subset.library.rows[kept], library.rows[original]);
+            for (a, b) in subset
+                .library
+                .sigma(kept)
+                .iter()
+                .zip(library.sigma(original))
+            {
+                assert_eq!(a.to_bits(), b.to_bits());
+            }
+        }
+        // The verified-file reader keeps the same rows and bits as the CRC-checked reader.
+        let path = std::env::temp_dir().join(format!(
+            "actinv-library-subset-{}-{}.npz",
+            std::process::id(),
+            std::thread::current().name().unwrap_or("test")
+        ));
+        write_npz(&path, &library).unwrap();
+        let verified =
+            read_npz_target_subset_after_sha256_verification(path.to_str().unwrap(), &targets)
+                .unwrap();
+        std::fs::remove_file(path).unwrap();
+        assert_eq!(verified.original_row, subset.original_row);
+        assert_eq!(verified.library.rows, subset.library.rows);
+        assert_eq!(verified.library.sig, subset.library.sig);
+        // No target selected: an empty library with the group structure intact.
+        let none =
+            read_npz_target_subset_bytes(&bytes, &std::collections::BTreeSet::new()).unwrap();
+        assert!(none.original_row.is_empty() && none.library.sig.is_empty());
+        assert_eq!(none.library.ngroups, 2);
     }
 }

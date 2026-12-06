@@ -121,6 +121,7 @@ fn prepared(radioactive: bool) -> PreparedRun {
         damage: None,
         shielding: None,
         step_libraries: Vec::new(),
+        uncertainty_rows: Mutex::default(),
     }
 }
 

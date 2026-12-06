@@ -503,13 +503,7 @@ impl PreparedRun {
             // spectrum-collapsed artifact keeps only one value per row.
             let collapse = collapse_flux
                 .filter(|_| shielding.is_none() && fission_options.energy != "rate_weighted");
-            load_activation_library(
-                &library_ref.path,
-                &library_sha,
-                &index_sha,
-                uncertainty_options.is_some(),
-                collapse,
-            )?
+            load_activation_library(&library_ref.path, &library_sha, &index_sha, collapse)?
         };
         profiler.finish("activation_read_validation", activation_started);
 
@@ -776,6 +770,7 @@ impl PreparedRun {
             damage,
             shielding,
             step_libraries: Vec::new(),
+            uncertainty_rows: Mutex::default(),
         })
     }
 
@@ -811,8 +806,7 @@ impl PreparedRun {
             .get("groups")
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned);
-        let library =
-            load_activation_library(&reference.path, &library_sha, &index_sha, false, None)?;
+        let library = load_activation_library(&reference.path, &library_sha, &index_sha, None)?;
         let index_projectile = match index.get("projectile") {
             None | Some(serde_json::Value::Null) => Projectile::Neutron,
             Some(serde_json::Value::String(value)) => Projectile::parse(value)?,

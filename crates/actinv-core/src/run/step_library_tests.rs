@@ -154,6 +154,7 @@ fn prepared(with_step_library: bool) -> PreparedRun {
         damage: None,
         shielding: None,
         step_libraries,
+        uncertainty_rows: Mutex::default(),
     }
 }
 

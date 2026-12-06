@@ -59,6 +59,7 @@ mod prepared_run;
 mod prune;
 mod reaction_assembly;
 mod restrict;
+mod row_subset;
 mod run_result;
 mod screening;
 mod sensitivity_reports;

@@ -119,6 +119,7 @@ fn prepared_run(spontaneous: Option<PreparedSpontaneous>) -> PreparedRun {
         damage: None,
         shielding: None,
         step_libraries: Vec::new(),
+        uncertainty_rows: Mutex::default(),
     }
 }
 

@@ -47,35 +47,26 @@ pub(crate) fn library_index_target_keys(
 }
 
 /// The activation library `path` names: from memory while a run's inputs are held there, else
-/// through the prepared cache. `dense` keeps every original row as stored (uncertainty
-/// propagation); `collapse` is the run's spectrum when the exact one-group collapse applies.
+/// through the prepared cache. `collapse` is the run's spectrum when the exact one-group collapse applies.
+/// Uncertainty propagation reads the rows it needs from the file itself (see `uncertainty_rows`).
 pub(super) fn load_activation_library(
     path: &str,
     library_sha: &str,
     index_sha: &str,
-    dense: bool,
     collapse: Option<&[f64]>,
 ) -> Result<ActivationLibrary, String> {
     if let Some(inputs) = memory_input(path) {
         let inputs = inputs?;
         let bytes = &inputs[path];
-        return Ok(if dense {
-            ActivationLibrary::Dense(library::read_npz_bytes(bytes)?)
-        } else {
-            let groupwise = prepared_data::prepare_groupwise_from_npz_bytes(bytes)?;
-            match collapse {
-                Some(phi) => {
-                    ActivationLibrary::Collapsed(prepared_data::collapse_prepared(&groupwise, phi)?)
-                }
-                None => ActivationLibrary::Groupwise(groupwise),
+        let groupwise = prepared_data::prepare_groupwise_from_npz_bytes(bytes)?;
+        return Ok(match collapse {
+            Some(phi) => {
+                ActivationLibrary::Collapsed(prepared_data::collapse_prepared(&groupwise, phi)?)
             }
+            None => ActivationLibrary::Groupwise(groupwise),
         });
     }
-    Ok(if dense {
-        // Covariance propagation still indexes the original dense rows directly. The complete NPZ matched its
-        // computed (and, when supplied, declared) SHA-256 above, so member CRC work is redundant.
-        ActivationLibrary::Dense(library::read_npz_after_sha256_verification(path)?)
-    } else if let Some(phi) = collapse {
+    Ok(if let Some(phi) = collapse {
         ActivationLibrary::Collapsed(
             prepared_data::load_or_prepare_collapsed_after_sha256_verification(
                 path,
@@ -167,6 +158,14 @@ pub(super) struct SelectedFissionYields {
 }
 
 pub(super) enum ActivationLibrary {
+    /// Every row's group cross sections as stored; a library built in memory (the run itself no longer loads one).
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "only tests build a run on an in-memory dense library"
+        )
+    )]
     Dense(library::Library),
     Groupwise(prepared_data::PreparedLibrary),
     Collapsed(prepared_data::CollapsedLibrary),

@@ -109,6 +109,7 @@ fn synthetic_gas_prepared(mode: &str) -> (Spec, PreparedRun) {
         damage: None,
         shielding: None,
         step_libraries: Vec::new(),
+        uncertainty_rows: Mutex::default(),
     };
     (spec, prepared)
 }
@@ -767,6 +768,7 @@ fn synthetic_decay_only_prepared(overrides: serde_json::Value) -> (Spec, Prepare
         damage: None,
         shielding: None,
         step_libraries: Vec::new(),
+        uncertainty_rows: Mutex::default(),
     };
     (spec, prepared)
 }
