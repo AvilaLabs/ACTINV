@@ -30,198 +30,17 @@ impl PreparedRun {
         let n_fallback = self.decay_nuclides_from_fallback;
         let ch = &self.chain;
         let decay_only = lib.is_absent();
-        // ---- P43 option perturbations (nonlinear sampling). These are
-        // ordinary spec options, so perturbed samples share one prepared
-        // run: the maps are applied to a scaled view of the decay data
-        // and to the effective yields, never to the prepared inputs.
-        let mut decay_factors: BTreeMap<(i32, i32), f64> = spec
-            .options
-            .decay_scale
-            .iter()
-            .flatten()
-            .map(|(name, factor)| {
-                let key = match actinv_data::composition::material_key(name) {
-                    Ok(actinv_data::composition::MaterialKey::Nuclide { za, liso, .. }) => {
-                        (za, liso)
-                    }
-                    _ => {
-                        return Err(format!(
-                            "decay_scale key '{name}' must be an explicit nuclide"
-                        ))
-                    }
-                };
-                if !factor.is_finite() || *factor <= 0.0 {
-                    return Err(format!("decay_scale['{name}'] must be finite and positive"));
-                }
-                Ok((key, *factor))
-            })
-            .collect::<Result<_, String>>()?;
-        // ---- named half-life overrides (P124, OVER ALAM/ADLAM). A new half-life replaces the
-        // datum exactly as a decay_scale factor of (datum / new) would, so it rides the same
-        // scaled decay view; `half_life_uncertainty` replaces the decay channel's relative sigma.
-        let mut override_ledger: Vec<serde_json::Value> = Vec::new();
-        let mut decay_relative_overrides: BTreeMap<(i32, i32), f64> = BTreeMap::new();
-        for item in &spec.overrides {
-            let key = match item.kind.as_str() {
-                "half_life" | "half_life_uncertainty" => {
-                    crate::overrides::nuclide_key(&item.nuclide)?
-                }
-                _ => continue,
-            };
-            let datum = self.nuclides.get(&key).ok_or_else(|| {
-                format!(
-                    "override {} '{}' names a nuclide absent from the decay data",
-                    item.kind, item.nuclide
-                )
-            })?;
-            if datum.lambda() <= 0.0 {
-                return Err(format!(
-                    "override {} '{}' names a stable nuclide",
-                    item.kind, item.nuclide
-                ));
-            }
-            if item.kind == "half_life" {
-                let seconds = item.half_life_seconds()?;
-                *decay_factors.entry(key).or_insert(1.0) *= datum.half_life / seconds;
-                override_ledger.push(serde_json::json!({
-                    "nuclide": item.nuclide,
-                    "kind": item.kind,
-                    "value": item.value,
-                    "units": item.units,
-                    "half_life_s": seconds,
-                    "library_half_life_s": datum.half_life,
-                }));
-            } else {
-                decay_relative_overrides.insert(key, item.value);
-                override_ledger.push(serde_json::json!({
-                    "nuclide": item.nuclide,
-                    "kind": item.kind,
-                    "relative_standard_uncertainty": item.value,
-                }));
-            }
-        }
-        let yield_factors: BTreeMap<(i32, i32, i32, i32), f64> = spec
-            .options
-            .yield_scale
-            .iter()
-            .flatten()
-            .map(|(name, factor)| {
-                let (parent_raw, product_raw) = name.split_once(':').ok_or_else(|| {
-                    format!("yield_scale key '{name}' must be '<parent>:<product>' nuclide names")
-                })?;
-                let parse = |raw: &str| match actinv_data::composition::material_key(raw) {
-                    Ok(actinv_data::composition::MaterialKey::Nuclide { za, liso, .. }) => {
-                        Ok((za, liso))
-                    }
-                    _ => Err(format!(
-                        "yield_scale key '{raw}' must be an explicit nuclide"
-                    )),
-                };
-                if !factor.is_finite() || *factor <= 0.0 {
-                    return Err(format!("yield_scale['{name}'] must be finite and positive"));
-                }
-                let (pza, pliso) = parse(parent_raw)?;
-                let (dza, dliso) = parse(product_raw)?;
-                Ok(((pza, pliso, dza, dliso), *factor))
-            })
-            .collect::<Result<_, String>>()?;
-        // Without decay_scale the prepared table is used as is; cloning it cost ~10 ms per mesh
-        // cell (P81).
-        let mut nuclides_scaled = (!decay_factors.is_empty()).then(|| self.nuclides.clone());
-        for (key, factor) in &decay_factors {
-            match ch.index.get(key) {
-                None => {
-                    return Err(format!(
-                        "decay_scale nuclide '{}' is not in the decay chain",
-                        name_of(key.0, key.1)
-                    ))
-                }
-                Some(&i) if ch.lambda[i] <= 0.0 => {
-                    return Err(format!(
-                        "decay_scale nuclide '{}' is stable",
-                        name_of(key.0, key.1)
-                    ))
-                }
-                _ => {}
-            }
-            if let Some(nu) = nuclides_scaled
-                .as_mut()
-                .and_then(|table| table.get_mut(key))
-            {
-                nu.half_life /= *factor;
-            }
-        }
+        let super::decay_setup::DecaySetup {
+            decay_factors,
+            decay_relative_overrides,
+            mut override_ledger,
+            yield_factors,
+            nuclides_scaled,
+            decay_edges,
+            lambda_eff,
+        } = self.decay_setup(spec, physical, lib, ch, decay_only)?;
+        // The decay data the solve uses: the scaled copy when a perturbation made one.
         let nuclides = nuclides_scaled.as_ref().unwrap_or(&self.nuclides);
-        let decay_edges: Vec<(usize, usize, f64)> = if decay_factors.is_empty() {
-            ch.decay.clone()
-        } else {
-            let col_factors: HashMap<usize, f64> = decay_factors
-                .iter()
-                .filter_map(|(key, factor)| ch.index.get(key).map(|&i| (i, *factor)))
-                .collect();
-            ch.decay
-                .iter()
-                .map(|&(r, c, v)| (r, c, v * col_factors.get(&c).copied().unwrap_or(1.0)))
-                .collect()
-        };
-        // Effective per-state decay constants. Derivative directions are
-        // stored as edge_value / lambda_parent: with scaled edges
-        // (v_eff = f * v_nom) the scaled lambda keeps the entries exact
-        // branching weights (v_eff / lambda_eff = v_nom / lambda_nom).
-        let lambda_eff: Vec<f64> = if decay_factors.is_empty() {
-            ch.lambda.clone()
-        } else {
-            let mut l = ch.lambda.clone();
-            for (key, factor) in &decay_factors {
-                if let Some(&i) = ch.index.get(key) {
-                    l[i] *= *factor;
-                }
-            }
-            l
-        };
-        // A decay-only run (P124) has no library groups to agree with.
-        if !decay_only {
-            // the solver's flux: the supplied groups, or `spectrum.rebin`'s conversion onto the
-            // library's structure
-            let spectrum_groups = physical.flux.values().len();
-            if lib.group_count() != spectrum_groups {
-                if spec.spectrum.is_placeholder() {
-                    return Err(format!(
-                        "spectrum is required when a library is given: the spec declares no \
-                         spectrum, and activation library '{}' has {} groups",
-                        self.library_path,
-                        lib.group_count()
-                    ));
-                }
-                return Err(format!(
-                    "spectrum has {} groups but activation library has {}",
-                    spectrum_groups,
-                    lib.group_count()
-                ));
-            }
-            let declared_boundaries = match &spec.spectrum.rebin {
-                // the conversion's destination is the named structure
-                Some(_) => GroupStructure::resolve_named(&spec.spectrum.structure)?
-                    .map(|destination| destination.boundaries_ev),
-                None => spec.spectrum.boundaries_eV.clone(),
-            };
-            if let Some(boundaries) = &declared_boundaries {
-                if boundaries.len() != lib.boundaries_ev().len()
-                    || boundaries
-                        .iter()
-                        .zip(lib.boundaries_ev())
-                        .any(|(declared, stored)| {
-                            (declared - stored).abs()
-                                > 1e-12 * declared.abs().max(stored.abs()).max(1.0)
-                        })
-                {
-                    return Err(
-                        "custom spectrum boundaries do not match the activation library boundaries"
-                            .into(),
-                    );
-                }
-            }
-        }
         // ---- material
         let composition_total: f64 = spec.material.composition.values().sum();
         let (bulk_inv, cdiag) = composition::material_atoms_per_gram(
@@ -240,103 +59,26 @@ impl PreparedRun {
         };
         let phi = physical.flux.values();
         lib.validate_flux(phi)?;
-        // ---- self-shielding (P19): the plan is fixed once per run — effective
-        // dilution comes from the declared material composition, not evolved
-        // inventories, and the spec temperature selects the table row.
-        let shield_plan = match &self.shielding {
-            Some(prepared) => {
-                if let Some(table) = &prepared.table {
-                    if table.boundaries_eV() != lib.boundaries_ev() {
-                        return Err(
-                            "self-shielding table boundaries_eV do not match the activation library boundaries"
-                                .into(),
-                        );
-                    }
-                }
-                Some(crate::shielding::ShieldPlan::build(
-                    prepared.table.as_ref(),
-                    prepared.geometry.as_ref(),
-                    prepared.mixture.as_ref(),
-                    &prepared.options,
-                    &bulk_inv,
-                    lib.boundaries_ev(),
-                    spec.material.density_g_cm3,
-                    self.temperature_K.get(),
-                    spec.options.require_shielding_complete,
-                )?)
-            }
-            None => None,
-        };
-        let fixed_fission_energy_ev = physical.fixed_fission_energy.map(|energy| energy.get());
-        let selected_yields = self.select_fission_yields(
-            spec,
+        let super::collapse_inputs::CollapseInputs {
+            shield_plan,
             fixed_fission_energy_ev,
+            effective_fission_yields,
+            fission_yield_selection,
+            mut fission_yield_weights,
+            mut led,
+            want_depletion,
+            depletion_columns,
+            rate_scales,
+        } = self.collapse_inputs(
+            spec,
+            physical,
             lib,
             lib_targets,
+            ch,
             phi,
+            &bulk_inv,
             &yield_factors,
         )?;
-        let effective_fission_yields = selected_yields.effective;
-        let fission_yield_selection = selected_yields.selection;
-        let mut fission_yield_weights = selected_yields.weights;
-        for &(pza, pliso, ..) in yield_factors.keys() {
-            if !effective_fission_yields.contains_key(&(pza, pliso)) {
-                return Err(format!(
-                    "yield_scale parent '{}' has no effective fission yields",
-                    name_of(pza, pliso)
-                ));
-            }
-        }
-        let mut led = RateLedger::default();
-        // P153: parents with a yield file that `fission_yields.parents` deselects send their fission to leakage
-        if spec.fission_yields.parents.is_some() {
-            led.fission_unselected_parents = self
-                .fission_yields
-                .keys()
-                .copied()
-                .filter(|&parent| !spec.fission_yields.selects(parent))
-                .collect();
-        }
-        // FISPACT-II DEPLETION: the initial nuclides the table follows, and the loss rows the
-        // rate assembly records for them (the solver's own collapsed rates; nothing is
-        // recomputed). Present only when `summary.depletion` is true.
-        let want_depletion = spec
-            .summary
-            .as_ref()
-            .is_some_and(|options| options.depletion);
-        let depletion_columns: Vec<(usize, (i32, i32), f64)> = if want_depletion {
-            bulk_inv
-                .iter()
-                .filter(|(_, atoms)| **atoms > 0.0)
-                .filter_map(|(&key, &atoms)| ch.index.get(&key).map(|&column| (column, key, atoms)))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        if want_depletion {
-            led.record_loss_columns = Some(depletion_columns.iter().map(|c| c.0).collect());
-        }
-        let rate_scales: Option<std::collections::HashMap<usize, f64>> = spec
-            .options
-            .rate_scale
-            .as_ref()
-            .map(|m| {
-                m.iter()
-                    .map(|(k, v)| {
-                        let row = k
-                            .parse::<usize>()
-                            .map_err(|_| format!("rate_scale key '{k}' is not a row index"))?;
-                        if !v.is_finite() || *v <= 0.0 {
-                            return Err(format!("rate_scale['{k}'] must be finite and positive"));
-                        }
-                        if row >= lib.rows().len() {
-                            return Err(format!("rate_scale row {row} out of range"));
-                        }
-                        Ok((row, *v))
-                    })
-                    .collect()
-            })
-            .transpose()?;
         // ---- named cross-section overrides (P124, OVER ACROSS): a view over the library that
         // substitutes the named rows' collapsed values, so rates, optical depth and mode
         // selection all see the same number.
@@ -371,74 +113,19 @@ impl PreparedRun {
                 }));
             }
         }
-        let reaction_assembly = if spec.uncertainty.is_some() {
-            chain::reaction_rates_with_derivatives(
-                lib,
-                lib_targets,
-                phi,
-                ch,
-                &effective_fission_yields,
-                &mut led,
-                shield_plan.as_ref(),
-                rate_scales.as_ref(),
-                spec.options.gas,
-            )
-        } else {
-            let batched = cell_collapse
-                .filter(|cell| {
-                    cell.phi.len() == phi.len()
-                        && cell
-                            .phi
-                            .iter()
-                            .zip(phi)
-                            .all(|(a, b)| a.to_bits() == b.to_bits())
-                })
-                .map(|cell| BatchedView {
-                    base: lib,
-                    phi,
-                    cell,
-                });
-            let triplets = match (&override_view, &batched) {
-                (Some(view), _) => chain::reaction_rates(
-                    view,
-                    lib_targets,
-                    phi,
-                    ch,
-                    &effective_fission_yields,
-                    &mut led,
-                    shield_plan.as_ref(),
-                    rate_scales.as_ref(),
-                    spec.options.gas,
-                ),
-                (None, Some(view)) => chain::reaction_rates(
-                    view,
-                    lib_targets,
-                    phi,
-                    ch,
-                    &effective_fission_yields,
-                    &mut led,
-                    shield_plan.as_ref(),
-                    rate_scales.as_ref(),
-                    spec.options.gas,
-                ),
-                (None, None) => chain::reaction_rates(
-                    lib,
-                    lib_targets,
-                    phi,
-                    ch,
-                    &effective_fission_yields,
-                    &mut led,
-                    shield_plan.as_ref(),
-                    rate_scales.as_ref(),
-                    spec.options.gas,
-                ),
-            };
-            chain::ReactionAssembly {
-                yield_derivatives: Vec::new(),
-                triplets,
-                derivatives: Vec::new(),
-            }
+        let collapse = super::collapse_context::CollapseContext {
+            spec,
+            lib,
+            lib_targets,
+            ch,
+            override_view: &override_view,
+            shield_plan: &shield_plan,
+            effective_fission_yields: &effective_fission_yields,
+            rate_scales: &rate_scales,
+            fixed_fission_energy_ev,
+            yield_factors: &yield_factors,
         };
+        let reaction_assembly = self.reaction_assembly(&collapse, phi, cell_collapse, &mut led);
         let react = reaction_assembly.triplets;
         // ---- trace formulation: bulk isotopes become constant sources through the unit state
         let mut bulk: HashMap<usize, f64> = HashMap::new();
@@ -452,181 +139,24 @@ impl PreparedRun {
             }
         }
         let sched = &physical.schedule;
-        // ---- per-step spectra (P42): each step may override the base
-        // spectrum; distinct override spectra collapse once each on the
-        // groupwise rows (multi-spectrum specs never take the pre-collapsed
-        // library path) and map back to their declaring steps.
-        //
-        // Schedule library overrides (`Step.library`) ride the same mechanism: a step on another library always
-        // owns an extra spectrum entry, tagged with that library's slot, because its rates are collapsed from
-        // that library's rows. Every library shares the decay chain, so the rate triplets are over the same
-        // state indices and the state vector crosses a switch unchanged.
-        let has_step_library = !self.step_libraries.is_empty();
-        if let Some(feature) = spec.step_library_conflict() {
-            return Err(format!(
-                "schedule step library overrides cannot be combined with {feature}"
-            ));
-        }
-        let (_, step_contexts) = spec.resolve_step_libraries()?;
-        let mut step_spectrum_id: Vec<Option<usize>> = Vec::with_capacity(sched.len());
-        let mut extra_spectra: Vec<&[f64]> = Vec::new();
-        // The library slot each extra spectrum collapses against (None = base library); parallel to extra_spectra.
-        let mut extra_libraries: Vec<Option<usize>> = Vec::new();
-        for (si, step) in sched.iter().enumerate() {
-            if let Some(sf) = &step.spectrum_flux {
-                let vals: &[f64] = sf.values();
-                if let Some(slot) = step.library {
-                    // ensure_compatible matched the prepared libraries to this spec's, so the slot exists.
-                    let step_library = &self.step_libraries[slot];
-                    let declared = step_contexts[si].spectrum.ok_or_else(|| {
-                        format!(
-                            "schedule step {} on a library override has no spectrum",
-                            si + 1
-                        )
-                    })?;
-                    if step_library.library.group_count() != vals.len() {
-                        return Err(format!(
-                            "schedule step {} spectrum has {} groups but activation library '{}' has {}",
-                            si + 1,
-                            vals.len(),
-                            step_library.reference.path,
-                            step_library.library.group_count()
-                        ));
-                    }
-                    if group_structure_mismatch(
-                        Some(&declared.structure),
-                        step_library.group_structure.as_deref(),
-                    ) {
-                        return Err(format!(
-                            "schedule step {} spectrum group structure '{}' does not match activation-library group structure '{}'",
-                            si + 1,
-                            declared.structure,
-                            step_library.group_structure.as_deref().unwrap_or_default()
-                        ));
-                    }
-                    if let Some(boundaries) = &declared.boundaries_eV {
-                        let stored = step_library.library.boundaries_ev();
-                        if boundaries.len() != stored.len()
-                            || boundaries.iter().zip(stored).any(|(declared, stored)| {
-                                (declared - stored).abs()
-                                    > 1e-12 * declared.abs().max(stored.abs()).max(1.0)
-                            })
-                        {
-                            return Err(format!(
-                                "schedule step {} spectrum boundaries do not match activation library '{}'",
-                                si + 1,
-                                step_library.reference.path
-                            ));
-                        }
-                    }
-                    step_library.library.validate_flux(vals)?;
-                }
-                let id = if step.library.is_none() && vals == phi {
-                    None
-                } else {
-                    let pos = (0..extra_spectra.len())
-                        .find(|&i| extra_libraries[i] == step.library && extra_spectra[i] == vals);
-                    let pos = if let Some(p) = pos {
-                        p
-                    } else {
-                        if step.library.is_none() {
-                            lib.validate_flux(vals)?;
-                        }
-                        extra_spectra.push(vals);
-                        extra_libraries.push(step.library);
-                        extra_spectra.len() - 1
-                    };
-                    Some(pos)
-                };
-                step_spectrum_id.push(id);
-            } else if step.library.is_some() {
-                return Err(format!(
-                    "schedule step {} on a library override has no spectrum",
-                    si + 1
-                ));
-            } else {
-                step_spectrum_id.push(None);
-            }
-        }
-        // An absolute cross-section override needs the reaction to collapse to a positive value
-        // under every spectrum an irradiating step uses; a cooling step never reads the cross
-        // section, so its spectrum is not checked.
-        let step_irradiates =
-            |step: &PhysicalStep| step.multiplier().get() > 0.0 || step.power_w_per_g.is_some();
-        let mut extra_irradiated = vec![false; extra_spectra.len()];
-        let mut base_irradiated = false;
-        for (step, id) in sched.iter().zip(&step_spectrum_id) {
-            if step_irradiates(step) {
-                match id {
-                    Some(id) => extra_irradiated[*id] = true,
-                    None => base_irradiated = true,
-                }
-            }
-        }
-        if let (Some(view), true) = (&override_view, base_irradiated) {
-            view.check_spectrum(phi)?;
-        }
+        let super::step_spectra::StepSpectra {
+            has_step_library,
+            step_spectrum_id,
+            extra_spectra,
+            extra_libraries,
+            extra_irradiated,
+        } = self.step_spectra(spec, lib, sched, phi, &override_view)?;
         // ---- kerma and power (P126): the heating table, the heating of one atom under each
         // spectrum, and for power-driven steps the start-of-run flux amplitude that pruning and
         // the burnup-mode decision need before the schedule is solved. The step loop
         // renormalizes the flux from the evolving composition; the estimate only sizes the
         // reaction graph.
-        let kerma_loaded = match &spec.kerma {
-            Some(options) => Some(LoadedKerma::load(
-                options,
-                spec.projectile.name(),
-                lib.boundaries_ev(),
-            )?),
-            None => None,
-        };
-        // Heating is summed over chain states, so coverage is judged there: a composition isotope
-        // with no decay record is not a chain state and heats nothing, whatever row matches it.
-        let kerma_uncovered: Vec<String> = match &kerma_loaded {
-            Some(loaded) => bulk_inv
-                .keys()
-                .filter(|&&(za, liso)| {
-                    !ch.index.contains_key(&(za, liso)) || !loaded.table.covers(za, liso)
-                })
-                .map(|(za, liso)| name_of(*za, *liso))
-                .collect(),
-            None => Vec::new(),
-        };
-        // Chain-state composition nuclides with a heating row but no damage-energy row add nothing
-        // to the damage-energy figure; listed only when the table carries damage rows at all.
-        let kerma_damage_uncovered: Option<Vec<String>> = kerma_loaded
-            .as_ref()
-            .filter(|loaded| loaded.table.has_damage_energy())
-            .map(|loaded| {
-                bulk_inv
-                    .keys()
-                    .filter(|&&(za, liso)| {
-                        ch.index.contains_key(&(za, liso))
-                            && loaded.table.covers(za, liso)
-                            && !loaded.table.covers_damage_energy(za, liso)
-                    })
-                    .map(|(za, liso)| name_of(*za, *liso))
-                    .collect()
-            });
-        if let Some(loaded) = &kerma_loaded {
-            if loaded.options.require_complete && !kerma_uncovered.is_empty() {
-                let absent_note = if bulk_inv.keys().any(|key| !ch.index.contains_key(key)) {
-                    " (a nuclide with no decay record is not a chain state and contributes no heating)"
-                } else {
-                    ""
-                };
-                return Err(format!(
-                    "kerma: material nuclides lack table coverage: {}{absent_note}",
-                    kerma_uncovered.join(", ")
-                ));
-            }
-        }
-        let kerma_terms: Vec<Vec<KermaTerm>> = match &kerma_loaded {
-            Some(loaded) => std::iter::once(phi)
-                .chain(extra_spectra.iter().copied())
-                .map(|spectrum| kerma_terms_for(&loaded.table, &ch.keys, spectrum))
-                .collect(),
-            None => Vec::new(),
-        };
+        let super::kerma_setup::KermaSetup {
+            kerma_loaded,
+            kerma_uncovered,
+            kerma_damage_uncovered,
+            kerma_terms,
+        } = self.kerma_setup(spec, lib, ch, phi, &extra_spectra, &bulk_inv)?;
         let has_power = sched.iter().any(|step| step.power_w_per_g.is_some());
         if has_power {
             if kerma_loaded.is_none() {
@@ -690,120 +220,22 @@ impl PreparedRun {
         } else {
             sched
         };
-        let mut react_extra: Vec<Vec<(usize, usize, f64)>> = Vec::new();
-        // Extra spectra carry their own derivative sets under uncertainty: a
-        // row's tangent direction is the collapse of its derivative edges under
-        // that step's spectrum.
-        let mut react_extra_assembly: Vec<chain::ReactionAssembly> = Vec::new();
-        // The first collapse's ledger of each overriding library, emitted under `ledger.step_libraries`.
-        let mut step_library_ledgers: Vec<Option<RateLedger>> =
-            self.step_libraries.iter().map(|_| None).collect();
-        // Per-atom fission rates under each override spectrum, for the opt-in fission count.
-        let mut fission_rates_extra: Vec<BTreeMap<usize, f64>> = Vec::new();
-        // Loss rates of the depletion table's nuclides under each override spectrum.
-        let mut loss_rates_extra: Vec<Vec<chain::LossRate>> = Vec::new();
-        // 1-based steps that use a spectrum (None = the base spectrum, Some(i) = extra spectrum i)
-        let spectrum_steps = |id: Option<usize>| -> Vec<usize> {
-            (0..sched.len())
-                .filter(|&si| step_spectrum_id[si] == id)
-                .map(|si| si + 1)
-                .collect()
-        };
-        for entry in &mut fission_yield_weights {
-            entry["spectrum"] = 0.into();
-            entry["steps"] = serde_json::json!(spectrum_steps(None));
-            entry["library_slot"] = serde_json::Value::Null;
-        }
-        for (extra_index, (extra_phi, extra_slot)) in
-            extra_spectra.iter().zip(&extra_libraries).enumerate()
-        {
-            let (extra_lib, extra_targets): (&ActivationLibrary, &[(i32, i32)]) = match extra_slot {
-                Some(slot) => (
-                    &self.step_libraries[*slot].library,
-                    self.step_libraries[*slot].library_targets.as_slice(),
-                ),
-                None => (lib, lib_targets.as_slice()),
-            };
-            // P153 rate_weighted: the mix depends on the spectrum, so each extra spectrum selects its own yields
-            let extra_selected = if spec.fission_yields.energy == "rate_weighted" {
-                let selected = self.select_fission_yields(
-                    spec,
-                    fixed_fission_energy_ev,
-                    extra_lib,
-                    extra_targets,
-                    extra_phi,
-                    &yield_factors,
-                )?;
-                for entry in &selected.weights {
-                    let mut entry = entry.clone();
-                    entry["spectrum"] = (extra_index + 1).into();
-                    entry["steps"] = serde_json::json!(spectrum_steps(Some(extra_index)));
-                    entry["library_slot"] = serde_json::json!(extra_slot);
-                    fission_yield_weights.push(entry);
-                }
-                Some(selected)
-            } else {
-                None
-            };
-            let extra_fission_yields = extra_selected
-                .as_ref()
-                .map_or(&effective_fission_yields, |selected| &selected.effective);
-            // a throwaway ledger per extra collapse: the base ledger already
-            // recorded the channel universe; these calls only differ in phi
-            let mut scratch = RateLedger {
-                record_loss_columns: led.record_loss_columns.clone(),
-                ..RateLedger::default()
-            };
-            if spec.uncertainty.is_some() {
-                let assembly = chain::reaction_rates_with_derivatives(
-                    extra_lib,
-                    extra_targets,
-                    extra_phi,
-                    ch,
-                    extra_fission_yields,
-                    &mut scratch,
-                    shield_plan.as_ref(),
-                    rate_scales.as_ref(),
-                    spec.options.gas,
-                );
-                react_extra.push(assembly.triplets.clone());
-                react_extra_assembly.push(assembly);
-            } else if let Some(view) = &override_view {
-                if extra_irradiated[extra_index] {
-                    view.check_spectrum(extra_phi)?;
-                }
-                react_extra.push(chain::reaction_rates(
-                    view,
-                    lib_targets,
-                    extra_phi,
-                    ch,
-                    extra_fission_yields,
-                    &mut scratch,
-                    shield_plan.as_ref(),
-                    rate_scales.as_ref(),
-                    spec.options.gas,
-                ));
-            } else {
-                react_extra.push(chain::reaction_rates(
-                    extra_lib,
-                    extra_targets,
-                    extra_phi,
-                    ch,
-                    extra_fission_yields,
-                    &mut scratch,
-                    shield_plan.as_ref(),
-                    rate_scales.as_ref(),
-                    spec.options.gas,
-                ));
-            }
-            fission_rates_extra.push(std::mem::take(&mut scratch.fission_rate_per_atom));
-            loss_rates_extra.push(std::mem::take(&mut scratch.loss_rates));
-            if let Some(slot) = extra_slot {
-                if step_library_ledgers[*slot].is_none() {
-                    step_library_ledgers[*slot] = Some(scratch);
-                }
-            }
-        }
+        let super::extra_spectra_collapse::ExtraSpectraCollapse {
+            react_extra,
+            react_extra_assembly,
+            step_library_ledgers,
+            fission_rates_extra,
+            mut loss_rates_extra,
+        } = self.extra_spectra_collapse(
+            &collapse,
+            sched,
+            &step_spectrum_id,
+            &extra_spectra,
+            &extra_libraries,
+            &extra_irradiated,
+            &mut fission_yield_weights,
+            &mut led,
+        )?;
         let flux_weighted_time_s: f64 = sched
             .iter()
             .map(|step| (step.duration() * step.multiplier()).get())
@@ -1024,226 +456,35 @@ impl PreparedRun {
         };
         // P127: the bulk state behind every unit-state production edge, as (row, bulk state, rate); the routes
         // analysis splits the aggregated unit column back into its reservoirs with these. Filled only on request.
-        let want_routes = spec.pathways.is_some();
-        let mut unit_origin_decay: Vec<(usize, usize, f64)> = Vec::new();
-        let mut unit_origin_react: Vec<Vec<(usize, usize, f64)>> = Vec::new();
-        // (product row fed, rate at unit multiplier, bulk nuclide it came from), one list per spectrum
-        // in rsubs order (0 = base, 1.. = step overrides)
-        let mut sources: Vec<Vec<PathwaySource>> = Vec::new();
-        let mut d_src: Vec<(usize, usize, f64)> = Vec::new();
-        // (product row fed, decaying bulk state, rate) for the first-product table: the decay of a
-        // radioactive bulk nuclide feeds its daughters through the unit state in every interval
-        let mut decay_fed: Vec<(usize, (i32, i32), f64)> = Vec::new();
-        // r_srcs[0] is the base spectrum; one entry per distinct step override follows
-        let mut r_srcs: Vec<Vec<(usize, usize, f64)>> = Vec::new();
-        let r_src: Vec<(usize, usize, f64)>;
-        let mut reaction_derivatives = Vec::new();
-        // Derivative sets for each distinct step-spectrum override, parallel to
-        // react_extra_assembly (empty when the schedule or run carries neither).
-        let mut reaction_derivatives_extra: Vec<Vec<chain::ReactionDerivative>> =
-            vec![Vec::new(); react_extra_assembly.len()];
-        let mut yield_derivatives_extra: Vec<Vec<chain::YieldDerivative>> =
-            vec![Vec::new(); react_extra_assembly.len()];
-        // (decaying parent state, matrix row, matrix column, d(value)/d lambda_parent)
-        let mut decay_derivatives: Vec<(usize, usize, usize, f64)> = Vec::new();
-        let mut yield_derivatives = Vec::new();
-        let mut bulk_heat = 0.0;
-        let mut bulk_heat_split = (0.0, 0.0, 0.0);
-        let mut bulk_photon_active: Vec<(String, (i32, i32), f64)> = Vec::new();
-        if mode == "trace" {
-            for (r, c, v) in &decay_edges {
-                let lambda_c = lambda_eff[*c];
-                if bulk.contains_key(c) {
-                    if r != c && (!bulk.contains_key(r) || tracked_reservoir.contains(r)) {
-                        d_src.push((*r, ch.unit, v * bulk[c]));
-                        decay_fed.push((*r, ch.keys[*c], v * bulk[c]));
-                        if want_routes {
-                            unit_origin_decay.push((*r, *c, v * bulk[c]));
-                        }
-                        if lambda_c > 0.0 {
-                            decay_derivatives.push((*c, *r, ch.unit, v * bulk[c] / lambda_c));
-                        }
-                    }
-                    // a fed reservoir nuclide's tracked population decays and produces normally;
-                    // production into other reservoir rows stays absorbed by the reservoir
-                    if tracked_reservoir.contains(c)
-                        && (r == c || !bulk.contains_key(r) || tracked_reservoir.contains(r))
-                    {
-                        d_src.push((*r, *c, *v));
-                        if lambda_c > 0.0 {
-                            decay_derivatives.push((*c, *r, *c, v / lambda_c));
-                        }
-                    }
-                } else if !bulk.contains_key(r) || tracked_reservoir.contains(r) {
-                    d_src.push((*r, *c, *v));
-                    if lambda_c > 0.0 {
-                        decay_derivatives.push((*c, *r, *c, v / lambda_c));
-                    }
-                }
-            }
-            // The trace remap runs per spectrum: bulk feeds differ across
-            // spectra, so each override needs its own r_src and pathway sources.
-            // The dropped-production ledger stays base-spectrum only.
-            let reacts: Vec<&Vec<(usize, usize, f64)>> =
-                std::iter::once(&react).chain(react_extra.iter()).collect();
-            for (si_react, react_i) in reacts.iter().enumerate() {
-                let mut r_i: Vec<(usize, usize, f64)> = Vec::new();
-                let mut sources_i: Vec<PathwaySource> = Vec::new();
-                let mut origin_i: Vec<(usize, usize, f64)> = Vec::new();
-                for (r, c, v) in *react_i {
-                    if bulk.contains_key(c) {
-                        if r == c {
-                            if tracked_reservoir.contains(c) {
-                                r_i.push((*r, *c, *v));
-                            }
-                            continue;
-                        }
-                        if bulk.contains_key(r) && !tracked_reservoir.contains(r) {
-                            if si_react == 0 {
-                                led.bulk_production_dropped.push((
-                                    name_of(ch.keys[*c].0, ch.keys[*c].1),
-                                    name_of(ch.keys[*r].0, ch.keys[*r].1),
-                                    *v,
-                                ));
-                            }
-                            continue;
-                        }
-                        if tracked_reservoir.contains(c) {
-                            r_i.push((*r, *c, *v));
-                        }
-                        r_i.push((*r, ch.unit, v * bulk[c]));
-                        if want_routes {
-                            origin_i.push((*r, *c, v * bulk[c]));
-                        }
-                        sources_i.push((*r, v * bulk[c], ch.keys[*c]));
-                    } else if !bulk.contains_key(r) || tracked_reservoir.contains(r) {
-                        r_i.push((*r, *c, *v));
-                    }
-                }
-                r_srcs.push(r_i);
-                sources.push(sources_i);
-                unit_origin_react.push(origin_i);
-            }
-            r_src = r_srcs[0].clone();
-            let derivative_remap =
-                |derivative: &chain::ReactionDerivative,
-                 reaction_derivatives: &mut Vec<chain::ReactionDerivative>| {
-                    if bulk.contains_key(&derivative.column) {
-                        if tracked_reservoir.contains(&derivative.column)
-                            && (derivative.row == derivative.column
-                                || !bulk.contains_key(&derivative.row)
-                                || tracked_reservoir.contains(&derivative.row))
-                        {
-                            reaction_derivatives.push(*derivative);
-                        }
-                        if derivative.row == derivative.column
-                            || (bulk.contains_key(&derivative.row)
-                                && !tracked_reservoir.contains(&derivative.row))
-                        {
-                            return;
-                        }
-                        reaction_derivatives.push(chain::ReactionDerivative {
-                            row: derivative.row,
-                            column: ch.unit,
-                            per_barn_s: derivative.per_barn_s * bulk[&derivative.column],
-                            ..*derivative
-                        });
-                    } else if !bulk.contains_key(&derivative.row)
-                        || tracked_reservoir.contains(&derivative.row)
-                    {
-                        reaction_derivatives.push(*derivative);
-                    }
-                };
-            for derivative in &reaction_assembly.derivatives {
-                derivative_remap(derivative, &mut reaction_derivatives);
-            }
-            for (extra, reaction_derivatives_extra) in react_extra_assembly
-                .iter()
-                .zip(reaction_derivatives_extra.iter_mut())
-            {
-                for derivative in &extra.derivatives {
-                    derivative_remap(derivative, reaction_derivatives_extra);
-                }
-            }
-            // Fission-yield directions ride the same trace-form remap as the
-            // reaction directions their product edges belong to.
-            let yield_remap =
-                |derivative: &chain::YieldDerivative,
-                 yield_derivatives: &mut Vec<chain::YieldDerivative>| {
-                    if bulk.contains_key(&derivative.column) {
-                        if tracked_reservoir.contains(&derivative.column)
-                            && (derivative.row == derivative.column
-                                || !bulk.contains_key(&derivative.row)
-                                || tracked_reservoir.contains(&derivative.row))
-                        {
-                            yield_derivatives.push(*derivative);
-                        }
-                        if derivative.row == derivative.column
-                            || (bulk.contains_key(&derivative.row)
-                                && !tracked_reservoir.contains(&derivative.row))
-                        {
-                            return;
-                        }
-                        yield_derivatives.push(chain::YieldDerivative {
-                            row: derivative.row,
-                            column: ch.unit,
-                            per_yield_s: derivative.per_yield_s * bulk[&derivative.column],
-                            ..*derivative
-                        });
-                    } else if !bulk.contains_key(&derivative.row)
-                        || tracked_reservoir.contains(&derivative.row)
-                    {
-                        yield_derivatives.push(*derivative);
-                    }
-                };
-            for derivative in &reaction_assembly.yield_derivatives {
-                yield_remap(derivative, &mut yield_derivatives);
-            }
-            for (extra, yield_derivatives_extra) in react_extra_assembly
-                .iter()
-                .zip(yield_derivatives_extra.iter_mut())
-            {
-                for derivative in &extra.yield_derivatives {
-                    yield_remap(derivative, yield_derivatives_extra);
-                }
-            }
-            // Chain-index order: summing in HashMap order made heat/photon bits vary
-            // from process to process whenever two or more bulk nuclides decay.
-            let mut bulk_ordered: Vec<(&usize, &f64)> = bulk.iter().collect();
-            bulk_ordered.sort_unstable_by_key(|(c, _)| **c);
-            for (c, nb) in bulk_ordered {
-                let key = ch.keys[*c];
-                if let Some(nu) = nuclides.get(&key) {
-                    if nu.lambda() > 0.0 {
-                        let activity = nu.lambda() * nb;
-                        bulk_heat_split.0 += activity * nu.e_heavy() * EV;
-                        bulk_heat_split.1 += activity * nu.e_light() * EV;
-                        bulk_heat_split.2 += activity * nu.e_em() * EV;
-                        bulk_photon_active.push((name_of(key.0, key.1), key, activity));
-                    }
-                }
-            }
-            bulk_heat = bulk_heat_split.0 + bulk_heat_split.1 + bulk_heat_split.2;
-        } else {
-            for (r, c, v) in &decay_edges {
-                let lambda_c = lambda_eff[*c];
-                if lambda_c > 0.0 {
-                    decay_derivatives.push((*c, *r, *c, v / lambda_c));
-                }
-            }
-            d_src = decay_edges;
-            r_src = react.clone();
-            r_srcs.push(react);
-            for extra in &react_extra {
-                r_srcs.push(extra.clone());
-            }
-            reaction_derivatives = reaction_assembly.derivatives;
-            yield_derivatives = reaction_assembly.yield_derivatives;
-            for (i, extra) in react_extra_assembly.into_iter().enumerate() {
-                reaction_derivatives_extra[i] = extra.derivatives;
-                yield_derivatives_extra[i] = extra.yield_derivatives;
-            }
-        }
+        let super::formulation::Formulation {
+            derivatives,
+            want_routes,
+            unit_origin_decay,
+            unit_origin_react,
+            sources,
+            d_src,
+            decay_fed,
+            r_srcs,
+            r_src,
+            bulk_heat,
+            bulk_heat_split,
+            bulk_photon_active,
+        } = self.formulation(
+            spec,
+            ch,
+            &mode,
+            nuclides,
+            decay_edges,
+            &lambda_eff,
+            react,
+            &react_extra,
+            react_extra_assembly,
+            reaction_assembly.derivatives,
+            reaction_assembly.yield_derivatives,
+            &bulk,
+            &tracked_reservoir,
+            &mut led,
+        );
         // ---- initial vector
         let mut n0 = vec![0.0f64; n_total];
         if mode == "trace" {
@@ -1262,152 +503,37 @@ impl PreparedRun {
         // must be kept), each with its own loss diagonal for the P148 edge shares.
         // P65: a screening spec prunes at its own raised bound; the certificate maps the drop
         // onto the banded responses.
-        let prune_threshold = match spec.options.screen.as_ref() {
-            Some(screen) => AtomsPerGram::new(screen.bmin_atoms_per_g)
-                .map_err(|e| format!("options.screen.bmin_atoms_per_g: {e}"))?,
-            None => physical.bmin,
+        let prune_problem = crate::prune::PruneProblem {
+            n: n_total,
+            decay: &d_src,
+            feed: &step_feed,
+            removal: &step_removal,
+            spectra: &r_srcs,
+            n0: &n0,
         };
-        let pruned = match spec.options.prune.as_str() {
-            "none" => crate::prune::PruneOutcome {
-                keep: (0..n_total).collect(),
-                ..Default::default()
-            },
-            p => crate::prune::reachable_physical(
-                &crate::prune::PruneProblem {
-                    n: n_total,
-                    decay: &d_src,
-                    feed: &step_feed,
-                    removal: &step_removal,
-                    spectra: &r_srcs,
-                    n0: &n0,
-                },
-                sched,
-                p == "rate",
-                prune_threshold,
-            ),
-        };
-        if crate::prune::capture::active() {
-            let energy_ev = (0..n_total)
-                .map(|index| {
-                    ch.keys
-                        .get(index)
-                        .and_then(|key| nuclides.get(key))
-                        .map_or(0.0, |nu| nu.e_light() + nu.e_em() + nu.e_heavy())
-                })
-                .collect();
-            let names = (0..n_total)
-                .map(|index| match ch.keys.get(index) {
-                    Some(key) => name_of(key.0, key.1),
-                    None if index == ch.leak => "leakage".to_owned(),
-                    None if index == ch.unit => "unit".to_owned(),
-                    None => "removed".to_owned(),
-                })
-                .collect();
-            crate::prune::capture::record_states(energy_ev, names);
-        }
-        let mut keep = pruned.keep.clone();
-        // No edge reaches the sink of a partition-only schedule, so reachability would drop it;
-        // it is the highest index, so appending keeps `keep` ascending.
-        if let Some(sink) = removed.filter(|_| has_partition) {
-            if !keep.contains(&sink) {
-                keep.push(sink);
-            }
-        }
-        let mut pos = vec![usize::MAX; n_total];
-        for (k, g) in keep.iter().enumerate() {
-            pos[*g] = k;
-        }
-        let m = keep.len();
-        let sub = |t: &Vec<(usize, usize, f64)>| -> Vec<(usize, usize, C64)> {
-            t.iter()
-                .filter(|(i, j, _)| pos[*i] != usize::MAX && pos[*j] != usize::MAX)
-                .map(|(i, j, v)| (pos[*i], pos[*j], C64::new(*v, 0.0)))
-                .collect()
-        };
-        let dsub = sub(&d_src);
-        let rsubs: Vec<Vec<(usize, usize, C64)>> = r_srcs.iter().map(sub).collect();
-        // derivative_subs[0] is the base spectrum; one entry per distinct
-        // step-spectrum override follows. A row's tangent direction differs
-        // per spectrum because the collapse weights differ.
-        let to_sub = |derivatives: Vec<chain::ReactionDerivative>,
-                      pos: &Vec<usize>|
-         -> BTreeMap<usize, Vec<(usize, usize, C64)>> {
-            let mut derivative_sub: BTreeMap<usize, Vec<(usize, usize, C64)>> = BTreeMap::new();
-            for derivative in derivatives {
-                if derivative.per_barn_s != 0.0
-                    && pos[derivative.row] != usize::MAX
-                    && pos[derivative.column] != usize::MAX
-                {
-                    derivative_sub
-                        .entry(derivative.library_row)
-                        .or_default()
-                        .push((
-                            pos[derivative.row],
-                            pos[derivative.column],
-                            C64::new(derivative.per_barn_s, 0.0),
-                        ));
-                }
-            }
-            derivative_sub
-        };
-        type DirectionMap = BTreeMap<usize, Vec<(usize, usize, C64)>>;
-        let mut derivative_subs: Vec<DirectionMap> = Vec::with_capacity(1 + react_extra.len());
-        derivative_subs.push(to_sub(reaction_derivatives, &pos));
-        for extra in reaction_derivatives_extra {
-            derivative_subs.push(to_sub(extra, &pos));
-        }
-        // Decay-constant directions, grouped by the decaying parent's global
-        // chain state; only edges inside the kept subspace survive.
-        let mut decay_sub: BTreeMap<usize, Vec<(usize, usize, C64)>> = BTreeMap::new();
-        for (parent, row, column, per_lambda_s) in decay_derivatives {
-            if per_lambda_s != 0.0 && pos[row] != usize::MAX && pos[column] != usize::MAX {
-                decay_sub.entry(parent).or_default().push((
-                    pos[row],
-                    pos[column],
-                    C64::new(per_lambda_s, 0.0),
-                ));
-            }
-        }
-        // Independent-yield directions, keyed by (parent ZA, parent LISO,
-        // product ZA, product state). Per-spectrum like derivative_subs: a
-        // yield direction scales with the parent's collapsed fission rate.
-        type YieldTangents = BTreeMap<(i32, i32, i32, i32), Vec<(usize, usize, C64)>>;
-        let to_yield_sub =
-            |derivatives: Vec<chain::YieldDerivative>, pos: &Vec<usize>| -> YieldTangents {
-                let mut yield_sub: YieldTangents = BTreeMap::new();
-                for derivative in derivatives {
-                    if derivative.per_yield_s != 0.0
-                        && pos[derivative.row] != usize::MAX
-                        && pos[derivative.column] != usize::MAX
-                    {
-                        yield_sub
-                            .entry((
-                                derivative.parent.0,
-                                derivative.parent.1,
-                                derivative.product.0,
-                                derivative.product.1,
-                            ))
-                            .or_default()
-                            .push((
-                                pos[derivative.row],
-                                pos[derivative.column],
-                                C64::new(derivative.per_yield_s, 0.0),
-                            ));
-                    }
-                }
-                yield_sub
-            };
-        let mut yield_subs: Vec<YieldTangents> = Vec::with_capacity(1 + react_extra.len());
-        yield_subs.push(to_yield_sub(yield_derivatives, &pos));
-        for extra in yield_derivatives_extra {
-            yield_subs.push(to_yield_sub(extra, &pos));
-        }
-        let mut y = vec![0.0f64; m];
-        for (g, v) in n0.iter().enumerate() {
-            if *v != 0.0 && pos[g] != usize::MAX {
-                y[pos[g]] = *v;
-            }
-        }
+        let super::prune::Prune {
+            pruned,
+            keep,
+            pos,
+            m,
+        } = self.prune(
+            spec,
+            physical,
+            sched,
+            &prune_problem,
+            ch,
+            nuclides,
+            removed,
+            has_partition,
+        )?;
+        let super::restrict::Restricted {
+            dsub,
+            rsubs,
+            derivative_subs,
+            decay_sub,
+            yield_subs,
+            mut y,
+        } = super::restrict::restrict(derivatives, &d_src, &r_srcs, &react_extra, &n0, &pos, m);
         // P93: the flux channel's input-group basis, resolved once whatever
         // else `uncertainty.channels` requests. A mesh cell's pre-rebin
         // source groups (`flux_origin`) take priority when present; a plain
@@ -1465,478 +591,29 @@ impl PreparedRun {
                 )
             };
         // The collapsed MF=33 covariance of the depletion table's loss rows.
-        let mut depletion_covariance: Option<LossCovariance> = None;
-        let mut uncertainty_runtime = match (&self.covariance, &spec.uncertainty) {
-            (Some(prepared), Some(options)) => {
-                // Union of rows active under any step spectrum: a row's tangent
-                // direction is spectrum-dependent, so parameters are (spectrum,
-                // row) pairs and the covariance collapses jointly over all
-                // spectra — the same physical per-group perturbation weighted
-                // by each step's own flux shape.
-                let active_rows: Vec<usize> = derivative_subs
-                    .iter()
-                    .flat_map(|subs| subs.keys().copied())
-                    .collect::<BTreeSet<usize>>()
-                    .into_iter()
-                    .collect();
-                let dense_library = lib.dense().ok_or(
-                    "uncertainty propagation requires the verified dense activation library",
-                )?;
-                // When self-shielding is active the depletion folds per-group
-                // scale factors into each row's collapsed cross section; the
-                // covariance must collapse under the same per-row weights so
-                // the sampled parameters mean the same thing the matrix uses.
-                let row_scale = |row: usize, group: usize| -> f64 {
-                    let Some(plan) = shield_plan.as_ref() else {
-                        return 1.0;
-                    };
-                    let descriptor = dense_library.rows[row];
-                    let Some(&(za, liso)) = lib_targets.get(descriptor.target) else {
-                        return 1.0;
-                    };
-                    plan.row_scales(za, liso, descriptor.mt)
-                        .and_then(|scales| scales.get(&group).copied())
-                        .unwrap_or(1.0)
-                };
-                let phis: Vec<&[f64]> = std::iter::once(phi)
-                    .chain(extra_spectra.iter().copied())
-                    .collect();
-                let mut collapsed = prepared.library.collapse_weighted_multi(
-                    dense_library,
-                    &phis,
-                    &active_rows,
-                    &row_scale,
-                )?;
-                let n_covered_rows = collapsed
-                    .row_indices
-                    .iter()
-                    .copied()
-                    .collect::<BTreeSet<usize>>()
-                    .len();
-                for (param, (&row, &cross_section)) in collapsed
-                    .row_indices
-                    .iter()
-                    .zip(&collapsed.one_group_barns)
-                    .enumerate()
-                {
-                    let phi_s = phis[collapsed.param_spectrum[param]];
-                    let flux_denominator: f64 = phi_s.iter().sum();
-                    let nominal = if flux_denominator == 0.0 {
-                        0.0
-                    } else if shield_plan.is_some() {
-                        let first_flux_group = phi_s
-                            .iter()
-                            .position(|flux| *flux != 0.0)
-                            .unwrap_or(phi_s.len());
-                        let last_flux_group = phi_s
-                            .iter()
-                            .rposition(|flux| *flux != 0.0)
-                            .map(|group| group + 1)
-                            .unwrap_or(first_flux_group);
-                        lib.collapse_row_scaled(
-                            row,
-                            phi_s,
-                            flux_denominator,
-                            first_flux_group,
-                            last_flux_group,
-                            &|group| row_scale(row, group),
-                        )
-                    } else {
-                        lib.one_group(row, phi_s)
-                    };
-                    if cross_section.to_bits() != nominal.to_bits() {
-                        return Err(format!(
-                            "covariance collapse nominal cross section differs at library row {row}"
-                        ));
-                    }
-                }
-                // ADCROSS (P124): the named reaction's covered parameters take the declared
-                // relative standard uncertainty; scaling a parameter's row and column leaves
-                // every correlation unchanged.
-                if spec
-                    .overrides
-                    .iter()
-                    .any(|item| item.kind == "cross_section_uncertainty")
-                {
-                    let (scale, records) = crate::overrides::uncertainty_scales(
-                        &spec.overrides,
-                        lib.rows(),
-                        lib_targets,
-                        &collapsed.row_indices,
-                        &collapsed.one_group_barns,
-                        &collapsed.covariance_barn2,
-                    )?;
-                    crate::overrides::rescale_covariance(&mut collapsed.covariance_barn2, &scale);
-                    override_ledger.extend(records);
-                }
-                if options.require_complete && !collapsed.uncovered_rows.is_empty() {
-                    return Err(format!(
-                        "require_complete rejected {} active activation rows without MF=33 self-covariance",
-                        collapsed.uncovered_rows.len()
-                    ));
-                }
-                let uncovered_share: HashMap<(usize, usize), f64> = collapsed
-                    .row_indices
-                    .iter()
-                    .zip(&collapsed.param_spectrum)
-                    .zip(&collapsed.uncovered_rate_fraction)
-                    .map(|((&row, &spectrum), &share)| ((spectrum, row), share))
-                    .collect();
-                let covered_rows: BTreeMap<usize, usize> = collapsed
-                    .row_indices
-                    .iter()
-                    .enumerate()
-                    .map(|(position, row)| (*row, position))
-                    .collect();
-                let excluded_self: std::collections::BTreeSet<(usize, i32)> = collapsed
-                    .excluded_blocks
-                    .iter()
-                    .filter(|block| block.mt == block.mt1)
-                    .map(|block| (block.target, block.mt))
-                    .collect();
-                // One cross-section parameter per (spectrum, row): the
-                // direction is the row's derivative set collapsed under that
-                // spectrum, the nominal is its one-group value under that
-                // spectrum, and the joint covariance rows keep the
-                // cross-spectrum correlations.
-                let n_spectra = phis.len();
-                let restrict = options.restrict_tangents_to_covered;
-                // Per-parameter reports index the emitted sensitivity vector
-                // positionally — incompatible with a compact tangent set.
-                // The flag is internal (study comparison); keep the guard
-                // so any future caller gets an error, not wrong data.
-                if restrict
-                    && (options.voi.is_some()
-                        || options.isomer.is_some()
-                        || options.design.is_some())
-                {
-                    return Err("restrict_tangents_to_covered cannot combine with \
-                         uncertainty.voi/isomer/design reporting"
-                        .into());
-                }
-                // A covered parameter with zero collapsed variance has an
-                // identically zero covariance row (Σ is PSD, so Σ_ii = 0
-                // forces Σ_i* = 0): it contributes exactly zero to every
-                // contraction and its tangent may be skipped without
-                // approximation. Restricted runs drop it.
-                let n_cov = n_covered_rows.min(collapsed.row_indices.len());
-                let n_cov_total = n_spectra * n_cov;
-                let mut zero_variance_pairs: HashSet<(usize, usize)> = HashSet::new();
-                for spectrum in 0..n_spectra {
-                    for (pi, &row_index) in collapsed.row_indices[..n_cov].iter().enumerate() {
-                        let diag = spectrum * n_cov + pi;
-                        if collapsed.covariance_barn2[diag * n_cov_total + diag] == 0.0 {
-                            zero_variance_pairs.insert((spectrum, row_index));
-                        }
-                    }
-                }
-                if std::env::var_os("ACTINV_TRACE").is_some() {
-                    eprintln!(
-                        "ACTINV_TRACE cov covered_rows={n_covered_rows} \
-                         covered_params={n_cov_total} zero_diag={} \
-                         spectra={n_spectra}",
-                        zero_variance_pairs.len()
-                    );
-                }
-                let mut parameters = Vec::with_capacity(active_rows.len() * n_spectra);
-                let mut directions = Vec::with_capacity(parameters.capacity());
-                let mut parameter_spectrum = Vec::with_capacity(parameters.capacity());
-                let mut position_of: HashMap<(usize, usize), usize> =
-                    HashMap::with_capacity(parameters.capacity());
-                let mut propagated_parameter_positions = Vec::new();
-                for spectrum in 0..n_spectra {
-                    let phi_s = phis[spectrum];
-                    for &row_index in &active_rows {
-                        let row = lib.rows()[row_index];
-                        let &(za, liso) = lib_targets.get(row.target).ok_or_else(|| {
-                            format!("activation row {row_index} has an invalid target index")
-                        })?;
-                        let covered = covered_rows.contains_key(&row_index);
-                        let excluded = covered && excluded_self.contains(&(row.target, row.mt));
-                        position_of.insert((spectrum, row_index), parameters.len());
-                        parameters.push(SensitivityParameter {
-                            library_row: row_index,
-                            target: row.target,
-                            target_nuclide: name_of(za, liso),
-                            target_za: za,
-                            target_liso: liso,
-                            mt: row.mt,
-                            zap: row.zap,
-                            lfs: row.lfs,
-                            lmf: row.lmf,
-                            spectrum,
-                            collapsed_cross_section_b: lib.one_group(row_index, phi_s),
-                            covariance_covered: covered,
-                            covariance_excluded: excluded,
-                            uncovered_rate_fraction: uncovered_share
-                                .get(&(spectrum, row_index))
-                                .copied()
-                                .unwrap_or(0.0),
-                        });
-                        // Restricted mode integrates a tangent only for
-                        // covariance-covered rows: an uncovered parameter's
-                        // tangent never enters the covered contraction, so
-                        // integrating it is pure cost — its sensitivity
-                        // record emits zero instead. A covered row whose
-                        // collapsed variance is zero likewise contributes an
-                        // exactly-zero row to every contraction — skipped.
-                        if !restrict
-                            || (covered && !zero_variance_pairs.contains(&(spectrum, row_index)))
-                        {
-                            propagated_parameter_positions.push(parameters.len() - 1);
-                            let triplets = derivative_subs[spectrum]
-                                .get(&row_index)
-                                .map_or(&[][..], |triplets| triplets.as_slice());
-                            directions.push(Csc::from_triplets(m, triplets));
-                            parameter_spectrum.push(Some(spectrum));
-                        }
-                    }
-                }
-                // covered_parameter_positions aligns `parameters` positions to
-                // the collapsed matrix's (spectrum-major) covered order.
-                let mut covered_parameter_positions =
-                    Vec::with_capacity(n_covered_rows * n_spectra);
-                for spectrum in 0..n_spectra {
-                    for &row_index in &collapsed.row_indices[..n_cov] {
-                        if let Some(&position) = position_of.get(&(spectrum, row_index)) {
-                            covered_parameter_positions.push(position);
-                        }
-                    }
-                }
-                let mut decay_parameters = Vec::new();
-                let mut yield_parameters = Vec::new();
-                let decay_channel_requested = options
-                    .channels
-                    .iter()
-                    .any(|name| name == "decay_constants");
-                let yield_channel_requested =
-                    options.channels.iter().any(|name| name == "fission_yields");
-                if decay_channel_requested {
-                    for (&parent, triplets) in &decay_sub {
-                        let &(za, liso) = ch.keys.get(parent).ok_or_else(|| {
-                            format!("decay parameter {parent} is outside the chain index")
-                        })?;
-                        // Effective lambda: honours a decay_scale factor
-                        // the way every other response in this run does.
-                        // The declared relative uncertainty attaches to the
-                        // datum (unscaled half-life), so the propagated
-                        // sigma scales with the effective lambda — the same
-                        // convention as scaled yields.
-                        let lambda = nuclides
-                            .get(&(za, liso))
-                            .map_or(0.0, |nuclide| nuclide.lambda());
-                        let relative = self
-                            .nuclides
-                            .get(&(za, liso))
-                            .filter(|nuclide| nuclide.half_life > 0.0)
-                            .map_or(0.0, |nuclide| nuclide.d_half_life / nuclide.half_life);
-                        // ADLAM (P124): a declared relative sigma replaces the datum's own.
-                        let relative = decay_relative_overrides
-                            .get(&(za, liso))
-                            .copied()
-                            .unwrap_or(relative);
-                        decay_parameters.push(DecayParameter {
-                            nuclide: name_of(za, liso),
-                            za,
-                            liso,
-                            lambda_s: lambda,
-                            standard_uncertainty_s: lambda * relative,
-                            covered: relative > 0.0,
-                        });
-                        directions.push(Csc::from_triplets(m, triplets));
-                        parameter_spectrum.push(None);
-                    }
-                }
-                for &(za, liso) in decay_relative_overrides.keys() {
-                    if !decay_parameters
-                        .iter()
-                        .any(|parameter| (parameter.za, parameter.liso) == (za, liso))
-                    {
-                        return Err(format!(
-                            "override half_life_uncertainty '{}' names a nuclide with no decay-constant parameter in this run",
-                            name_of(za, liso)
-                        ));
-                    }
-                }
-                if yield_channel_requested {
-                    // A yield parameter exists per spectrum in which its parent
-                    // fission rate is nonzero: the tangent direction rides the
-                    // parent's collapsed rate, which is spectrum-dependent.
-                    let yield_keys: BTreeSet<(i32, i32, i32, i32)> = yield_subs
-                        .iter()
-                        .flat_map(|subs| subs.keys().copied())
-                        .collect();
-                    for (spectrum, yield_sub) in yield_subs.iter().enumerate() {
-                        for &(parent_za, parent_liso, product_za, product_liso) in &yield_keys {
-                            let effective = effective_fission_yields.get(&(parent_za, parent_liso));
-                            let yield_value = effective
-                                .and_then(|yields| yields.products.get(&(product_za, product_liso)))
-                                .copied()
-                                .unwrap_or(0.0);
-                            let standard_uncertainty = effective
-                                .and_then(|yields| {
-                                    yields.uncertainties.get(&(product_za, product_liso))
-                                })
-                                .copied()
-                                .unwrap_or(0.0);
-                            yield_parameters.push(YieldParameter {
-                                parent_nuclide: name_of(parent_za, parent_liso),
-                                parent_za,
-                                parent_liso,
-                                product_nuclide: name_of(product_za, product_liso),
-                                product_za,
-                                product_liso,
-                                spectrum,
-                                yield_value,
-                                standard_uncertainty,
-                                covered: standard_uncertainty > 0.0,
-                            });
-                            let triplets = yield_sub
-                                .get(&(parent_za, parent_liso, product_za, product_liso))
-                                .map_or(&[][..], |triplets| triplets.as_slice());
-                            directions.push(Csc::from_triplets(m, triplets));
-                            parameter_spectrum.push(Some(spectrum));
-                        }
-                    }
-                }
-                let (flux_parameters, flux_directions) =
-                    build_flux_channel(dense_library, &derivative_subs[0])?;
-                for direction in flux_directions {
-                    directions.push(direction);
-                    parameter_spectrum.push(Some(0));
-                }
-                // decay/yield parameters always propagate (declared-uncertainty
-                // channels, few in number); their dense positions follow the
-                // cross-section block.
-                let xs_count = parameters.len();
-                for i in 0..decay_parameters.len() {
-                    propagated_parameter_positions.push(xs_count + i);
-                }
-                for i in 0..yield_parameters.len() {
-                    propagated_parameter_positions.push(xs_count + decay_parameters.len() + i);
-                }
-                // P93 flux-channel parameters likewise always propagate; their
-                // directions were pushed after the yield block.
-                for i in 0..flux_parameters.len() {
-                    propagated_parameter_positions
-                        .push(xs_count + decay_parameters.len() + yield_parameters.len() + i);
-                }
-                // The depletion table's loss rows take their covariance from the same collapse
-                // (flux weights, shielding scales and ADCROSS rescaling included).
-                if want_depletion {
-                    let tracked_columns: BTreeSet<usize> =
-                        depletion_columns.iter().map(|c| c.0).collect();
-                    depletion_covariance = Some(LossCovariance::from_collapsed(
-                        &collapsed,
-                        |row| {
-                            let descriptor = lib.rows()[row];
-                            descriptor.zap == -1
-                                && lib_targets
-                                    .get(descriptor.target)
-                                    .and_then(|key| ch.index.get(key))
-                                    .is_some_and(|column| tracked_columns.contains(column))
-                        },
-                        |row| {
-                            let descriptor = lib.rows()[row];
-                            (descriptor.target, descriptor.mt)
-                        },
-                    ));
-                }
-                // Restricted runs contract the quadratic form over nonzero
-                // covariance entries only — MF=33 blocks are block-sparse, so
-                // on wide-coverage chains this replaces a covered^2 scan per
-                // response with one per stored pair. Row-major traversal is
-                // bitwise-identical to the dense loop's nonzero terms.
-                let (covariance_barn2, covariance_pairs) = if restrict {
-                    let mut pairs = Vec::with_capacity(collapsed.covariance_barn2.len() / 16);
-                    for row in 0..n_cov_total {
-                        let base = row * n_cov_total;
-                        for (column, &value) in collapsed.covariance_barn2[base..base + n_cov_total]
-                            .iter()
-                            .enumerate()
-                        {
-                            if value != 0.0 {
-                                pairs.push((row as u32, column as u32, value));
-                            }
-                        }
-                    }
-                    (Vec::new(), Some(pairs))
-                } else {
-                    (collapsed.covariance_barn2, None)
-                };
-                Some(UncertaintyRuntime {
-                    tangents: vec![vec![0.0; m]; propagated_parameter_positions.len()],
-                    propagated_parameter_positions,
-                    contract_pairs: covariance_pairs.is_some(),
-                    covariance_pairs: covariance_pairs.unwrap_or_default(),
-                    directions,
-                    parameter_spectrum,
-                    decay_channel_requested,
-                    yield_channel_requested,
-                    flux_channel_requested,
-                    method: "local first-order propagation of spectrum-collapsed ENDF-6 MF=33 covariance",
-                    band_name: "MF=33 nuclear-data band",
-                    parameters,
-                    decay_parameters,
-                    yield_parameters,
-                    flux_parameters,
-                    covered_parameter_positions,
-                    covariance_barn2,
-                    uncovered_library_rows: collapsed.uncovered_rows,
-                    absent_cross_parameter_pairs: collapsed.absent_cross_parameter_pairs,
-                    maximum_covariance_asymmetry_barn2: collapsed.maximum_asymmetry_barn2,
-                    excluded_blocks: collapsed.excluded_blocks,
-                    normal_multiplier: uncertainty_report::normal_multiplier(
-                        options.confidence_level,
-                    ),
-                    alternate_y: y.clone(),
-                })
-            }
-            (None, Some(options)) => {
-                // P93 flux-only mode: `spec.validate()` guarantees
-                // `channels == ["flux"]` whenever covariance is absent.
-                let dense_library = lib.dense().ok_or(
-                    "uncertainty propagation requires the verified dense activation library",
-                )?;
-                let (flux_parameters, flux_directions) =
-                    build_flux_channel(dense_library, &derivative_subs[0])?;
-                let mut directions = Vec::with_capacity(flux_parameters.len());
-                let mut parameter_spectrum = Vec::with_capacity(flux_parameters.len());
-                for direction in flux_directions {
-                    directions.push(direction);
-                    parameter_spectrum.push(Some(0));
-                }
-                Some(UncertaintyRuntime {
-                    tangents: vec![vec![0.0; m]; flux_parameters.len()],
-                    propagated_parameter_positions: (0..flux_parameters.len()).collect(),
-                    directions,
-                    parameter_spectrum,
-                    decay_channel_requested: false,
-                    yield_channel_requested: false,
-                    flux_channel_requested,
-                    method: "first-order propagation of transport-tally statistical error (flux channel only)",
-                    band_name: "transport-tally statistical-error band (flux channel only)",
-                    parameters: Vec::new(),
-                    decay_parameters: Vec::new(),
-                    yield_parameters: Vec::new(),
-                    flux_parameters,
-                    covered_parameter_positions: Vec::new(),
-                    covariance_barn2: Vec::new(),
-                    covariance_pairs: Vec::new(),
-                    contract_pairs: false,
-                    uncovered_library_rows: Vec::new(),
-                    absent_cross_parameter_pairs: 0,
-                    maximum_covariance_asymmetry_barn2: 0.0,
-                    excluded_blocks: Vec::new(),
-                    normal_multiplier: uncertainty_report::normal_multiplier(
-                        options.confidence_level,
-                    ),
-                    alternate_y: y.clone(),
-                })
-            }
-            (None, None) => None,
-            _ => return Err("prepared covariance state does not match the run spec".into()),
+        let lin = super::uncertainty_setup::Linearisation {
+            phi,
+            extra_spectra: &extra_spectra,
+            m,
+            y: &y,
+            derivative_subs: &derivative_subs,
+            decay_sub: &decay_sub,
+            yield_subs: &yield_subs,
         };
+        let super::uncertainty_setup::UncertaintySetup {
+            mut uncertainty_runtime,
+            depletion_covariance,
+        } = self.uncertainty_setup(
+            &collapse,
+            &lin,
+            nuclides,
+            &build_flux_channel,
+            flux_channel_requested,
+            want_depletion,
+            &depletion_columns,
+            &decay_relative_overrides,
+            &mut override_ledger,
+        )?;
         if uncertainty_runtime.is_none()
             && spec.overrides.iter().any(|item| {
                 item.kind == "half_life_uncertainty" || item.kind == "cross_section_uncertainty"
