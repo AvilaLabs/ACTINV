@@ -1,0 +1,144 @@
+//! Construction, validation and merging of the stored covariance library.
+
+use super::grid::checked_grid;
+use super::*;
+
+impl CovarianceLibrary {
+    pub fn from_parsed(
+        components: impl IntoIterator<Item = (usize, ParsedComponent)>,
+    ) -> Result<Self, String> {
+        let mut library = Self::default();
+        let mut grids: BTreeMap<Vec<u64>, usize> = BTreeMap::new();
+        for (target, component) in components {
+            let mut intern = |grid: Vec<f64>, stored: &mut Vec<Vec<f64>>| {
+                let key: Vec<u64> = grid.iter().map(|value| value.to_bits()).collect();
+                if let Some(index) = grids.get(&key) {
+                    *index
+                } else {
+                    let index = stored.len();
+                    stored.push(grid);
+                    grids.insert(key, index);
+                    index
+                }
+            };
+            let row_grid = intern(component.row_grid, &mut library.grids);
+            let column_grid = intern(component.column_grid, &mut library.grids);
+            let value_offset = library.values.len();
+            let value_len = component.values.len();
+            library.values.extend(component.values);
+            library.components.push(StoredComponent {
+                target,
+                mt: component.mt,
+                mt1: component.mt1,
+                lb: component.lb,
+                kind: component.kind,
+                row_grid,
+                column_grid,
+                value_offset,
+                value_len,
+            });
+        }
+        library.validate()?;
+        Ok(library)
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        for (index, grid) in self.grids.iter().enumerate() {
+            checked_grid(grid.clone(), &format!("covariance grid {index}"))?;
+        }
+        if self.values.iter().any(|value| !value.is_finite()) {
+            return Err("covariance sidecar contains a nonfinite value".into());
+        }
+        for (index, component) in self.components.iter().enumerate() {
+            let expected_kind = match component.lb {
+                0 => ComponentKind::Absolute,
+                1..=6 => ComponentKind::Relative,
+                8 => ComponentKind::ShortRange8,
+                9 => ComponentKind::ShortRange9,
+                value => {
+                    return Err(format!(
+                        "component {index} has unsupported covariance representation LB={value}"
+                    ));
+                }
+            };
+            if component.kind != expected_kind {
+                return Err(format!(
+                    "component {index} LB={} has kind {:?}, expected {:?}",
+                    component.lb, component.kind, expected_kind
+                ));
+            }
+            let row_grid = self.grids.get(component.row_grid).ok_or_else(|| {
+                format!(
+                    "component {index} row grid {} is absent",
+                    component.row_grid
+                )
+            })?;
+            let column_grid = self.grids.get(component.column_grid).ok_or_else(|| {
+                format!(
+                    "component {index} column grid {} is absent",
+                    component.column_grid
+                )
+            })?;
+            let expected = match component.kind {
+                ComponentKind::Absolute | ComponentKind::Relative => (row_grid.len() - 1)
+                    .checked_mul(column_grid.len() - 1)
+                    .ok_or("covariance component dimensions overflow")?,
+                ComponentKind::ShortRange8 | ComponentKind::ShortRange9 => {
+                    if component.row_grid != component.column_grid || component.mt != component.mt1
+                    {
+                        return Err(format!(
+                            "component {index} short-range covariance is not a self matrix"
+                        ));
+                    }
+                    row_grid.len() - 1
+                }
+            };
+            if component.value_len != expected
+                || component
+                    .value_offset
+                    .checked_add(component.value_len)
+                    .is_none_or(|end| end > self.values.len())
+            {
+                return Err(format!(
+                    "component {index} has invalid value range {}+{}; expected {expected}",
+                    component.value_offset, component.value_len
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn append(
+        &mut self,
+        other: Self,
+        known: &mut BTreeMap<Vec<u64>, usize>,
+    ) -> Result<(), String> {
+        other.validate()?;
+        let mut remap = Vec::with_capacity(other.grids.len());
+        for grid in other.grids {
+            let key: Vec<u64> = grid.iter().map(|value| value.to_bits()).collect();
+            let mapped = if let Some(index) = known.get(&key) {
+                *index
+            } else {
+                let index = self.grids.len();
+                self.grids.push(grid);
+                known.insert(key, index);
+                index
+            };
+            remap.push(mapped);
+        }
+        let base = self.values.len();
+        self.values.extend(other.values);
+        for component in other.components {
+            self.components.push(StoredComponent {
+                row_grid: remap[component.row_grid],
+                column_grid: remap[component.column_grid],
+                value_offset: base + component.value_offset,
+                ..component
+            });
+        }
+        // Each checkpoint is validated above. The combined library is validated once by
+        // `write_npz`; validating the full growing prefix here makes a corpus build quadratic.
+        Ok(())
+    }
+}

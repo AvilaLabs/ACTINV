@@ -1341,7 +1341,14 @@ de09326c34ce8300969e05275645da62cbf749e570a2ccad8c49a731cf2aa05a  ./crates/actin
 475cda90be0fbdcd0ad2d1f7cdff00a7cb9ae4d63be79fd591d90aff8fc6bdac  ./crates/actinv-data/src/builder/tests.rs
 acf126de9358a7e14919dcfcbce64274f8c7b02e1cfd172f4492961e47c05901  ./crates/actinv-data/src/catalog.rs
 0c02db024ad8564dac1b83b9e7f2fe12b5b93304a6205ba2e4c0df97cbdaf155  ./crates/actinv-data/src/composition.rs
-7f055064c038cb7a5a7dd1a3ab7820cb291c90253feaf44933ef8bcf3f54b4c3  ./crates/actinv-data/src/covariance.rs
+3391f6a8c2b486c4512bbc9ec501670b2ff277fc6436a1f751e39ed19cef892f  ./crates/actinv-data/src/covariance.rs
+69798fd57cd3b4e4c5ccaa5d8147684b5d647cbd6b2657720361720a554b954b  ./crates/actinv-data/src/covariance/cache.rs
+dbc915e1978d9ec796d1fcfe79ba88cfabb42aed321fcba6863ab0150acfb2d9  ./crates/actinv-data/src/covariance/collapse.rs
+193879fb63f81b4eb62545dd99e61479aa5b18cfc0e9c62a884eb42b5dd1f1e5  ./crates/actinv-data/src/covariance/grid.rs
+2d792ed7a277b6d00008b80b56970f239017759a48dc9ecc3b124246d5d99adf  ./crates/actinv-data/src/covariance/npz.rs
+571321c309aae3ff8e086f254511c02bd711c93d2dcbddcce862d937093f0529  ./crates/actinv-data/src/covariance/parse.rs
+dab985f256bee887d3f48e9f37f7c8d747de75a161dc2567214a2e769545f2af  ./crates/actinv-data/src/covariance/store.rs
+bbbfac25a0c279bbca4edf12a8179baa6a0fe5172f62cd4d08e53d5ca159b8a9  ./crates/actinv-data/src/covariance/tests.rs
 804f7957a469c360b6b73db152a99272f045f0c3d6f625c4bf60a31590bacc0b  ./crates/actinv-data/src/damage_kinematic.rs
 cc53d0d8dc8ef37d1d91466e1701b323904685e14c2e5b9b1fa034b6f9a25442  ./crates/actinv-data/src/damage_kinematic/channel_models.rs
 11219cba2e8ab73461bbd28064d42c4eb4f3dd51312b75c710ef6827adb1d3fd  ./crates/actinv-data/src/damage_kinematic/channels.rs
