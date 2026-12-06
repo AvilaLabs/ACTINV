@@ -108,6 +108,17 @@ including the protocol probes under `src/bin/`, whose sources are sealed by hash
 `redundant_clone`, `redundant_closure_for_method_calls`, `semicolon_if_nothing_returned`, `single_match_else`,
 `stable_sort_primitive`, `str_to_string`, `uninlined_format_args`, `use_self` and `unused_qualifications`.
 
+`actinv-core`, `actinv-cli` and `actinv-gui` (both its desktop `main.rs` and browser `lib.rs` roots) pass the same
+set less four:
+
+- `single_match_else` and `match_wildcard_for_single_variants` flag commented match arms and guarded fallthroughs
+  that read better as written.
+- `redundant_closure_for_method_calls` and `unused_qualifications` wait on a clippy fix: their machine fixes
+  rewrite paths through private modules (`spec::schedule::Step::is_power_driven`), which no longer compile.
+
+The browser root compiles only for `wasm32`, so check it with
+`cargo clippy -p actinv-gui --lib --no-default-features --target wasm32-unknown-unknown -- -D warnings` too.
+
 On today (zero hits): `todo`, `dbg_macro`, `lossy_float_literal`, `unused_lifetimes`, `trivial_numeric_casts`.
 `unsafe_code` is forbidden in `actinv-data`, `actinv-core` and `actinv-cli` by their crate attributes. It is not in the
 workspace table because the wasm-bindgen macros in `actinv-gui` and `actinv-web-engine` expand to unsafe code.
