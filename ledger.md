@@ -7008,3 +7008,21 @@ The first sentence becomes true when data catalog 1.4.0, with the candidate side
   `1a54a6bd`: 59.0 → 16.1 s, then 46.4 → 8.2 s; sensitivities within 1e-15, bands within 3.4e-11); the golden
   examples (a roundoff-level R2S response motivated the floor rule); the CI controls that run bands, all passing. None
   of the other six problems.
+
+## Entry 402 — P201 run 1: 27 runs exit 0, the checker cannot read them in its scope; Amendment A registered (2026-12-07)
+
+Run 1 (`4630dd50`, record `results/p201_record.json`) completed every run of the plan. `controls/check_p201.py`
+parses each result whole, and problem B's three results are 4.3 GB of JSON each (475 bands over 3 steps). The kernel
+stopped the checker at the 6 GB limit with no output, so run 1 has no verdict.
+
+`protocols/ACTINV-P201_AMENDMENT_A.md` and `controls/check_p201a.py` are sealed in `protocols/protocol_hash.txt`.
+- **Change.** The new checker imports the sealed one's gates unchanged and reads results band by band. A
+  self-validating cut gives a small skeleton for G2 and G5 and loads one band pair at a time for G3 and G4. Its
+  selftest requires verdicts identical to `check_p201`'s on every synthetic pass and failure.
+- **Run.** Run 2 is fresh, from this registration commit. The code under test is unchanged apart from
+  `f3727a66`, which is test-only. The verdict will be P201A-PASS or P201A-FAIL.
+- **Seen.** The harness log of run 1, including problem A's timing medians of 62.1 s forward and 11.1 s adjoint. Also
+  the checker's failure, `B_forward.json`'s block sizes, and one mechanical reader test (70 MB, 30 s). No gate was
+  evaluated and no band was compared.
+- **Noted.** A band run without a response list writes every tracked state's full sensitivity lists, with either
+  method: 4.3 GB here. That is a separate engineering item.
