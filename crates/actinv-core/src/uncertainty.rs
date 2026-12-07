@@ -662,6 +662,18 @@ fn is_zero_f64(value: &f64) -> bool {
     *value == 0.0
 }
 
+/// A parameter whose full (100%) change moves a response by no more than this fraction of the response's nominal
+/// value is roundoff to that response: its sensitivity is still reported and propagated, but it is not counted
+/// among the parameters the band depends on (`covered_parameters`, `total_parameters`, the coverage labels and
+/// `require_complete`). Exact zeros never count; a zero nominal counts every nonzero sensitivity.
+pub const NEGLIGIBLE_RELATIVE_EFFECT: f64 = 1.0e-12;
+
+/// Whether a parameter whose full change moves the response by `effect` counts for a response of value `nominal`
+/// (see [`NEGLIGIBLE_RELATIVE_EFFECT`]).
+pub fn counts_for_band(effect: f64, nominal: f64) -> bool {
+    effect != 0.0 && effect.abs() > NEGLIGIBLE_RELATIVE_EFFECT * nominal.abs()
+}
+
 /// A covered parameter with at least this share of its reaction rate outside the covariance's reach leaves its
 /// band `partial`.
 pub const UNCOVERED_RATE_FRACTION_LIMIT: f64 = 0.01;
@@ -739,35 +751,34 @@ pub fn response_band(input: BandInput) -> Result<ResponseUncertainty, String> {
     {
         return Err("uncertainty interval overflowed".into());
     }
+    let counts = |record: &&SensitivityOut| {
+        counts_for_band(
+            record.value * record.parameter.collapsed_cross_section_b,
+            input.nominal,
+        )
+    };
     let covered_parameters = input
         .sensitivities
         .iter()
+        .filter(counts)
         .filter(|record| {
-            record.parameter.covariance_covered
-                && !record.parameter.covariance_excluded
-                && record.value != 0.0
+            record.parameter.covariance_covered && !record.parameter.covariance_excluded
         })
         .count();
-    let total_parameters = input
-        .sensitivities
-        .iter()
-        .filter(|record| record.value != 0.0)
-        .count();
+    let total_parameters = input.sensitivities.iter().filter(counts).count();
     let parameters_from_reaction_total = input
         .sensitivities
         .iter()
+        .filter(counts)
         .filter(|record| {
             record.parameter.covariance_covered
                 && !record.parameter.covariance_excluded
                 && record.parameter.lmf == STATE_RESOLVED_LMF
-                && record.value != 0.0
         })
         .count();
     let propagated = || {
-        input.sensitivities.iter().filter(|record| {
-            record.parameter.covariance_covered
-                && !record.parameter.covariance_excluded
-                && record.value != 0.0
+        input.sensitivities.iter().filter(counts).filter(|record| {
+            record.parameter.covariance_covered && !record.parameter.covariance_excluded
         })
     };
     let parameters_with_uncovered_energies = propagated()
@@ -1059,6 +1070,83 @@ mod tests {
         assert_eq!(cobalt.parameters_with_uncovered_energies, 2);
         assert_eq!(cobalt.largest_uncovered_rate_fraction, 0.99);
         assert!(cobalt.channels[0].note.unwrap().contains("MF=32"));
+    }
+
+    #[test]
+    fn roundoff_sensitivities_do_not_count_toward_the_band() {
+        use super::*;
+        assert!(!counts_for_band(0.0, 0.0));
+        assert!(
+            counts_for_band(1.0e-300, 0.0),
+            "a zero nominal counts every nonzero effect"
+        );
+        assert!(
+            !counts_for_band(1.0e-11, 1.0e2),
+            "1e-13 of the nominal is roundoff"
+        );
+        assert!(
+            !counts_for_band(-1.0e-10, 1.0e2),
+            "exactly the limit does not count"
+        );
+        assert!(counts_for_band(-1.1e-10, 1.0e2));
+        let sensitivity = |row: usize, value: f64, covered: bool, outside: f64| SensitivityOut {
+            parameter: SensitivityParameter {
+                library_row: row,
+                target: 0,
+                target_nuclide: "Al27".into(),
+                target_za: 13027,
+                target_liso: 0,
+                mt: 102,
+                zap: -1,
+                lfs: 0,
+                lmf: -1,
+                spectrum: 0,
+                collapsed_cross_section_b: 0.1,
+                covariance_covered: covered,
+                covariance_excluded: false,
+                uncovered_rate_fraction: outside,
+            },
+            value,
+            unit: "Bq/g per b".into(),
+        };
+        let band = |sensitivities| {
+            response_band(BandInput {
+                nominal: 10.0,
+                alternate: 10.0,
+                unit: "Bq/g".into(),
+                confidence_level: 0.95,
+                normal_multiplier: 1.96,
+                variance: 1.0,
+                negative_variance_roundoff_removed: 0.0,
+                sensitivities,
+                decay_channel: None,
+                fission_yield_channel: None,
+                flux_channel: None,
+                flux_fully_correlated_bound: None,
+                unmodeled_relative: None,
+            })
+            .unwrap()
+        };
+        // An uncovered parameter and one with rate outside the covariance, both at roundoff (1e-14 of the
+        // nominal for a 100% change): reported, not counted, and the band stays complete.
+        let noise = band(vec![
+            sensitivity(0, 50.0, true, 0.0),
+            sensitivity(1, 1.0e-12, false, 0.0),
+            sensitivity(2, -1.0e-12, true, 0.9),
+        ]);
+        assert_eq!(noise.coverage, "complete");
+        assert_eq!((noise.covered_parameters, noise.total_parameters), (1, 1));
+        assert_eq!(noise.parameters_with_uncovered_energies, 0);
+        assert_eq!(noise.sensitivities.len(), 3);
+        // The same parameters at 1e-6 of the nominal count, and the band is partial.
+        let real = band(vec![
+            sensitivity(0, 50.0, true, 0.0),
+            sensitivity(1, 1.0e-4, false, 0.0),
+            sensitivity(2, -1.0e-4, true, 0.9),
+        ]);
+        assert_eq!(real.coverage, "partial");
+        assert_eq!((real.covered_parameters, real.total_parameters), (2, 3));
+        assert_eq!(real.parameters_with_uncovered_energies, 1);
     }
 
     #[test]

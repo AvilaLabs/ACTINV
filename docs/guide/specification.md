@@ -394,14 +394,13 @@ full covariance — not a root-sum-square combination of per-nuclide bands). Sel
 An empty or omitted list selects all four heat
 components plus every activity reported at that step. `confidence_level` defaults to `0.95` and must be strictly
 between zero and one. `require_complete` defaults to `false`; when true, an active activation row without a valid
-MF=33 self-covariance — or a nonzero-sensitivity parameter in any requested channel without uncertainty data —
+MF=33 self-covariance — or a parameter the band counts (below) in any requested channel without uncertainty data —
 fails rather than returning a partial band.
 `sensitivity_method` chooses how the first-order band is propagated: `forward` carries one tangent per parameter through
-every step, and `adjoint` runs one backward sweep per requested response. `auto`, the default, uses `forward`. The
-adjoint is several times faster with many parameters and few responses, but it is not yet qualified. Its decay-constant
-sensitivities can differ from the forward ones by up to about 1e-6 of a list's largest. Its `covered_parameters` counts
-can differ where a sensitivity is zero in one method and roundoff in the other. Power-driven steps always use
-`forward`, and an explicit `adjoint` refuses them.
+every step, and `adjoint` runs one backward sweep per requested response. `auto`, the default, takes whichever needs
+fewer linear solves, which is the adjoint when parameters far outnumber responses. The two give the same bands. A
+sensitivity that is zero in exact arithmetic can come out as different roundoff in each, too small for a band to count
+(see coverage below). Power-driven steps always use `forward`, and an explicit `adjoint` refuses them.
 
 `channels` is optional and accepts `"cross_section_mf33"` (the implicit default), `"decay_constants"`,
 `"fission_yields"` and `"flux"`. When omitted, only the MF=33 cross-section channel is evaluated and the channel
@@ -444,8 +443,12 @@ per barn, MF=33 standard uncertainty, relative standard uncertainty when defined
 interval, an alternate-CRAM-order difference, and a conservative interval expanded by that numerical-method bound.
 When extra channels are requested the record adds per-channel sensitivity lists, per-channel standard uncertainties
 and a `combined_standard_uncertainty` equal to the root-sum-of-squares across channels, plus a `channels` report
-naming each channel's coverage. Coverage is `complete` only when every nonzero-sensitivity parameter in every
-requested channel has evaluated uncertainty data. Missing evaluated cross-reaction terms contribute zero and are
+naming each channel's coverage. Coverage is `complete` only when every parameter the response depends on, in every
+requested channel, has evaluated uncertainty data. A parameter counts only if changing it by 100% would move the
+response by more than 1e-12 of its value. The sensitivity is multiplied by the parameter's own value: its collapsed
+cross section, decay constant or yield, or 1 for a relative flux group. Smaller sensitivities are roundoff from the
+solve. They are still reported and propagated, but `covered_parameters`, `total_parameters`, the coverage labels and
+`require_complete` ignore them. Missing evaluated cross-reaction terms contribute zero and are
 counted; they are not invented. A state-resolved (MF=10) product row takes its reaction's MF=33 covariance, fully
 correlated with the reaction total, so a product such as Co-58 from Ni-58(n,p) is in the band. Its isomer-branching
 uncertainty (MF=40) is not. Such a response counts these rows in `parameters_from_reaction_total`, its

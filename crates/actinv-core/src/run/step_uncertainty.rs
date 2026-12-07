@@ -39,6 +39,7 @@ pub(super) fn build_step_uncertainty(
         // Compact tangents -> dense parameter positions: uncovered
         // parameters (no propagated row) emit zero sensitivity.
         let compact: Vec<f64> = compact_of(&response);
+        let response_nominal = snapshot_value(nominal, &response);
         let mut values = vec![
             0.0;
             runtime.parameters.len()
@@ -97,12 +98,13 @@ pub(super) fn build_step_uncertainty(
                         .unwrap_or(0.0);
                     value += atoms * energy * EV;
                 }
-                if value != 0.0 {
+                if value != 0.0 && parameter.covered {
+                    channel_variance += (value * parameter.standard_uncertainty_s).powi(2);
+                }
+                if crate::uncertainty::counts_for_band(value * parameter.lambda_s, response_nominal)
+                {
                     total += 1;
-                    if parameter.covered {
-                        covered += 1;
-                        channel_variance += (value * parameter.standard_uncertainty_s).powi(2);
-                    }
+                    covered += usize::from(parameter.covered);
                 }
                 sensitivities.push(DecaySensitivityOut {
                     parameter: parameter.clone(),
@@ -127,12 +129,15 @@ pub(super) fn build_step_uncertainty(
                 let mut total = 0usize;
                 for (index, parameter) in runtime.yield_parameters.iter().enumerate() {
                     let value = values[xs_count + decay_count + index];
-                    if value != 0.0 {
+                    if value != 0.0 && parameter.covered {
+                        channel_variance += (value * parameter.standard_uncertainty).powi(2);
+                    }
+                    if crate::uncertainty::counts_for_band(
+                        value * parameter.yield_value,
+                        response_nominal,
+                    ) {
                         total += 1;
-                        if parameter.covered {
-                            covered += 1;
-                            channel_variance += (value * parameter.standard_uncertainty).powi(2);
-                        }
+                        covered += usize::from(parameter.covered);
                     }
                     sensitivities.push(YieldSensitivityOut {
                         parameter: parameter.clone(),
@@ -161,10 +166,12 @@ pub(super) fn build_step_uncertainty(
             for (index, parameter) in runtime.flux_parameters.iter().enumerate() {
                 let value = values[xs_count + decay_count + yield_count + index];
                 if value != 0.0 {
-                    total += 1;
-                    covered += 1;
                     channel_variance += (value * parameter.standard_uncertainty_relative).powi(2);
                     bound += (value * parameter.standard_uncertainty_relative).abs();
+                }
+                if crate::uncertainty::counts_for_band(value, response_nominal) {
+                    total += 1;
+                    covered += 1;
                 }
                 sensitivities.push(FluxSensitivityOut {
                     parameter: parameter.clone(),
