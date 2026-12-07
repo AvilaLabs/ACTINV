@@ -42,8 +42,14 @@ pub(super) fn use_adjoint(
     if options.sensitivity_method == SensitivityMethod::Adjoint {
         return true;
     }
-    auto_prefers_adjoint(runtime.tangents.len(), steps, &options.responses, states)
+    AUTO_TAKES_ADJOINT
+        && auto_prefers_adjoint(runtime.tangents.len(), steps, &options.responses, states)
 }
+
+/// Whether `auto` may take the adjoint. Off since P201A-FAIL (ledger 403): the adjoint's decay-constant sensitivities
+/// and its `covered_parameters` counts differ from the forward method's beyond P201's tolerances. A passing protocol
+/// turns it on.
+const AUTO_TAKES_ADJOINT: bool = false;
 
 /// The `auto` rule: the adjoint when `R * (S + 1) < 2 * T`, with `R` the listed responses, or the tracked states
 /// plus five (every activity and the four heat responses, bounded above) when the list is empty or holds

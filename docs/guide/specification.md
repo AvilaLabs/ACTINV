@@ -397,9 +397,11 @@ between zero and one. `require_complete` defaults to `false`; when true, an acti
 MF=33 self-covariance — or a nonzero-sensitivity parameter in any requested channel without uncertainty data —
 fails rather than returning a partial band.
 `sensitivity_method` chooses how the first-order band is propagated: `forward` carries one tangent per parameter through
-every step, `adjoint` runs one backward sweep per requested response, and `auto` (the default) picks whichever needs fewer
-linear solves. The two agree to solver precision. Power-driven steps always use `forward`, and an explicit `adjoint`
-refuses them. Leave it unset unless a run is slow with many parameters and few responses.
+every step, and `adjoint` runs one backward sweep per requested response. `auto`, the default, uses `forward`. The
+adjoint is several times faster with many parameters and few responses, but it is not yet qualified. Its decay-constant
+sensitivities can differ from the forward ones by up to about 1e-6 of a list's largest. Its `covered_parameters` counts
+can differ where a sensitivity is zero in one method and roundoff in the other. Power-driven steps always use
+`forward`, and an explicit `adjoint` refuses them.
 
 `channels` is optional and accepts `"cross_section_mf33"` (the implicit default), `"decay_constants"`,
 `"fission_yields"` and `"flux"`. When omitted, only the MF=33 cross-section channel is evaluated and the channel

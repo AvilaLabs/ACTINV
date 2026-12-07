@@ -1244,8 +1244,8 @@ ee7aa5b68bbedc53c6f393c330f722d15248a05053392eb1ba52a6f372ab3d07  ./crates/actin
 3f6e11ab9b727e516a115c6d85b68a5e856b33422cd616be0dfab138a28ce1d2  ./crates/actinv-core/src/reverse.rs
 08b6b15c53cf0d5d2c57f83d06875ec191659148ef4526ebc9e94fcf3949acb5  ./crates/actinv-core/src/run.rs
 d11ec724782edd67d9a1f87aeda320b18108e8618fa376980378a229151cbc6b  ./crates/actinv-core/src/run/activation_library.rs
-f6bb8c4e4ccb42eb4ecd58d96d882984311a3d02123aac7eec1b89c34271d879  ./crates/actinv-core/src/run/adjoint.rs
-243a33653633becf61a5932366d50da417a1a6b16bf663545679461b3330772a  ./crates/actinv-core/src/run/adjoint_tests.rs
+cdf816c60db603f9affe301c72e83264376115d847714e8175bc1f7441dac025  ./crates/actinv-core/src/run/adjoint.rs
+8c662a9c7459381c31cf54b3f700b477749a70c0e7178567e36fd6140f2a6ac9  ./crates/actinv-core/src/run/adjoint_tests.rs
 8d53aeb0f8db1f47cde1024793164b3863a3b03f54a38e2f114ba6264dba347e  ./crates/actinv-core/src/run/cache.rs
 ae79f900f3ed1e8aa84a3485d1d4b4fd960b31cf64e66d9cffbf9a3bc7ecc8d9  ./crates/actinv-core/src/run/certificate_blocks.rs
 7dd8ce455130f06f2cffa6a3b3424bbca806b8e605d48cc0b513599b215b245e  ./crates/actinv-core/src/run/collapse_context.rs
@@ -1694,7 +1694,7 @@ f3dbeb663cfd7ceaab4ce2fd3bf7dad57c2d522c6a46e88abc4c8572dc1d41db  ./docs/guide/p
 6b827c7dfc13e20fc0f2e663472859ce2b9779179b56b4ef49b2df29f2629ae6  ./docs/guide/quick-start.md
 4952d14e4f62e032bd18fdac44120e457c2015a2ebf259afa0eab5f2fcf71e2c  ./docs/guide/releases.md
 df538569c15135d41ea9af2374e80c37103f28fa0f8b3df1f65dc4b29ef66cf7  ./docs/guide/results.md
-034fa2f1a6c01b5d88cecf467865b88af82abc2151822747e341402a3ac49d3b  ./docs/guide/specification.md
+433fc5e22e048e28bd7b0c6859e66846eac7cb4b77ac8a508d6b2826c23f9e65  ./docs/guide/specification.md
 4c9d53ead637d2bdc27586ca7cd18e737cee9212ac3c58cc56707679d2daa5da  ./docs/guide/studies.md
 2469eb0f22bf437121f5edcb75a448c3b5553361f8e4cf881e22bdf6f53a4fd5  ./docs/guide/troubleshooting.md
 1512309644e274b297b0c1de1f80be6aef0be8702ff038db1f5add59fd05b833  ./docs/guide/unfold.md
