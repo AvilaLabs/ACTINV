@@ -254,6 +254,13 @@ pub(super) fn check_measured(id: &str, value: f64, sigma: f64, model_u: f64) -> 
     Ok(())
 }
 
+/// The activation-library and covariance-sidecar rows of one set of targets.
+pub(super) struct CollapseSubset {
+    targets: BTreeSet<usize>,
+    library: actinv_data::library::Library,
+    covariance: actinv_data::covariance::CovarianceLibrary,
+}
+
 pub(super) struct Context<'a> {
     pub(super) foil_specs: Vec<Spec>,
     pub(super) foil_measurements: Vec<Vec<usize>>,
@@ -263,10 +270,12 @@ pub(super) struct Context<'a> {
     pub(super) view: &'a LibraryView,
     /// Group cross sections of each reaction-rate measurement (indexed like `measurements`).
     pub(super) rate_sigma: BTreeMap<usize, Vec<f64>>,
-    pub(super) covariance: Option<actinv_data::covariance::CovarianceLibrary>,
-    /// The library subset of the targets the covariance collapse last needed; reading it streams
-    /// the whole cross-section member, so it is kept while the target set stays the same.
-    pub(super) subset: Option<(BTreeSet<usize>, actinv_data::library::Library)>,
+    /// The covariance sidecar's path and its SHA-256, verified when the problem was read.
+    pub(super) covariance: Option<(String, String)>,
+    /// The library and covariance subsets of the targets the covariance collapse last needed; reading
+    /// them streams the whole cross-section and covariance members, so they are kept while the target
+    /// set stays the same.
+    pub(super) subset: Option<CollapseSubset>,
     pub(super) solves: usize,
 }
 
@@ -386,7 +395,7 @@ impl Context<'_> {
         let mut covered = vec![0usize; n_meas];
         let mut uncovered = vec![0usize; n_meas];
         let mut excluded = Vec::new();
-        if let Some(covariance) = &self.covariance {
+        if let Some((covariance_path, covariance_sha)) = &self.covariance {
             let global: BTreeSet<usize> = gradients
                 .iter()
                 .flat_map(|list| list.iter().map(|&(row, _)| row))
@@ -394,12 +403,26 @@ impl Context<'_> {
             if !global.is_empty() {
                 let targets: BTreeSet<usize> =
                     global.iter().map(|&r| self.view.rows[r].target).collect();
-                if self.subset.as_ref().map(|(held, _)| held) != Some(&targets) {
+                if self.subset.as_ref().map(|held| &held.targets) != Some(&targets) {
                     let library =
                         actinv_data::library::read_npz_targets(&self.view.path, &targets)?;
-                    self.subset = Some((targets.clone(), library));
+                    // The sidecar was verified when the problem was read; it must still be that file.
+                    let sha = crate::flux::sha256_file(covariance_path)?;
+                    if !sha.eq_ignore_ascii_case(covariance_sha) {
+                        return Err(UnfoldError::Failed(format!(
+                            "unfold: the covariance sidecar {covariance_path} changed since it was verified"
+                        )));
+                    }
+                    let covariance =
+                        actinv_data::covariance::read_npz_targets(covariance_path, &targets)?;
+                    self.subset = Some(CollapseSubset {
+                        targets: targets.clone(),
+                        library,
+                        covariance,
+                    });
                 }
-                let subset = &self.subset.as_ref().expect("subset just read").1;
+                let held = self.subset.as_ref().expect("subset just read");
+                let (subset, covariance) = (&held.library, &held.covariance);
                 let local = self.view.local_index(&targets);
                 let selected: Vec<usize> = global.iter().map(|r| local[r]).collect();
                 let sparse = covariance.collapse_sparse_weighted_multi(

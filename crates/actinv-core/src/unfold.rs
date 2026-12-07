@@ -364,10 +364,10 @@ pub fn unfold(spec: &Spec, problem_json: &str, input_json: &str) -> Result<Value
         }
         None => None,
     };
-    let covariance = match &covariance_ref {
-        Some(reference) => Some(actinv_data::covariance::read_npz(&reference.path)?),
-        None => None,
-    };
+    let covariance = covariance_ref
+        .as_ref()
+        .zip(covariance_sha.as_ref())
+        .map(|(reference, sha)| (reference.path.clone(), sha.clone()));
     let y: Vec<f64> = measurements.iter().map(|m| m.value.ln()).collect();
     let n_meas = measurements.len();
 
