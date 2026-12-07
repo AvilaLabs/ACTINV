@@ -6946,3 +6946,16 @@ worktree were deleted after the verdict.
   for each sampled nuclide (run 1's outputs: at most 0.55%, Lr-254). Chosen after run 1 was read; disclosed in the
   amendment. The group shares stay recorded.
 - Fresh run from the amendment commit; P200's one repair round.
+
+## Entry 398 — P200A run: G0–G6 pass on a9ff7c48; P200A-PASS (pending G7) (2026-12-07)
+
+`results/p200a_record.json`, `results/p200a_verdict.json`.
+- **G2.** All 14 sampled nuclides: F Fᵀ matches run 47671249572's; the shipped factor's 1/E variance with the
+  library's cross sections over ERRORR's lies between 0.99983 (Ce-130) and 1.00549 (Lr-254).
+- **G3.** 2,780 blocks appended after P188's 284,506 components, unchanged (287,286 in all); 11 skipped, exactly the
+  kept nuclides among P184's replaced capture reactions.
+- **G4.** Nominals and sensitivities bit-identical; bands only widened; 34 responses moved.
+- **G5.** 94 responses with an addition; the recomputation agrees within 1.3e-14 of the variance.
+- **G6.** Bracket with Eu (D), end of irradiation: Eu-152 0.0201% → 4.65%; Cr-51 5.36% → 5.68%; Fe-55 12.86% →
+  12.89%; Co-60 1.41% unchanged (Co-59's capture covariance is IRDFF-II's).
+- Allowed sentences in the verdict. G7 follows CI on this commit.

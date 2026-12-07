@@ -1,0 +1,633 @@
+{
+ "base_sidecar": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+ "build": {
+  "baseline": {
+   "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+   "binary_version": "actinv 1.7.2",
+   "cgroup": {
+    "cpu_max": "400000 100000",
+    "memory_max": "6442450944",
+    "memory_swap_max": "0",
+    "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2532612-i6719437.scope",
+    "pids_max": "128"
+   },
+   "command": [
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/release/actinv",
+    "build-covariance",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p188-work/stage/inputs",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/actinv-data/v1.2.0/activation/tendl-2025-neutron-709g.npz",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p188-work/p184.cov.npz",
+    "--workers",
+    "4",
+    "--mf33-from",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p188-work/stage/mf33"
+   ],
+   "copy_sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+   "exit": 0,
+   "git_dirty": "",
+   "git_head": "a9ff7c48263b38e2b697d67f795167f1a9a4ea2b",
+   "index_sha256": "3f062e889ebb05a9fd249a63052cb6a55d0fd73f86cc049c64190fbfd7c4e5d7",
+   "seconds": 118.21773606500938,
+   "sidecar_sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+   "stage": {
+    "extracted_from_archive": 0,
+    "git_head": "a9ff7c48263b38e2b697d67f795167f1a9a4ea2b",
+    "repaired": 0,
+    "replaced": 62,
+    "replaced_mt102": 13,
+    "skipped": 18,
+    "stage_json_sha256": "b05a0fed71f0959cd0686f9f064e3bf2ea5dbfdb4260c57dd909d329d182d2ad"
+   },
+   "stderr": "sidecar -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p188-work/p184.cov.npz\nindex -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p188-work/p184.cov_index.json\n",
+   "stdout": "2850 targets, 84489 MF=33 sections, 284506 components, 0 cache hits, 2850 files with MF=33, sha256 622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859\n"
+  },
+  "candidate": {
+   "binary": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/release/actinv",
+   "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+   "exit": 0,
+   "git_dirty": "",
+   "git_head": "a9ff7c48263b38e2b697d67f795167f1a9a4ea2b",
+   "stderr": "    Finished `release` profile [optimized] target(s) in 0.17s\n",
+   "version": "actinv 1.7.2"
+  },
+  "candidate_sidecar": {
+   "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+   "command": [
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/release/actinv",
+    "build-covariance",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p188-work/stage/inputs",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/actinv-data/v1.2.0/activation/tendl-2025-neutron-709g.npz",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate.cov.npz",
+    "--workers",
+    "4",
+    "--mf33-from",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p188-work/stage/mf33",
+    "--mf32-capture",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/catalog.npz"
+   ],
+   "exit": 0,
+   "index_sha256": "8797c8a58a6e36e36b4394a7330b33a3b224499925b5b24115c70be7308c2aca",
+   "mf32_capture": {
+    "appended": 2780,
+    "file": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/catalog.npz",
+    "not_ok": {
+     "error": 44,
+     "excluded_negative": 6,
+     "no_contribution": 6,
+     "timeout": 3
+    },
+    "sha256": "eaf3803ba52118360640622cc0b6b09cc048be3c125ba7af5cbd05288feee7c9",
+    "skipped_irdff": 11
+   },
+   "seconds": 191.8,
+   "sha256": "1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318",
+   "stderr": "sidecar -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate.cov.npz\nindex -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate.cov_index.json\n",
+   "stdout": "2850 targets, 84489 MF=33 sections, 287286 components, 0 cache hits, 2850 files with MF=33, 2780 MF=32 capture blocks, sha256 1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318\n"
+  },
+  "cgroup": {
+   "cpu_max": "400000 100000",
+   "memory_max": "6442450944",
+   "memory_swap_max": "0",
+   "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2532612-i6719437.scope",
+   "pids_max": "128"
+  },
+  "git_head": "a9ff7c48263b38e2b697d67f795167f1a9a4ea2b"
+ },
+ "catalog": {
+  "artifacts": {
+   "mf32-shard-0": {
+    "files": 1,
+    "manifest_sha256": "659008f59206247d7f55085015775f6581dbcf1d8bf7d35c6343f5eae457662e"
+   },
+   "mf32-shard-1": {
+    "files": 1,
+    "manifest_sha256": "f7a86b3c5791bf197d28c04008edf8163347a7c05258357a960e0e2d544b71ff"
+   },
+   "mf32-shard-10": {
+    "files": 78,
+    "manifest_sha256": "b777c04114fc2b33cfc737bf616776b3ea4f05ce2f97efd865bba316f9ea8635"
+   },
+   "mf32-shard-11": {
+    "files": 79,
+    "manifest_sha256": "a0ae1493ae44dc5549968fc87db1fd876440b90fc11a6aae2932164989d661cb"
+   },
+   "mf32-shard-12": {
+    "files": 80,
+    "manifest_sha256": "bdafcdc77d8cde63efce707618edbe1be8be630ecc9044dbe8baaf8e1db04e9d"
+   },
+   "mf32-shard-13": {
+    "files": 91,
+    "manifest_sha256": "4cf49d2997f3089cd6dfbee6edde26026a78ec9a3151e7349a893ba143aedf92"
+   },
+   "mf32-shard-14": {
+    "files": 93,
+    "manifest_sha256": "2f5e9ef116a52901ef97f83ef938400559ca34f3fa546ee333dcee864a007eb7"
+   },
+   "mf32-shard-15": {
+    "files": 92,
+    "manifest_sha256": "895bbc0758768b7035e3546ed1bf70c6caeb1dd88516665c6848eb0b76062d75"
+   },
+   "mf32-shard-16": {
+    "files": 92,
+    "manifest_sha256": "89e8674ebde8e1180077505e3cafa6967daa5eb4b7d253a0b1c9b3d4b4f24d8f"
+   },
+   "mf32-shard-17": {
+    "files": 95,
+    "manifest_sha256": "8590d1ff39ec790f37af5bd63aa6916034b29d78444a517422ffe3fdffa804e3"
+   },
+   "mf32-shard-18": {
+    "files": 94,
+    "manifest_sha256": "ea9d36283b45b275371717089c9c4463a7151f7b119770705b7a34ebcbda32c6"
+   },
+   "mf32-shard-19": {
+    "files": 96,
+    "manifest_sha256": "d66eacf71267936af54856081de151b2f054c21ff2781867511f54fa0eebc0c7"
+   },
+   "mf32-shard-2": {
+    "files": 1,
+    "manifest_sha256": "00032acecd11e5c3136910153399d305b68fc3233f1d0913dd830bbe382cfda8"
+   },
+   "mf32-shard-20": {
+    "files": 98,
+    "manifest_sha256": "b5b8b3b223405526e8a874798f590c7702dd857e33829c62b66c5ec1bcb188b2"
+   },
+   "mf32-shard-21": {
+    "files": 98,
+    "manifest_sha256": "5f10b6d40ed96e3b705917296cc7d0fdefac9cad187f50b7633ee926843395b5"
+   },
+   "mf32-shard-22": {
+    "files": 100,
+    "manifest_sha256": "db7b822c8944d38361036a1cc8653fe309b42531dd3d4b57a2fec80ace1c6014"
+   },
+   "mf32-shard-23": {
+    "files": 100,
+    "manifest_sha256": "7a1c7d31c6f5b832eaf75888e8eaf16ac91b21b58c5809bddef66968e15090e6"
+   },
+   "mf32-shard-24": {
+    "files": 99,
+    "manifest_sha256": "21dc256b503f834b21179f7522c72f8d2d4672ce9aa863ef8b726c70e8ccda69"
+   },
+   "mf32-shard-25": {
+    "files": 100,
+    "manifest_sha256": "5a9662a3886a7b1d32014de2cd35668285a8ce7a5435e159db46f2a9c6726f90"
+   },
+   "mf32-shard-26": {
+    "files": 98,
+    "manifest_sha256": "b6269734a93be43d5fa2263079133d5fe501bf0d272e8f4413f2080f96968df2"
+   },
+   "mf32-shard-27": {
+    "files": 98,
+    "manifest_sha256": "200fa40078058407c5286a412a5c5020c9b82b0ac1687728fa0c6dc8dece4749"
+   },
+   "mf32-shard-28": {
+    "files": 99,
+    "manifest_sha256": "114a82907d8b4491a414060b5ca987b481cd775dc33e8354aeae8cb6896c597c"
+   },
+   "mf32-shard-29": {
+    "files": 99,
+    "manifest_sha256": "354d7e4fc5278be09518100a6bc9c76667275dcfff95d802382091b6976558d3"
+   },
+   "mf32-shard-3": {
+    "files": 28,
+    "manifest_sha256": "9cecbf062f11bf92abaa4f95d3e2a2c5c3730999d05bfd94dfa06ba4866dde0f"
+   },
+   "mf32-shard-30": {
+    "files": 99,
+    "manifest_sha256": "e2384fd47599be7e46ce6f712a4abe4d0e5f14893d057b2edff2ba41fd1f2577"
+   },
+   "mf32-shard-31": {
+    "files": 99,
+    "manifest_sha256": "aaa8c788ff9f5402ad5dab708061d6c333f7bd095639763ea9631f778f8cab73"
+   },
+   "mf32-shard-32": {
+    "files": 98,
+    "manifest_sha256": "b957bd0fc928995aecf5354879d1c502768304787eabca531ff2d3529f5a7ec0"
+   },
+   "mf32-shard-33": {
+    "files": 96,
+    "manifest_sha256": "bdbfd8fc25973b868a382d1d166d599abefc54a43a1e74e07fdbdd759cb9c793"
+   },
+   "mf32-shard-34": {
+    "files": 99,
+    "manifest_sha256": "334537122e930551143b7c570a6c4d8b3816c60472f8b2aec3d9d93231f73197"
+   },
+   "mf32-shard-35": {
+    "files": 100,
+    "manifest_sha256": "0d3cdf5c9d2e820105325183aaf5f1aaffe31af59b31317679aab98c1c04b43c"
+   },
+   "mf32-shard-36": {
+    "files": 99,
+    "manifest_sha256": "f4e48814a2b1b05a78cfe6bc8e3cd3307e158c829d54003820085e36d4ab8dae"
+   },
+   "mf32-shard-37": {
+    "files": 98,
+    "manifest_sha256": "c60015ad80c2f9afb926adb22bfe8e12bfd6cadcd1e79d7cca0e6276ce04bc29"
+   },
+   "mf32-shard-38": {
+    "files": 100,
+    "manifest_sha256": "138dfcb81563bdcea4965ed4e3e0945517e5d48c26fb4ccdc63ac4a064819562"
+   },
+   "mf32-shard-39": {
+    "files": 100,
+    "manifest_sha256": "ff59ad9b2ddb4231e4722f9b02b1ed63ccb8607f71a0690e0b724b3ba5389c71"
+   },
+   "mf32-shard-4": {
+    "files": 39,
+    "manifest_sha256": "ddec928e90bf5c9659a7a4e58f6ef5dde056e506c30484e8de61afd3577576c2"
+   },
+   "mf32-shard-40": {
+    "files": 102,
+    "manifest_sha256": "024239ecd2a70419842beb19d8a9ae37a65a1b353d0677cc2ee559ac328dbe73"
+   },
+   "mf32-shard-41": {
+    "files": 99,
+    "manifest_sha256": "7d7f95a1d469c1808a3e810abeff592c3ee830ce5fdc9e891402c94c0ff8de47"
+   },
+   "mf32-shard-42": {
+    "files": 101,
+    "manifest_sha256": "ff3879b93a0e303514de6073d5052b0d760b02e91b7834eaf75514ac18f1ef18"
+   },
+   "mf32-shard-43": {
+    "files": 102,
+    "manifest_sha256": "4fab883091e54ad3350785f49a8ee7d6ba14b85edb3f2737617eb44595d76c35"
+   },
+   "mf32-shard-44": {
+    "files": 100,
+    "manifest_sha256": "41fef3821b9a1a1a6351e74dc7698c5144930c7ac44add2a75a0862cc906cefd"
+   },
+   "mf32-shard-45": {
+    "files": 100,
+    "manifest_sha256": "a21c837567bb5ac13c33e1e4b67e5c2445424993df3493c4b0aa078cede58b2e"
+   },
+   "mf32-shard-46": {
+    "files": 102,
+    "manifest_sha256": "ae1a9dfd39d8b79566379398bb79b7a142ba4ffce197f6102340c56b1446c9b2"
+   },
+   "mf32-shard-47": {
+    "files": 99,
+    "manifest_sha256": "a9ed31159bc7fc27164552d36a86b50a1a5f92c621705e03ab98da4407568cde"
+   },
+   "mf32-shard-48": {
+    "files": 101,
+    "manifest_sha256": "d0c3279b027324e37dbf72a750493e61371291e0edf3464c8f191bc5a20bb95e"
+   },
+   "mf32-shard-49": {
+    "files": 101,
+    "manifest_sha256": "5f5a900800fa8f59aefee1d248e04b66d67f9e78bf6fc01aa329098fa941608a"
+   },
+   "mf32-shard-5": {
+    "files": 41,
+    "manifest_sha256": "0dbd3cf7221847396e291bda4444b57ef85334a8ed4e48c36f3cdae199fc2025"
+   },
+   "mf32-shard-50": {
+    "files": 101,
+    "manifest_sha256": "54629b3c8a31f69fdeec2ab71b9403513c15c6b9b37eb99e8c7089fa71a8f632"
+   },
+   "mf32-shard-51": {
+    "files": 102,
+    "manifest_sha256": "47bfcb3b4e89d5a233ce74334367f3f7001dcdd67d99409e3be9915a113d2325"
+   },
+   "mf32-shard-52": {
+    "files": 102,
+    "manifest_sha256": "a4ccb707f1576e0f63bb854009672c1d88c03fb082fec53a2f81ef68917d0d8b"
+   },
+   "mf32-shard-53": {
+    "files": 102,
+    "manifest_sha256": "d546a439b18809c282e2a8322502f1c8bf9631f34cd6b1154dea6d7e3e9fd7e8"
+   },
+   "mf32-shard-54": {
+    "files": 100,
+    "manifest_sha256": "d05b428ee120d1869c8ad62af246e932404ecf2575d5da4a78259a381409be54"
+   },
+   "mf32-shard-55": {
+    "files": 102,
+    "manifest_sha256": "d51cca2918b0be3e545cc8d5eb0c7e31155d66645a4593c95971a62467e68539"
+   },
+   "mf32-shard-56": {
+    "files": 100,
+    "manifest_sha256": "20126fb2671e77abeafe2259dc525a0ed69cf00699940e9c777361bd2eb5b8df"
+   },
+   "mf32-shard-57": {
+    "files": 102,
+    "manifest_sha256": "aee24726bf3378967366526c59d14514aea1985acbf7a8ecd6bb6228aa6dce39"
+   },
+   "mf32-shard-58": {
+    "files": 101,
+    "manifest_sha256": "0b534a4f97851bf13335ef94dccb99c60129e7ab0d0538b4ad5ea630f29574d0"
+   },
+   "mf32-shard-59": {
+    "files": 102,
+    "manifest_sha256": "c925fde9368cffa121c82bcd7f3765de42f09fa2e66fb2a085bfbfdc058cc09d"
+   },
+   "mf32-shard-6": {
+    "files": 50,
+    "manifest_sha256": "c506cc819a965492f84952a65ed34a5ebe85e76ed5733e166c96e68d3cd17c59"
+   },
+   "mf32-shard-60": {
+    "files": 101,
+    "manifest_sha256": "f1b499f9b8355d8961ba6dff213da0857d91b772b7d26fb3ab5aff2cdc33e4a6"
+   },
+   "mf32-shard-61": {
+    "files": 102,
+    "manifest_sha256": "ffd5752fa1007fb849248ef89a9a298acaedb296b04aa2af546abda08044b715"
+   },
+   "mf32-shard-62": {
+    "files": 101,
+    "manifest_sha256": "9fa728165e2e6b56bfac2006cedec72abd2388b3724f3497893321f6761a2078"
+   },
+   "mf32-shard-63": {
+    "files": 101,
+    "manifest_sha256": "b6d015f8a99698d779fcf29f89af1a086dc5a780a0b3bdb2c01d7bc6f1a8745e"
+   },
+   "mf32-shard-7": {
+    "files": 58,
+    "manifest_sha256": "fbd344bcbfb7875b33737ce2eb1bade77cdb6452010ff608b4049e45255cbabc"
+   },
+   "mf32-shard-8": {
+    "files": 57,
+    "manifest_sha256": "da10f056ea96ca39b3674ffdb1f98c9b57d74bc95fad1bd89d8a14a1f7e7bbc2"
+   },
+   "mf32-shard-9": {
+    "files": 78,
+    "manifest_sha256": "a84b93d0c809098837690a571a1b8a314dc459e8c1cb3ea85ea689dfe5a3799a"
+   }
+  },
+  "catalog": {
+   "command": [
+    "/usr/bin/python3",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/scripts/mf32/errorr.py",
+    "catalog",
+    "--merged",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/merged.npz",
+    "--out",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/catalog.npz"
+   ],
+   "exit": 0,
+   "seconds": 37.2,
+   "stderr": "",
+   "stdout": "{\"nuclides\": 2850, \"status\": {\"excluded_negative\": 6, \"ok\": 2791, \"error\": 44, \"timeout\": 3, \"no_contribution\": 6}, \"npz_sha256\": \"eaf3803ba52118360640622cc0b6b09cc048be3c125ba7af5cbd05288feee7c9\"}\n"
+  },
+  "catalog_json_sha256": "17eaf69a20b7c5e4a7f32fc2808bd007dd671c3ff8b0a45572fde9ddcf20cfca",
+  "catalog_npz_bytes": 438774686,
+  "catalog_npz_sha256": "eaf3803ba52118360640622cc0b6b09cc048be3c125ba7af5cbd05288feee7c9",
+  "cgroup": {
+   "cpu_max": "400000 100000",
+   "memory_max": "6442450944",
+   "memory_swap_max": "0",
+   "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2532612-i6719437.scope",
+   "pids_max": "128"
+  },
+  "download": {
+   "exit": 0,
+   "reused": true
+  },
+  "git_head": "a9ff7c48263b38e2b697d67f795167f1a9a4ea2b",
+  "merge": {
+   "command": [
+    "/usr/bin/python3",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/scripts/mf32/errorr.py",
+    "merge",
+    "--parts",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/parts",
+    "--out",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/merged.npz"
+   ],
+   "exit": 0,
+   "seconds": 78.6,
+   "stderr": "",
+   "stdout": "{\"nuclides\": 2850, \"status\": {\"ok\": 2797, \"error\": 44, \"timeout\": 3, \"no_contribution\": 6}, \"npz_sha256\": \"d2d827dbb8f93ecebf5a60f903239ef3045a984799c15bf917967a44457feca4\"}\n"
+  },
+  "merged_json_sha256": "efbda3f02c66f8305a844f62784445b5cc5f80f9e130075593d01c5005b98ca0",
+  "merged_npz_sha256": "d2d827dbb8f93ecebf5a60f903239ef3045a984799c15bf917967a44457feca4",
+  "run_id": "47671249572",
+  "status": {
+   "error": 44,
+   "excluded_negative": 6,
+   "no_contribution": 6,
+   "ok": 2791,
+   "timeout": 3
+  }
+ },
+ "observe": {
+  "cgroup": {
+   "cpu_max": "400000 100000",
+   "memory_max": "6442450944",
+   "memory_swap_max": "0",
+   "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2532612-i6719437.scope",
+   "pids_max": "128"
+  },
+  "git_head": "a9ff7c48263b38e2b697d67f795167f1a9a4ea2b",
+  "runs": {
+   "baseline_A": {
+    "binary": "baseline",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_A.json",
+    "output_sha256": "905efcb54ff94640a9f216024782dc89c9c9732cdc9219dd7add10c1f9c942c3",
+    "problem": "A",
+    "seconds": 7.1,
+    "sidecar_sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_baseline_A.json",
+    "spec_sha256": "5be961339a81aec5ea0fd296a7d834c07963beb536e09a4087f9bcb0152427f9",
+    "stderr": "4 steps, 55 of 3873 states, 6964.0 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_A.json\n"
+   },
+   "baseline_B": {
+    "binary": "baseline",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_B.json",
+    "output_sha256": "74646f71ca126401c7a84937c2ac829dce2d8818ed00dd3895fb16ff089a72e2",
+    "problem": "B",
+    "seconds": 50.9,
+    "sidecar_sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_baseline_B.json",
+    "spec_sha256": "a9c70fe2fec091817c0018809fe15dcbeecea9a8af855c502bcf148ba5a4abef",
+    "stderr": "4 steps, 225 of 3873 states, 50222.4 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_B.json\n"
+   },
+   "baseline_C": {
+    "binary": "baseline",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_C.json",
+    "output_sha256": "648334acbb1c6fb1d4f362afa20d7802471b2fd6aab139b3dc73e122bcb4e5bb",
+    "problem": "C",
+    "seconds": 42.4,
+    "sidecar_sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_baseline_C.json",
+    "spec_sha256": "830920ef885c973c8856bf98e30e1734c2dd9251d220a7299b5876d71730a5df",
+    "stderr": "3 steps, 268 of 3873 states, 41964.9 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_C.json\n"
+   },
+   "baseline_D": {
+    "binary": "baseline",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_D.json",
+    "output_sha256": "bbf79ac7f3e46c385cf778ebc6a0c18ab8bc7725a7be9fae34cdc283eb550364",
+    "problem": "D",
+    "seconds": 62.7,
+    "sidecar_sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_baseline_D.json",
+    "spec_sha256": "e6f7cf617a6e5d0f57b7982da387fe0e9a977f67f60d0ea557298a56819a0f6d",
+    "stderr": "3 steps, 330 of 3873 states, 62135.5 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/baseline_D.json\n"
+   },
+   "candidate_A": {
+    "binary": "candidate",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_A.json",
+    "output_sha256": "ae46a27da3f9f771626b9e618594adf5089279d97e7da79f37bcc9cad36a193d",
+    "problem": "A",
+    "seconds": 9.6,
+    "sidecar_sha256": "1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_candidate_A.json",
+    "spec_sha256": "43bdfbd3fd82b43e836807aacdd6c53129b580b9af5f911c7e4ade8fb2f294df",
+    "stderr": "4 steps, 55 of 3873 states, 9501.1 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_A.json\n"
+   },
+   "candidate_B": {
+    "binary": "candidate",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_B.json",
+    "output_sha256": "0595730afae8c846e7169c6bdb39479a4fd09196724b27b7904eec72ec464c05",
+    "problem": "B",
+    "seconds": 54.6,
+    "sidecar_sha256": "1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_candidate_B.json",
+    "spec_sha256": "b603918125262dbd15e41fbb5c036f622144c753e217f3c4d9fc9ec9ed333536",
+    "stderr": "4 steps, 225 of 3873 states, 53951.5 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_B.json\n"
+   },
+   "candidate_C": {
+    "binary": "candidate",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_C.json",
+    "output_sha256": "12ed249b927c9795d4468f3ef6ed61d011d8118bb9bb700bd04d39bfcf03e3ec",
+    "problem": "C",
+    "seconds": 44.1,
+    "sidecar_sha256": "1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_candidate_C.json",
+    "spec_sha256": "d8fa83de871ba87ea90bfead2ebc07894ce1250bdde94fc037a54bd70e9dc293",
+    "stderr": "3 steps, 268 of 3873 states, 43657.3 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_C.json\n"
+   },
+   "candidate_D": {
+    "binary": "candidate",
+    "binary_sha256": "accee4655bf64ff874f5ed628ec92256cb26987e4f46d7ac7e2846a5f6f6c189",
+    "exit": 0,
+    "output": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_D.json",
+    "output_sha256": "991f919cde79110c8dd747bd2481d14bca9d02e41a4f3283d165d8c23bc2b163",
+    "problem": "D",
+    "seconds": 67.2,
+    "sidecar_sha256": "1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318",
+    "spec": "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/problem_candidate_D.json",
+    "spec_sha256": "8825585c0c15da7195492b3cae84c83a00c431f7040c7ef857f7a1ca34779e02",
+    "stderr": "3 steps, 330 of 3873 states, 66617.2 ms -> /home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/candidate_D.json\n"
+   }
+  }
+ },
+ "pins": {
+  "activation": "ec4c72bf598dc8ad3d533d9cfafdcf493e2d1f949a3e4db6251495659b68cc44",
+  "bracket": "32811eb64f86bd8457ca0b68b708268be4721dfd4af78348b1fc81c47d191f25",
+  "cov_v120": "c19dec86b44ad5d90b66c9ab94d53e18641a1d354a89402a4da7986b6c530cde",
+  "cov_v130": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859",
+  "mf32_run": "47671249572"
+ },
+ "sample": {
+  "cgroup": {
+   "cpu_max": "400000 100000",
+   "memory_max": "6442450944",
+   "memory_swap_max": "0",
+   "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2532612-i6719437.scope",
+   "pids_max": "128"
+  },
+  "files": [
+   "n-Yb164.tendl",
+   "n-Tm175.tendl",
+   "n-Lr254.tendl",
+   "n-Sn130.tendl",
+   "n-Ac231.tendl",
+   "n-Ce130.tendl",
+   "n-Sc049.tendl",
+   "n-Tm155m.tendl",
+   "n-Te128.tendl",
+   "n-Au180.tendl",
+   "n-Eu135.tendl",
+   "n-Br073.tendl",
+   "n-Co059.tendl",
+   "n-Eu151.tendl"
+  ],
+  "git_head": "a9ff7c48263b38e2b697d67f795167f1a9a4ea2b",
+  "njoy": {
+   "banner": "no banner",
+   "path": "/home/connoravila/micromamba/envs/openmc016/bin/njoy",
+   "sha256": "01737f78ebae8e4f73296abdfea4497a472fb3fdb1ee4f063db0f3b6b1f38f90"
+  },
+  "outputs": {
+   "n-Ac231.json": "7ad977939333567d49fc75dd417fe1557f7f40e9e13620d92a60bbc3f5329ba2",
+   "n-Ac231.npz": "09cf15e4088ce90e2ab1b667dc3c283229ab0d3ac988a4685c556d0bae111a9b",
+   "n-Au180.json": "f4435d30dda3d4805dc780d06532390764e5026cca0b4409d573d0e551b17b0f",
+   "n-Au180.npz": "daad64897b1933ca6f97b04e7701840409bc800a1623af1f76c67811954cde0a",
+   "n-Br073.json": "272cc9e43023cb50a8beed4b5130ad20dbd417f0e7c7323eac940392e4f543cc",
+   "n-Br073.npz": "961e8003b9e37027594a5900061d054b1ecaa7be4117439959e60895899f71bb",
+   "n-Ce130.json": "57fa5d9707748be7a61c81b4ae7921ff3da3904b080d92aa34f6b0acd5c6c2d9",
+   "n-Ce130.npz": "f24678319f9925afebed11084ec612cb7c703ff747ded4b4111e096ea0c6034f",
+   "n-Co059.json": "6aa1e6120a9eb9c893f3fd808df3b34243f7a47749a016fb71c9342800c5d1f2",
+   "n-Co059.npz": "b2e91ff7a82a2374f0eb4eb76507a5716227570eb2d572311f9f10c95185a9e3",
+   "n-Eu135.json": "ff5efbd92ab3413f869db4947942a4ce65ee0228ce4daccc464c9c4c1dbba14b",
+   "n-Eu135.npz": "46f4c37e226ac9bba875458a77e91edfa1a88f13fc0d66fa0a3f971d200a97ad",
+   "n-Eu151.json": "bb9c248122498008d55bc9b95feca23b6d9eb06c1c7dbdc2ebf536889efc4be9",
+   "n-Eu151.npz": "4812e6d270e19ed4c579efe977bc4c029ac13068ad52eb8ada74d83b676dec26",
+   "n-Lr254.json": "1ba9af62388a3b0e3cf2228e6bf3f7158d93a955840755dc1e0f275b117a80d3",
+   "n-Lr254.npz": "81126837da8e1a1599f2b6f41eb5af76998249899023d64e40b4882387050459",
+   "n-Sc049.json": "f5bf58ca6e1ce42efc33d4bcde488cb3e26d3563a9483aff998b9b10c482b985",
+   "n-Sc049.npz": "3da067b52d1384bf90157f531fd21c54ebcc5ed84cb1b281d54c31eef1a2f84f",
+   "n-Sn130.json": "271cd9c4add5373c2b9573be47e5f92718fba0ffacbaa5e5fb51593a8b625d36",
+   "n-Sn130.npz": "a7f74b12aed5fa1c14392659e6bdbe87b31812383a7855487d64f06366d80a60",
+   "n-Te128.json": "92d281c00e259dda4c4f91b196210c0d2c03ff0b1ddaf75b08e2ead66e26417c",
+   "n-Te128.npz": "1de3d4867b06459225b976ce79fded4a0aed01e8a4d82e7631a51ea9c56c47ac",
+   "n-Tm155m.json": "fc13b78448958eaf3567d3c1d53da6447b5aa3d169c3f08445ccb855fb1300b1",
+   "n-Tm155m.npz": "4520fee19632e974805a041a3ee8f7700a145c690c98d16f0bb14e90e00f33ef",
+   "n-Tm175.json": "c8c2b3b5a25bbaa1054a8e83932ee2d4a47e5595fdb7ae72c5deeb9832e5734b",
+   "n-Tm175.npz": "08b3415148da105416cbc5a7634419ad4df5a9eec675da48edb24b423ba322c9",
+   "n-Yb164.json": "9596b55ad7c2af38c70fec9b3f3454b09feaba54c1c27cfea1cf44f8186d0b7d",
+   "n-Yb164.npz": "d7f9e5c306351c3e9f9a157b0088426f45d1e7e4af524793e2dc978058fe2d17"
+  },
+  "run": {
+   "command": [
+    "/usr/bin/python3",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/scripts/mf32/errorr.py",
+    "run",
+    "--shard",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/sample/in",
+    "--out",
+    "/home/connoravila/Documents/actinv/.claude/worktrees/agent-a212e7211975d2d09/target/p200-work/sample/out",
+    "--jobs",
+    "2",
+    "--njoy",
+    "/home/connoravila/micromamba/envs/openmc016/bin/njoy"
+   ],
+   "exit": 0,
+   "seconds": 370.5,
+   "stderr": "",
+   "stdout": "ok               n-Co059.tendl             223.6 s  rank 230\nok               n-Eu151.tendl              74.0 s  rank 253\nok               n-Lr254.tendl              59.2 s  rank 87\nok               n-Au180.tendl              38.6 s  rank 93\nok               n-Eu135.tendl              35.6 s  rank 120\nok               n-Ac231.tendl              60.1 s  rank 138\nok               n-Tm175.tendl              54.5 s  rank 122\nok               n-Tm155m.tendl             37.8 s  rank 214\nok               n-Yb164.tendl              43.0 s  rank 110\nok               n-Ce130.tendl              42.5 s  rank 95\nok               n-Sn130.tendl              14.8 s  rank 50\nok               n-Br073.tendl              22.5 s  rank 149\nok               n-Sc049.tendl              19.9 s  rank 234\nok               n-Te128.tendl              12.0 s  rank 266\n"
+  },
+  "seed": 200001,
+  "sources": {
+   "n-Ac231.tendl": "9ee3d03e30ce5e3890da61a63c81d74d0eaf079a22001e34b53464a0c9b30779",
+   "n-Au180.tendl": "c48e25d97903fa74c1018784e9b0f177d38a6129cf215a8ba65eded8f690c500",
+   "n-Br073.tendl": "f8d76b0f21e18fe55dd17bbac437cfedcba33ac14cf9ea64e8327b53858a896f",
+   "n-Ce130.tendl": "b8ec7f1d9c55811a038da6d80647f1f3ea671862f4ba3cce233fd3988055457d",
+   "n-Co059.tendl": "00b705eec124c460f6f85f0ce22aaa216a75b26190dfde7c1fdc5430a85358b5",
+   "n-Eu135.tendl": "07af5aa47949e6c8cc1f1078cef8291a9d6463138cccb10edd561cf3d45b08dc",
+   "n-Eu151.tendl": "a2f29609885a6df6e0245ec9d4aa70c6e30ca4e2863662913ea96684e683218f",
+   "n-Lr254.tendl": "6d1fd7570dfe78212526a17bd76a0b07a2d00528093ba974f7314b7e4ce52066",
+   "n-Sc049.tendl": "71763244fb7ff528e52d059c05f23133a1400f4922dd7fa6c117e4f7c2e13772",
+   "n-Sn130.tendl": "0c613971578f23dbddf9f67f996d194cafed2d716aac8427536161ad90da455d",
+   "n-Te128.tendl": "b962dcf6c758349742e9bdb9df4ae73824f1c111a3bd5b3625a44ec3af0df935",
+   "n-Tm155m.tendl": "98e7dd13968831b09f46674eeb25fc944315d36878f24b477f18c76c9c1c5caa",
+   "n-Tm175.tendl": "a0dc8cd5f82a474b44d70e488324729fc6636c60a545a8e2c228459647414d18",
+   "n-Yb164.tendl": "3fda44e6a71b3521e505fe52f99abc81f107675aa422a3ad56447da440823533"
+  }
+ },
+ "schema": "actinv-p200-record-1",
+ "targets_sha256": "1861f73df3b95f5aacd5a7582db83cfcc5921e9185c459856502ee846aa4eaa2"
+}
