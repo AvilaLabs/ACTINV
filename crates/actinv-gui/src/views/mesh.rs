@@ -30,7 +30,7 @@ pub use self::{
 };
 
 /// The covariance a banded mesh reads; the same one the waste and certify pages use.
-pub const COVARIANCE: &str = "catalog:tendl-2025-irdff-ii-neutron-709g-covariance";
+pub const COVARIANCE: &str = "catalog:tendl-2025-irdff-ii-mf32-neutron-709g-covariance";
 
 /// What the form needs from the page.
 pub struct Context<'a> {

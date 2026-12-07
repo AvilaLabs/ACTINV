@@ -524,7 +524,7 @@ fn default_library_uses_catalog_references_and_the_catalog_covariance() {
     );
     assert_eq!(
         conversion.spec["uncertainty"]["covariance"]["path"],
-        "catalog:tendl-2025-irdff-ii-neutron-709g-covariance"
+        "catalog:tendl-2025-irdff-ii-mf32-neutron-709g-covariance"
     );
     assert_eq!(
         entry_status(&conversion, "UNCERTAINTY"),

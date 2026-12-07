@@ -78,8 +78,8 @@ jobs:
           "$RUNNER_TEMP/actinv-head" data fetch tendl-2025-neutron-covariance
           "$RUNNER_TEMP/actinv-head" data fetch tendl-2025-neutron-tendl-covariance
           # The examples name catalog 1.1.0 paths; its neutron, decay and covariance files are
-          # byte-identical to 1.3.0's, and every example pins their SHA-256.
-          [ -e actinv-data/v1.1.0 ] || ln -s v1.3.0 actinv-data/v1.1.0
+          # byte-identical to 1.4.0's, and every example pins their SHA-256.
+          [ -e actinv-data/v1.1.0 ] || ln -s v1.4.0 actinv-data/v1.1.0
 
       - name: Record the base outputs
         env:

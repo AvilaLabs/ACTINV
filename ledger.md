@@ -6974,3 +6974,18 @@ CI on the evidence commit `a9f6db0b` passed `controls`, `fusion-isotope` and `fn
 
 The first sentence becomes true when data catalog 1.4.0, with the candidate sidecar (`1c107043…`, index
 `8797c8a5…`) as its default covariance, is published. The shard artifacts and work files are deleted after that.
+
+## Entry 400 — Data catalog 1.4.0: P200A's sidecar is the default covariance; data-v1.4.0 published (2026-12-07)
+
+- `tendl-2025-neutron-covariance` installs `tendl-2025-irdff-ii-mf32-neutron-709g-covariance` (`1c107043…`, 679,112,492
+  bytes; index `8797c8a5…`), byte-identical to P200A's candidate sidecar (`results/p200a_record.json`); P13's evidence
+  identities read both from that record.
+- The catalog-1.3.0 sidecar keeps its identifier and bytes and moves to the new bundle
+  `tendl-2025-neutron-irdff-ii-covariance`; the TENDL-2025-only sidecar stays under `tendl-2025-neutron-tendl-covariance`.
+- Release `data-v1.4.0` carries the sidecar, index, notice and catalog with SHA256SUMS and SIZES. A clean
+  `actinv data fetch tendl-2025-neutron-covariance` from it verified 8 files.
+- Swept as for 1.3.0 (dee7b932, 70fb7226): app, importer, examples, handbook, P13 and fns-iron controls, Python
+  release checks, README; the speed-and-memory gate's band case now uses the new sidecar. Locally: P13-PASS, public
+  examples, release notes, P12 source-only, catalog and CLI tests.
+- Still saying MF=32 is not propagated, to be made conditional on the sidecar in a code change: the band's
+  uncovered-energies note, the ledger's excluded-sources text, and the waste-budget coverage statement.

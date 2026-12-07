@@ -4,6 +4,12 @@
 
 **Added**
 
+- Data catalog 1.4.0 (data-v1.4.0): the default covariance data include TENDL-2025's resonance-range capture
+  covariances (MF=32), processed with NJOY's ERRORR, for 2,780 of its 2,850 evaluations; IRDFF-II's capture covariance
+  stays for the 11 nuclides where it replaced TENDL's, and groups whose relative standard deviation exceeds 100% are
+  left uncovered. P200 qualified it: in Learn ACTINV's steel bracket the cross-section band of the Eu-152 activity is
+  4.65% with them and 0.0201% without. The sidecar is about 680 MB instead of 244 MB, and the catalog-1.3.0 sidecars
+  stay under their own bundles. `actinv build-covariance --mf32-capture FILE.npz` appends the blocks.
 - `actinv unfold PROBLEM MEASUREMENTS OUT`: the neutron spectrum from measured foil activities and reaction rates.
   Each foil is modelled with a full ACTINV solve over its irradiation and cooling, the fit is generalized least
   squares on ln φ with the MF=33 covariances, and the result gives each energy range's uncertainty. P195A qualified

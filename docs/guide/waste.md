@@ -425,7 +425,7 @@ table sum, because it reports no covariance between nuclides.
   }],
   "sampling": {
     "channels": {"cross_section_mf33": true, "decay_constants": true},
-    "covariance": {"path": "catalog:tendl-2025-irdff-ii-neutron-709g-covariance"},
+    "covariance": {"path": "catalog:tendl-2025-irdff-ii-mf32-neutron-709g-covariance"},
     "samples": 512,
     "seed": 20261016,
     "keep_samples": "samples"
@@ -473,7 +473,7 @@ class. The `coverage` block lists `channels_sampled`, the MF=33 rows, decay cons
 left uncovered (by name), the nominal run's completeness ledger (recorded when the problem lists `audit` in
 `options.outputs`) and a fixed statement of what the probabilities do not include.
 
-The probabilities are conditional on the sampled channels. They exclude MF=32 and MF=40 covariance, correlation
+The probabilities are conditional on the sampled channels. They exclude MF=32 covariance of reactions other than capture (the default sidecar carries the capture part) and MF=40 covariance, correlation
 between channels, composition, geometry, model and flux-systematic uncertainty, except where a listed channel samples
 it, and measured coverage of these channels on the FNS corpus is below nominal (see
 [Data limitations](https://github.com/AvilaLabs/ACTINV/blob/master/docs/DATA_LIMITATIONS.md)), so the intervals can be
@@ -599,7 +599,7 @@ minimum (`order_statistic.minimum_samples` states it for your level).
   "confidence_level": 0.95,
   "sampling": {
     "channels": {"cross_section_mf33": true, "decay_constants": true, "flux_rel_std": 0.05},
-    "covariance": {"path": "catalog:tendl-2025-irdff-ii-neutron-709g-covariance"},
+    "covariance": {"path": "catalog:tendl-2025-irdff-ii-mf32-neutron-709g-covariance"},
     "samples": 200,
     "seed": 146001,
     "keep_samples": "samples"

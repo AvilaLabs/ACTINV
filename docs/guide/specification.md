@@ -446,17 +446,20 @@ uncertainty (MF=40) is not. Such a response counts these rows in `parameters_fro
 `cross_section_mf33` channel says so in `note`, and its coverage is `partial`.
 
 An evaluation's MF=33 covariance can be zero over part of the energy range. TENDL-2025's is zero for capture through
-the resonance range, whose uncertainty TENDL gives as resonance-parameter covariance (MF=32), which the band does not
-propagate. Each sensitivity's parameter reports `uncovered_rate_fraction`, the share of its reaction rate under the
+the resonance range, whose uncertainty TENDL gives as resonance-parameter covariance (MF=32). The default covariance
+data (catalog 1.4.0) carry those capture covariances for 2,780 of its 2,850 evaluations, and IRDFF-II's capture
+covariance for the 11 nuclides where it replaced TENDL's. Groups whose MF=32 relative standard deviation exceeds 100%
+are left out, and other covariance files may not carry MF=32 at all. Each sensitivity's parameter reports
+`uncovered_rate_fraction`, the share of its reaction rate under the
 problem's spectrum at energies the covariance does not reach (absent when zero). A state-resolved row that is nonzero
 where its reaction total is zero, or above it by more than one part in a million (TENDL-2025 has such rows near
 thresholds), takes no share of the total's absolute or short-range covariance there, and that rate counts as outside
 too. A response with a propagated parameter whose share is 1% or more counts those parameters in `parameters_with_uncovered_energies`,
 reports the largest share in `largest_uncovered_rate_fraction`, has coverage `partial`, and its `cross_section_mf33`
-channel says so in `note`. In a moderated field, for example, Co-60 from Co-59 capture is nearly all outside, and
-its band says so instead of showing a near-zero uncertainty as complete. These intervals are neither tolerance
-limits nor safety margins, and exclude MF=32 resonance-parameter and MF=40 production covariance, decay-yield and
-cross-channel correlation, material-composition, response-coefficient and model uncertainty — the `uncovered_remainder` channel names these.
+channel says so in `note`. In a moderated field with the TENDL-only covariance file, for example, Co-60 from Co-59
+capture is nearly all outside, and its band says so instead of showing a near-zero uncertainty as complete. These intervals are neither tolerance
+limits nor safety margins, and exclude MF=32 resonance-parameter covariance of reactions other than capture, MF=40
+production covariance, decay-yield and cross-channel correlation, material-composition, response-coefficient and model uncertainty — the `uncovered_remainder` channel names these.
 Absent a requested `flux` channel, incident-flux uncertainty is excluded there too; with `flux` requested, that
 entry instead names the narrower remainder the channel does not cover (systematic flux uncertainty from the
 transport model, geometry and transport nuclear data — the channel covers only the tally's own statistical error).

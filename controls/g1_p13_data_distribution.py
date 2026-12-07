@@ -15,8 +15,8 @@ from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOG_PATH = ROOT / "crates/actinv-cli/data/actinv-data-catalog-v1.3.0.json"
-NOTICE_PATH = ROOT / "crates/actinv-cli/data/ACTINV-DATA-NOTICE-v1.3.0.md"
+CATALOG_PATH = ROOT / "crates/actinv-cli/data/actinv-data-catalog-v1.4.0.json"
+NOTICE_PATH = ROOT / "crates/actinv-cli/data/ACTINV-DATA-NOTICE-v1.4.0.md"
 RESULT_PATH = ROOT / "results/g1_p13_data_distribution.json"
 P10_PATH = ROOT / "results/g7_p10_builds.json"
 P11_PATH = ROOT / "results/g6_p11_complete.json"
@@ -25,6 +25,7 @@ P25C_COV_PATH = ROOT / "results/p25c_release_covariance.json"
 FNS_PATH = ROOT / "results/fns_certificate.json"
 P156_PATH = ROOT / "results/p156_damage.json"
 P188_PATH = ROOT / "results/p188_record.json"
+P200A_PATH = ROOT / "results/p200a_record.json"
 
 TOP_KEYS = {
     "schema", "catalog_version", "default_bundle", "release_url", "notice", "artifacts", "bundles"
@@ -105,8 +106,8 @@ def expected_covariance_index_path(sidecar_path):
 
 def validate_catalog(catalog):
     require_exact_keys(catalog, TOP_KEYS, "catalog")
-    if catalog["schema"] != "actinv-data-catalog-1" or catalog["catalog_version"] != "1.3.0":
-        raise ValueError("catalog schema/version is not the frozen v1.3.0 contract")
+    if catalog["schema"] != "actinv-data-catalog-1" or catalog["catalog_version"] != "1.4.0":
+        raise ValueError("catalog schema/version is not the frozen v1.4.0 contract")
     require_https(catalog["release_url"], "release")
     require_path(catalog["notice"], "notice", one_name=True)
 
@@ -241,6 +242,10 @@ def evidence_identities():
     # catalog 1.3.0: the IRDFF-II sidecar is the one P188 built and qualified (byte-identical rebuild)
     identities["tendl-2025-irdff-ii-neutron-709g-covariance"] = \
         load_json(P188_PATH)["sidecar_part"]["build"]["sidecar_sha256"]
+    # catalog 1.4.0: P200 Amendment A's candidate sidecar (P188's plus the MF=32 capture covariances) and its index
+    candidate = load_json(P200A_PATH)["build"]["candidate_sidecar"]
+    identities["tendl-2025-irdff-ii-mf32-neutron-709g-covariance"] = candidate["sha256"]
+    identities["tendl-2025-irdff-ii-mf32-neutron-709g-covariance-index"] = candidate["index_sha256"]
     return identities
 
 
@@ -306,7 +311,7 @@ def main():
         artifact_id: artifacts[artifact_id]["sha256"] == sha256
         for artifact_id, sha256 in sorted(expected.items())
     }
-    notice = artifacts["actinv-data-notice-v1-3"]
+    notice = artifacts["actinv-data-notice-v1-4"]
     notice_check = {
         "bytes_match": NOTICE_PATH.stat().st_size == notice["bytes"],
         "sha256_match": hash_file(NOTICE_PATH) == notice["sha256"],
