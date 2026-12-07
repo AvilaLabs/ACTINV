@@ -141,7 +141,7 @@ pub(super) fn build_sampling_plan(
                 ));
             }
         }
-        let cov = covariance::read_npz(cov_path.to_str().ok_or("covariance path not utf-8")?)?;
+        let cov_path = cov_path.to_str().ok_or("covariance path not utf-8")?;
         let lib_path = resolve_path(base, &spec.library.path);
         let lib = library::read_npz_after_sha256_verification(
             lib_path.to_str().ok_or("library path not utf-8")?,
@@ -302,6 +302,12 @@ pub(super) fn build_sampling_plan(
                 .and_then(|scales| scales.get(&group).copied())
                 .unwrap_or(1.0)
         };
+        // Only the active rows' targets enter the collapse, so only their blocks are read.
+        let covered_targets: std::collections::BTreeSet<usize> = active_rows
+            .iter()
+            .map(|&row| lib.rows[row].target)
+            .collect();
+        let cov = covariance::read_npz_targets(cov_path, &covered_targets)?;
         let collapsed = cov.collapse_weighted(&lib, phi, &active_rows, &row_scale)?;
         let labels: Vec<Value> = collapsed
             .row_indices

@@ -1446,6 +1446,90 @@ fn the_collapse_over_a_target_subset_equals_the_collapse_over_the_whole_sidecar(
     }
 }
 
+/// The collapse over the whole sidecar and over the covered targets' subset, for each writer, must agree exactly
+/// (including the sign of zeros); `collapse` is given the covariance and returns what is compared.
+fn assert_subset_collapse_matches<T: PartialEq + std::fmt::Debug>(
+    name: &str,
+    rows: &[usize],
+    activation: &Library,
+    collapse: impl Fn(&CovarianceLibrary) -> T,
+    nonempty: impl Fn(&T) -> bool,
+) {
+    let (library, _) = interleaved_fixture();
+    let covered_targets: BTreeSet<usize> = rows
+        .iter()
+        .map(|&row| activation.rows[row].target)
+        .collect();
+    assert_eq!(covered_targets, BTreeSet::from([0, 2]));
+    for (writer, write) in SIDECAR_WRITERS {
+        let path = sidecar_path(&format!("{name}-{writer}"));
+        write(&path, &library).unwrap();
+        let whole = read_npz(&path).unwrap();
+        let subset = read_npz_targets(&path, &covered_targets).unwrap();
+        assert!(subset.components.len() < whole.components.len());
+        assert!(subset.values.len() < whole.values.len());
+        let (from_whole, from_subset) = (collapse(&whole), collapse(&subset));
+        assert_eq!(from_whole, from_subset, "{writer}");
+        assert_eq!(
+            format!("{from_whole:?}"),
+            format!("{from_subset:?}"),
+            "{writer}"
+        );
+        assert!(nonempty(&from_whole), "{writer}");
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn the_sparse_joint_collapse_over_a_target_subset_equals_the_collapse_over_the_whole_sidecar() {
+    let (_, activation) = interleaved_fixture();
+    let (phi_a, phi_b) = ([1.0, 3.0], [0.0, 4.0]);
+    // Rows of targets 0 and 2 only: target 1's interleaved blocks must not matter.
+    let rows = [0, 1, 2, 5];
+    let scale = |row: usize, group: usize| 1.0 - 0.1 * ((row + group) % 3) as f64;
+    assert_subset_collapse_matches(
+        "joint-collapse",
+        &rows,
+        &activation,
+        |covariance| {
+            // `SparseJointCollapse` carries no `PartialEq`, so its fields are compared one by one.
+            let collapse = covariance
+                .collapse_sparse_weighted_multi(&activation, &[&phi_a, &phi_b], &rows, &scale)
+                .unwrap();
+            (
+                collapse.row_indices,
+                collapse.param_spectrum,
+                collapse.one_group_barns,
+                collapse.entries.into_iter().collect::<Vec<_>>(),
+                collapse.uncovered_rows,
+                collapse.absent_cross_parameter_pairs,
+                collapse.maximum_asymmetry_barn2,
+                collapse.excluded_blocks,
+            )
+        },
+        |collapse| !collapse.3.is_empty(),
+    );
+}
+
+#[test]
+fn the_dense_collapse_over_a_target_subset_equals_the_collapse_over_the_whole_sidecar() {
+    let (_, activation) = interleaved_fixture();
+    let phi = [2.0, 1.0];
+    let rows = [0, 1, 2, 5];
+    let scale = |row: usize, group: usize| 1.0 - 0.1 * ((row + group) % 3) as f64;
+    assert_subset_collapse_matches(
+        "dense-collapse",
+        &rows,
+        &activation,
+        |covariance| {
+            covariance
+                .collapse_weighted(&activation, &phi, &rows, &scale)
+                .unwrap()
+        },
+        |collapse| collapse.covariance_barn2.iter().any(|value| *value != 0.0),
+    );
+}
+
 #[test]
 fn the_component_table_reads_alone() {
     let (library, _) = interleaved_fixture();

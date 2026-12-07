@@ -764,7 +764,6 @@ pub fn emit_r2s_cov(
         if !cov_sha.eq_ignore_ascii_case(&covariance_ref.sha256) {
             return Err("covariance sidecar does not match the spec's declared hash".into());
         }
-        let covariance = actinv_data::covariance::read_npz(&covariance_ref.path)?;
 
         let mut stream = FluxStream::open(&spec.flux.path)?;
         let mut phis: Vec<Vec<f64>> = Vec::new();
@@ -795,6 +794,14 @@ pub fn emit_r2s_cov(
         let selected_rows: BTreeSet<usize> =
             cells.iter().flat_map(|c| c.mf33.keys().copied()).collect();
         let selected: Vec<usize> = selected_rows.into_iter().collect();
+        // Only the selected rows' targets enter the collapse, so only their blocks are read.
+        let covered_targets: BTreeSet<usize> = selected
+            .iter()
+            .filter_map(|&row| library.rows.get(row))
+            .map(|row| row.target)
+            .collect();
+        let covariance =
+            actinv_data::covariance::read_npz_targets(&covariance_ref.path, &covered_targets)?;
         let phi_refs: Vec<&[f64]> = phis.iter().map(Vec::as_slice).collect();
         sparse = Some(covariance.collapse_sparse_weighted_multi(
             &library,

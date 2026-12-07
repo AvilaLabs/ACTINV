@@ -113,7 +113,6 @@ pub fn emit_r2s_joint(
     if !cov_sha.eq_ignore_ascii_case(&covariance_ref.sha256) {
         return Err("covariance sidecar does not match the spec's declared hash".into());
     }
-    let covariance = actinv_data::covariance::read_npz(&covariance_ref.path)?;
 
     // ---- per-cell spectra (collapse weights), flux-file order -------------
     let mut stream = FluxStream::open(&spec.flux.path)?;
@@ -249,6 +248,14 @@ pub fn emit_r2s_joint(
     // ---- joint collapse + quadratic forms ---------------------------------
     let phi_refs: Vec<&[f64]> = phis.iter().map(Vec::as_slice).collect();
     let selected: Vec<usize> = selected_rows.into_iter().collect();
+    // Only the selected rows' targets enter the collapse, so only their blocks are read.
+    let covered_targets: std::collections::BTreeSet<usize> = selected
+        .iter()
+        .filter_map(|&row| library.rows.get(row))
+        .map(|row| row.target)
+        .collect();
+    let covariance =
+        actinv_data::covariance::read_npz_targets(&covariance_ref.path, &covered_targets)?;
     let sparse =
         covariance.collapse_sparse_weighted_multi(&library, &phi_refs, &selected, &|_, _| 1.0)?;
     let n_covered = sparse
