@@ -725,3 +725,124 @@ fn fission_output_adds_tracked_population_to_the_trace_reservoir() {
     };
     assert!(fission_output(&none, &fixture.view(), &y, 0.0, 0.0).is_none());
 }
+
+#[test]
+fn damage_output_reports_helium_per_dpa_only_once_dpa_has_accrued() {
+    use actinv_data::damage_kinematic as kinematic;
+    let row = kinematic::Table2Row {
+        damage_energy_barn_eV: vec![4.0, 6.0],
+        elastic: vec![3.0, 4.0],
+        inelastic: vec![0.5, 1.0],
+        disappearance: vec![0.5, 1.0],
+        uncovered_xs_barn: vec![0.2, 0.3],
+        uncovered_damage_upper_barn_eV: vec![10.0, 20.0],
+        displacement_nrt_barn: vec![0.05, 0.07],
+        displacement_arc_barn: None,
+        channels: serde_json::Value::Null,
+    };
+    let table2 = kinematic::DamageTable2 {
+        format: kinematic::TABLE_FORMAT_2.into(),
+        source: kinematic::Table2Source {
+            citation: "test".into(),
+            edition: "t".into(),
+            url: "local".into(),
+        },
+        projectile: "neutron".into(),
+        group_structure: "test-2g".into(),
+        boundaries_eV: vec![1.0e-5, 1.0, 1.0e6],
+        units: kinematic::TABLE_UNITS_2.into(),
+        temperature_K: Some(0.0),
+        method: "kinematic".into(),
+        files: vec![],
+        uncovered: vec![],
+        failed: vec![],
+        displacement: kinematic::Table2Displacement {
+            displacement_energy_eV: BTreeMap::from([("Fe".to_owned(), 40.0)]),
+            arc_dpa: kinematic::Table2Arc {
+                citation: "paper".into(),
+                parameters: BTreeMap::new(),
+            },
+        },
+        model: serde_json::Value::Null,
+        targets: BTreeMap::from([("Fe56".to_owned(), row)]),
+    };
+    let table = crate::damage::PreparedDamageTable::from_json(
+        &serde_json::to_string(&table2).unwrap(),
+        "neutron",
+    )
+    .unwrap();
+    let plan = table
+        .plan(
+            &BTreeMap::from([(FE56, 100.0)]),
+            &BTreeMap::from([("Fe".to_owned(), 40.0)]),
+            false,
+        )
+        .unwrap();
+    let prepared = PreparedDamage {
+        options: serde_json::from_value(serde_json::json!({
+            "table": hashed_file(),
+            "displacement_energy_eV": {"Fe": 40.0},
+        }))
+        .unwrap(),
+        sha256: "0".repeat(64),
+        table,
+    };
+    let phi = [3.0, 5.0];
+    let inputs = DamageInputs {
+        prepared: &prepared,
+        plan: &plan,
+        phi: &phi,
+    };
+    let species = || GasSpecies {
+        atoms_per_g: 0.0,
+        produced_atoms_per_g: 0.0,
+        appm: 0.0,
+        inventory_appm: 0.0,
+    };
+    let gas = GasOut {
+        H1: species(),
+        H2: species(),
+        H3: species(),
+        He3: species(),
+        He4: species(),
+        H_appm: 0.0,
+        He_appm: 6.0,
+        H_inventory_appm: 0.0,
+        He_inventory_appm: 0.0,
+        initial_atoms_per_g: 1.0,
+    };
+    let mut fixture = Fixture::new(&[FE56], "trace");
+    fixture.bulk_inv.insert(FE56, 100.0);
+    let y = [0.0, 0.0, 0.0, 0.0];
+    let run = |flux: f64, cumulative: &mut DamageCumulative| {
+        damage_output(
+            &inputs,
+            &fixture.view(),
+            &y,
+            flux,
+            3.0,
+            Some(&gas),
+            cumulative,
+        )
+    };
+    // no flux, no dpa: the ratio is left out rather than dividing by zero
+    let idle = run(0.0, &mut DamageCumulative::default());
+    assert_eq!(idle.dpa, 0.0);
+    assert!(idle.recoil.unwrap().he_appm_per_dpa.is_none());
+    // dpa rate = 0.8 * (4 * 3 + 6 * 5) * flux * barn / (2 * 40); a step lasts 3 s
+    let mut cumulative = DamageCumulative::default();
+    let first = run(2.0, &mut cumulative);
+    let dpa_per_step = 3.0 * 0.8 * 42.0 * 2.0 * crate::power::square_cm_per_barn() / 80.0;
+    close(first.dpa, dpa_per_step);
+    close(
+        first.recoil.unwrap().he_appm_per_dpa.unwrap(),
+        6.0 / dpa_per_step,
+    );
+    // the ratio uses the cumulative linear dpa
+    let second = run(2.0, &mut cumulative);
+    close(second.dpa, 2.0 * dpa_per_step);
+    close(
+        second.recoil.unwrap().he_appm_per_dpa.unwrap(),
+        3.0 / dpa_per_step,
+    );
+}
