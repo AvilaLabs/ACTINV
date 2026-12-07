@@ -6959,3 +6959,18 @@ worktree were deleted after the verdict.
 - **G6.** Bracket with Eu (D), end of irradiation: Eu-152 0.0201% → 4.65%; Cr-51 5.36% → 5.68%; Fe-55 12.86% →
   12.89%; Co-60 1.41% unchanged (Co-59's capture covariance is IRDFF-II's).
 - Allowed sentences in the verdict. G7 follows CI on this commit.
+
+## Entry 399 — P200 verdict: P200A-PASS; TENDL-2025's resonance-range capture covariances (MF=32) in the default covariance sidecar (2026-12-07)
+
+CI on the evidence commit `a9f6db0b` passed `controls`, `fusion-isotope` and `fns-iron`, so G7 holds. With G0–G6
+(ledger 398), P200 passes in its repair round. Its sentences, filled from `results/p200a_verdict.json`:
+
+> ACTINV's default covariance data (catalog 1.4.0) include TENDL-2025's resonance-range capture covariances (MF=32),
+> processed with NJOY's ERRORR, for 2780 of its 2,850 evaluations.
+>
+> For Learn ACTINV's steel bracket with 0.1 wt% cobalt and 0.1 wt% europium after 30 days in its moderated field,
+> the cross-section part of the relative standard deviation of the Eu-152 activity is 4.65% with them and 0.0201%
+> without.
+
+The first sentence becomes true when data catalog 1.4.0, with the candidate sidecar (`1c107043…`, index
+`8797c8a5…`) as its default covariance, is published. The shard artifacts and work files are deleted after that.
