@@ -42,6 +42,6 @@ pub mod normalize;
 pub mod prepared;
 pub mod processing;
 pub mod resonance;
-pub mod shielding;
+pub(crate) mod shielding;
 pub mod spallation;
 pub mod tables;

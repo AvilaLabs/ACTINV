@@ -32,7 +32,7 @@ pub mod clock;
     reason = "byte-identical to the solver source the fusion-isotope-001 receipt hashes (results/fusion-isotope-001); edit only with a re-seated receipt"
 )]
 pub mod cram;
-pub mod cram_adjoint;
+pub(crate) mod cram_adjoint;
 pub mod cram_coeffs;
 pub mod damage;
 pub mod depletion;
@@ -41,7 +41,7 @@ pub mod doppler;
 pub mod finite;
 pub mod fispact_import;
 pub mod fission_count;
-pub mod fission_mix;
+pub(crate) mod fission_mix;
 pub mod flux;
 pub mod gas;
 pub mod maintenance;
@@ -61,7 +61,7 @@ pub mod report_page;
 pub mod reverse;
 pub mod run;
 pub mod sample_stats;
-pub mod shielding;
+pub(crate) mod shielding;
 pub mod source_adapter;
 #[allow(
     clippy::explicit_iter_loop,

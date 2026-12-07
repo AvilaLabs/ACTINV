@@ -1,6 +1,8 @@
 //! Unit tests for self-shielding: the table, the sigmoid geometry and the mixture weighting.
 
-use super::geometry::{resolved_lines, ChooseEntry, ResonanceLine};
+use super::geometry::{
+    resolved_lines, sigmoid_factor, ChooseEntry, ResonanceLine, SIGMOID_A1, SIGMOID_A2, SIGMOID_Z0,
+};
 use super::mixture::mixture_scales;
 use super::pointwise::{interpolate_ascending, interpolate_clamped, PointwiseXs};
 use super::table::analytic_sigma_p_b;
