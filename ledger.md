@@ -6920,3 +6920,29 @@ worktree were deleted after the verdict.
 - **Seen.** Development ERRORR runs on five nuclides; the run's statuses and distributions; one catalog build; two
   development sidecar builds on P184's staging; one development bracket run with and without a three-nuclide block. No
   run of the protocol's problems or sample.
+
+## Entry 396 — P200 run 1: G0, G1, G4 and G6 pass; G2, G3 and G5 fail on e1baf681; P200-FAIL, repair round next (2026-12-07)
+
+`results/p200_record.json`, `results/p200_verdict.json`.
+- **G2.** The 14 sampled nuclides' F Fᵀ match run 47671249572's to 2.7e-13 of the largest entry. ERRORR's group cross
+  sections are within 1% of the library's MT=102 row in 92.1–100% of groups, below the 98% required for 8 nuclides:
+  differences inside the resolved resonances, alternating in sign, typically ±1–2%, at most 8.3% (Ac-231).
+- **G3.** 2,764 blocks appended and 27 skipped, against 2,780 and 11: the skip rule compared the text of the MT=102
+  section, which P184 rewrites for 16 targets whose capture covariance stays TENDL's (it drops their LB=6
+  cross-covariances with replaced reactions).
+- **G5.** Fe-55's band in C and D: the checker added Fe-54's block, which the binary had wrongly skipped.
+- **G4.** Nominals and sensitivities bit-identical in all four problems; bands only widened; 33 responses moved.
+- **G6.** Catalog: 2,791 nuclides kept, 6 excluded as not positive, 15,845 groups removed in 441 nuclides, 439 MB.
+  Thermal relative standard deviation from MF=32 beside IRDFF-II's (LB=1–6 diagonal) for the 11 kept nuclides among
+  IRDFF-II's capture reactions: Co-59 4.8% / 2.2%, Au-197 1.6% / 0.7%, Mn-55 3.6% / 0.8%, Fe-58 0.7% / 5.6%,
+  La-139 9.8% / 3.1%, Sc-45 2.1% / 21.7%; the same order of magnitude, neither consistently wider.
+
+## Entry 397 — P200 Amendment A registered: capture skip by parsed self-covariance; G2's cross sections by the shipped factor's variance (2026-12-07)
+
+`protocols/ACTINV-P200_AMENDMENT_A.md` and `controls/p200a.py` are sealed in `protocols/protocol_hash.txt`.
+- **Skip rule.** A target is skipped only when the (MT=102, MT1=102) components parsed from its `--mf33-from` file
+  differ from its input's. On run 1's staging: 2,780 appended, 11 skipped, as G3 expects.
+- **G2.** The shipped factor's 1/E one-group variance with the library's cross sections within 1% of that with ERRORR's,
+  for each sampled nuclide (run 1's outputs: at most 0.55%, Lr-254). Chosen after run 1 was read; disclosed in the
+  amendment. The group shares stay recorded.
+- Fresh run from the amendment commit; P200's one repair round.

@@ -1,6 +1,6 @@
 //! Tests for MF=33 parsing, the sidecar round trip and the covariance collapse.
 
-use super::mf32::{append_blocks, capture_section, CaptureBlock, CaptureCounts};
+use super::mf32::{append_blocks, capture_self_covariance, CaptureBlock, CaptureCounts};
 use super::npz::validate_members;
 use super::parse::parse_lb_0_to_4;
 use super::*;
@@ -1114,30 +1114,21 @@ fn capture_refuses_a_mismatched_evaluation_unknown_nuclide_or_bad_range() {
 }
 
 #[test]
-fn capture_section_reads_only_mf33_mt102_without_sequence_numbers() {
+fn capture_self_covariance_compares_parsed_mt102_self_blocks() {
     let dir = std::env::temp_dir().join(format!("actinv-cov-capture-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let line = |text: &str, mf: &str, mt: &str, seq: u32| {
-        format!("{text:<66}9228{mf:>2}{mt:>3}{seq:>5}\n")
+    let write = |name: &str, text: &str| {
+        let path = dir.join(name);
+        std::fs::write(&path, text).unwrap();
+        path
     };
-    let a = dir.join("a.endf");
-    let b = dir.join("b.endf");
-    std::fs::write(
-        &a,
-        [
-            line("x", "33", "102", 1),
-            line("y", "33", "103", 2),
-            line("z", "3", "102", 3),
-        ]
-        .concat(),
-    )
-    .unwrap();
-    std::fs::write(
-        &b,
-        [line("x", "33", "102", 7), line("q", "33", "103", 8)].concat(),
-    )
-    .unwrap();
-    assert_eq!(capture_section(&a).unwrap(), capture_section(&b).unwrap());
-    assert_eq!(capture_section(&a).unwrap().len(), 1);
+    let base = synthetic_lb5();
+    let same = write("same.endf", &base);
+    let original = write("original.endf", &base);
+    let changed = write("changed.endf", &base.replace("0.04", "0.05"));
+    let read = |path: &Path| capture_self_covariance(path).unwrap();
+    assert_eq!(read(&original).len(), 1);
+    assert_eq!(read(&original), read(&same));
+    assert_ne!(read(&original), read(&changed));
     std::fs::remove_dir_all(&dir).unwrap();
 }

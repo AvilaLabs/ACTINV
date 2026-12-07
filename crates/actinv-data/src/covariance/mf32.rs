@@ -186,9 +186,10 @@ pub(super) fn append_capture_file(
     })
 }
 
-/// The targets whose MT=102 MF=33 section `--mf33-from` replaced: their override file's section differs from their
-/// input's. A target can take some reactions' covariances from the override and keep TENDL's for capture, so
-/// having an override file is not enough.
+/// The targets whose capture self-covariance `--mf33-from` replaced: the (MT=102, MT1=102) components parsed from
+/// their override file differ from those of their input. A target can take some reactions' covariances from the
+/// override and keep TENDL's for capture; replacing another reaction can still rewrite the MT=102 section (P184 drops
+/// the capture's cross-covariances with a replaced reaction), so the section's text is not the test.
 fn replaced_capture_targets(
     targets: &[CovarianceTargetIndex],
     inputs: &[PathBuf],
@@ -212,23 +213,23 @@ fn replaced_capture_targets(
                 target.target, target.file
             )
         })?;
-        if capture_section(input)? != capture_section(&mf33_from.join(&target.file))? {
+        if capture_self_covariance(input)?
+            != capture_self_covariance(&mf33_from.join(&target.file))?
+        {
             replaced.insert(target.target);
         }
     }
     Ok(replaced)
 }
 
-/// The MF=33, MT=102 lines of an ENDF-6 file, without their sequence numbers.
-pub(super) fn capture_section(path: &Path) -> Result<Vec<String>, String> {
-    let text =
-        std::fs::read(path).map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-    Ok(String::from_utf8_lossy(&text)
-        .lines()
-        .filter(|line| {
-            line.get(70..72) == Some("33") && line.get(72..75).map(str::trim) == Some("102")
-        })
-        .map(|line| line[..75].to_string())
+/// The (MT=102, MT1=102) MF=33 components of an ENDF-6 file.
+pub(super) fn capture_self_covariance(path: &Path) -> Result<Vec<ParsedComponent>, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+    Ok(parse_mf33(&text)
+        .map_err(|error| format!("{}: {error}", path.display()))?
+        .into_iter()
+        .filter(|component| component.mt == CAPTURE_MT && component.mt1 == CAPTURE_MT)
         .collect())
 }
 
