@@ -89,6 +89,10 @@
   million for the TENDL-2025 bracket), and a band reads only the activation rows of the targets it reaches. On
   TENDL-2025 a one-band run peaks at 0.72 GB instead of 1.56 GB and takes 42 s instead of 58 s; a 128-band run peaks
   at 2.6 GB instead of 4.6 GB. Results are unchanged, byte for byte.
+- A band now reads only its covered targets' values from the covariance sidecar instead of the whole file: with the
+  TENDL-2025 + IRDFF-II + MF=32 sidecar (894 MB of values), an iron run with two banded responses peaks at 175 MB
+  instead of 1.04 GB and takes 5.8 s instead of 10.2 s. A sidecar whose `values.npy` is stored uncompressed (written by
+  `write_npz_stored_values`) is read by seeking to those values. Results are unchanged, byte for byte.
 - Argument errors read the same everywhere: `--x needs a value`, `--x was given more than once`, and a stray word
   after a value is named as such (`unexpected 'b' after the value of --out`).
 - Problem-file errors name the file and schedule step, list the allowed units and bases, and suggest the nearest
