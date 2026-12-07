@@ -6989,3 +6989,22 @@ The first sentence becomes true when data catalog 1.4.0, with the candidate side
   examples, release notes, P12 source-only, catalog and CLI tests.
 - Still saying MF=32 is not propagated, to be made conditional on the sidecar in a code change: the band's
   uncovered-energies note, the ledger's excluded-sources text, and the waste-budget coverage statement.
+
+## Entry 401 — P201 registered: adjoint sensitivities for uncertainty bands (2026-12-07)
+
+`protocols/ACTINV-P201_PROTOCOL.md`, `controls/p201_harness.py` and `controls/check_p201.py` are sealed in
+`protocols/protocol_hash.txt`; the code under test is `7e63e0e2`.
+- **Why.** A band's sensitivities are computed forward, one tangent per parameter through every CRAM step: 13,265 of
+  them for the speed gate's bracket, most of its run time. Its responses are five.
+- **What.** `uncertainty.sensitivity_method` (`auto`, `forward`, `adjoint`). The adjoint carries one state per
+  response and step backward through the same CRAM recurrence (transposed solves on refactorized poles), the
+  partitions and the clipping; `auto` takes it when R·(S+1) < 2T. Forward output is unchanged.
+- **Gates.** On seven problems (the bracket; all responses; eight steps with the VOI, isomer and design reports; a
+  partition; a second spectrum; U-235 with fission yields; flux channel only), forward against adjoint: nothing
+  outside the bands moves (G2); sensitivities within 1e-9 of each list's largest (G3); band numbers within 1e-8, or
+  1e-12 of the nominal (G4); responses below the step's numerical floor counted, not compared; `auto` follows its
+  rule (G5); the bracket at least 4× faster (G6) and no more than 5% more memory (G7).
+- **Seen.** Unit tests; development runs of the bracket both ways (before and after the covariance-collapse fix
+  `1a54a6bd`: 59.0 → 16.1 s, then 46.4 → 8.2 s; sensitivities within 1e-15, bands within 3.4e-11); the golden
+  examples (a roundoff-level R2S response motivated the floor rule); the CI controls that run bands, all passing. None
+  of the other six problems.
