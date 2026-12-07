@@ -1,0 +1,513 @@
+{
+ "actinv_bin_sha256": "19c33478284523eded6377cbdbafa1c6953ccb1893203f980f4c3f57de82af90",
+ "actinv_version": "actinv 1.7.2",
+ "archive_sha256": "decff90016bfb5c25c8d4c7fb8d81f94ff2f104853165f0fe6a21bf61c4164e4",
+ "cgroup": {
+  "cpu.max": "200000 100000",
+  "memory.max": "6442450944",
+  "memory.swap.max": "0",
+  "path": "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p336539-i8733683.scope",
+  "pids.max": "128"
+ },
+ "clean_tree": true,
+ "constants_sha256": "5787f11c6277649f22c1824991062eaa67d59e9ce855accfa3d5a8ccd7f1362f",
+ "git_head": "a5220605d83efcffd8e1e0a662fac22a75a3945b",
+ "library_index_sha256": "35d64cd9795fcd9595df80f4c22b19a4f3771dec3acd81f79a36c2339f4fce3d",
+ "library_sha256": "51087931f443cacc40a4a03fecfe32309ce034bfac67677edc55c3a923a9a001",
+ "model": "B",
+ "nuclides_without_tape": {},
+ "regions": {
+  "B:10-14": {
+   "G": {
+    "geometry": {
+     "background_per_cm": null,
+     "density_g_cm3": 8.96,
+     "effective_length_cm": 6.0,
+     "length_cm": 4.0,
+     "resonance_data_unused": [],
+     "shape": "foil"
+    },
+    "reactions": {
+     "Cu63|102": {
+      "R_infinite_dilution": 0.5124222427062888,
+      "R_mixture": 0.4469248930420899,
+      "R_mixture_se_bound": 0.003075120761966015,
+      "channel": "capture",
+      "groups_scaled": 74,
+      "min_scale": 0.07593576105768235,
+      "rows": [
+       486
+      ],
+      "scale_effective": 0.8721809004264072,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|103": {
+      "R_infinite_dilution": 0.1538329390758553,
+      "R_mixture": 0.1538329390758553,
+      "R_mixture_se_bound": 0.0015126493076343152,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.07593576105768235,
+      "rows": [
+       488
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|107": {
+      "R_infinite_dilution": 0.06944802223618766,
+      "R_mixture": 0.06944802223618766,
+      "R_mixture_se_bound": 0.00041896760865751953,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.07593576105768235,
+      "rows": [
+       494
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|16": {
+      "R_infinite_dilution": 0.604796383357062,
+      "R_mixture": 0.604796383357062,
+      "R_mixture_se_bound": 0.0021954353410214354,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.07593576105768235,
+      "rows": [
+       476
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|102": {
+      "R_infinite_dilution": 0.21922111623374027,
+      "R_mixture": 0.20082070427066168,
+      "R_mixture_se_bound": 0.001556834999756282,
+      "channel": "capture",
+      "groups_scaled": 68,
+      "min_scale": 0.12740161411779177,
+      "rows": [
+       506
+      ],
+      "scale_effective": 0.9160646005311847,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|103": {
+      "R_infinite_dilution": 0.031194076145074627,
+      "R_mixture": 0.031194076145074627,
+      "R_mixture_se_bound": 0.00020206013870424693,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.12740161411779177,
+      "rows": [
+       508
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|16": {
+      "R_infinite_dilution": 1.2245407406625108,
+      "R_mixture": 1.2245407406625108,
+      "R_mixture_se_bound": 0.005159718410209301,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.12740161411779177,
+      "rows": [
+       496
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     }
+    },
+    "result_sha256": "a82fafe2c64606c0dbb54be7578581f97f1d99d13c9663a290d0853f3ed67b9a",
+    "shielded": [
+     "Cu63",
+     "Cu65"
+    ],
+    "spec_sha256": "390f758183f2b52011f91e147c005ed5fab9cc054d22abd24dcb59345f8035d3",
+    "uncovered": []
+   },
+   "P": {
+    "geometry": {
+     "background_per_cm": {
+      "Cu63": 0.11203434279016475,
+      "Cu65": 0.24690103912119626
+     },
+     "density_g_cm3": 8.96,
+     "effective_length_cm": 6.0,
+     "length_cm": 4.0,
+     "resonance_data_unused": [],
+     "shape": "foil"
+    },
+    "reactions": {
+     "Cu63|102": {
+      "R_infinite_dilution": 0.5124222427062888,
+      "R_mixture": 0.459427908444856,
+      "R_mixture_se_bound": 0.0032511972571454702,
+      "channel": "capture",
+      "groups_scaled": 74,
+      "min_scale": 0.08407834335767611,
+      "rows": [
+       486
+      ],
+      "scale_effective": 0.8965807300214949,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|103": {
+      "R_infinite_dilution": 0.1538329390758553,
+      "R_mixture": 0.1538329390758553,
+      "R_mixture_se_bound": 0.0015126493076343152,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.08407834335767611,
+      "rows": [
+       488
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|107": {
+      "R_infinite_dilution": 0.06944802223618766,
+      "R_mixture": 0.06944802223618766,
+      "R_mixture_se_bound": 0.00041896760865751953,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.08407834335767611,
+      "rows": [
+       494
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|16": {
+      "R_infinite_dilution": 0.604796383357062,
+      "R_mixture": 0.604796383357062,
+      "R_mixture_se_bound": 0.0021954353410214354,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.08407834335767611,
+      "rows": [
+       476
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|102": {
+      "R_infinite_dilution": 0.21922111623374027,
+      "R_mixture": 0.20808440315181975,
+      "R_mixture_se_bound": 0.0016920168136035807,
+      "channel": "capture",
+      "groups_scaled": 68,
+      "min_scale": 0.19156835623067953,
+      "rows": [
+       506
+      ],
+      "scale_effective": 0.9491987210299294,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|103": {
+      "R_infinite_dilution": 0.031194076145074627,
+      "R_mixture": 0.031194076145074627,
+      "R_mixture_se_bound": 0.00020206013870424693,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.19156835623067953,
+      "rows": [
+       508
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|16": {
+      "R_infinite_dilution": 1.2245407406625108,
+      "R_mixture": 1.2245407406625108,
+      "R_mixture_se_bound": 0.005159718410209301,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.19156835623067953,
+      "rows": [
+       496
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     }
+    },
+    "result_sha256": "97f2fa904a2f67117b4ac25b5449d0df3f0539e6ce260b73ded0f9c31868a771",
+    "shielded": [
+     "Cu63",
+     "Cu65"
+    ],
+    "spec_sha256": "f5bf7c8f265435405a67b4bae82cd44b075e98bb020ea2a17a0da13ab345e3d2",
+    "uncovered": []
+   }
+  },
+  "B:3-5": {
+   "G": {
+    "geometry": {
+     "background_per_cm": null,
+     "density_g_cm3": 8.96,
+     "effective_length_cm": 3.0,
+     "length_cm": 2.0,
+     "resonance_data_unused": [],
+     "shape": "foil"
+    },
+    "reactions": {
+     "Cu63|102": {
+      "R_infinite_dilution": 0.0815998008566949,
+      "R_mixture": 0.0756683266055369,
+      "R_mixture_se_bound": 0.0011484858731549456,
+      "channel": "capture",
+      "groups_scaled": 74,
+      "min_scale": 0.08777271268610369,
+      "rows": [
+       486
+      ],
+      "scale_effective": 0.9273101871709858,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|103": {
+      "R_infinite_dilution": 0.13844516725587752,
+      "R_mixture": 0.13844516725587752,
+      "R_mixture_se_bound": 0.0007619163221853092,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.08777271268610369,
+      "rows": [
+       488
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|107": {
+      "R_infinite_dilution": 0.08674366710530013,
+      "R_mixture": 0.08674366710530013,
+      "R_mixture_se_bound": 0.00019805531980528166,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.08777271268610369,
+      "rows": [
+       494
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|16": {
+      "R_infinite_dilution": 0.8291436063482194,
+      "R_mixture": 0.8291436063482194,
+      "R_mixture_se_bound": 0.0008354084309936001,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.08777271268610369,
+      "rows": [
+       476
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|102": {
+      "R_infinite_dilution": 0.03690020167479569,
+      "R_mixture": 0.03538501336364049,
+      "R_mixture_se_bound": 0.0005822376987668911,
+      "channel": "capture",
+      "groups_scaled": 68,
+      "min_scale": 0.1728004375373848,
+      "rows": [
+       506
+      ],
+      "scale_effective": 0.9589382105683685,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|103": {
+      "R_infinite_dilution": 0.03812449699284179,
+      "R_mixture": 0.03812449699284179,
+      "R_mixture_se_bound": 9.699593458147422e-05,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.1728004375373848,
+      "rows": [
+       508
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|16": {
+      "R_infinite_dilution": 1.6409155993578617,
+      "R_mixture": 1.6409155993578617,
+      "R_mixture_se_bound": 0.0021406481895758045,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.1728004375373848,
+      "rows": [
+       496
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     }
+    },
+    "result_sha256": "b2306bb78a912e93ae4c786c53c3422ab7f9418d8cc3c11c4150c14b489c8cb9",
+    "shielded": [
+     "Cu63",
+     "Cu65"
+    ],
+    "spec_sha256": "ae2ec7cf63ee81d49f6624f5de6ab2f2275b9cf749ee5ce79645633a00f1ce6d",
+    "uncovered": []
+   },
+   "P": {
+    "geometry": {
+     "background_per_cm": {
+      "Cu63": 0.11203434279016475,
+      "Cu65": 0.24690103912119626
+     },
+     "density_g_cm3": 8.96,
+     "effective_length_cm": 3.0,
+     "length_cm": 2.0,
+     "resonance_data_unused": [],
+     "shape": "foil"
+    },
+    "reactions": {
+     "Cu63|102": {
+      "R_infinite_dilution": 0.0815998008566949,
+      "R_mixture": 0.07644986535858371,
+      "R_mixture_se_bound": 0.0011782269906965546,
+      "channel": "capture",
+      "groups_scaled": 74,
+      "min_scale": 0.09494452951778044,
+      "rows": [
+       486
+      ],
+      "scale_effective": 0.9368878913423395,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|103": {
+      "R_infinite_dilution": 0.13844516725587752,
+      "R_mixture": 0.13844516725587752,
+      "R_mixture_se_bound": 0.0007619163221853092,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.09494452951778044,
+      "rows": [
+       488
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|107": {
+      "R_infinite_dilution": 0.08674366710530013,
+      "R_mixture": 0.08674366710530013,
+      "R_mixture_se_bound": 0.00019805531980528166,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.09494452951778044,
+      "rows": [
+       494
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu63|16": {
+      "R_infinite_dilution": 0.8291436063482194,
+      "R_mixture": 0.8291436063482194,
+      "R_mixture_se_bound": 0.0008354084309936001,
+      "channel": "total",
+      "groups_scaled": 74,
+      "min_scale": 0.09494452951778044,
+      "rows": [
+       476
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|102": {
+      "R_infinite_dilution": 0.03690020167479569,
+      "R_mixture": 0.035823470984280285,
+      "R_mixture_se_bound": 0.0006059857932862978,
+      "channel": "capture",
+      "groups_scaled": 68,
+      "min_scale": 0.22622912747445145,
+      "rows": [
+       506
+      ],
+      "scale_effective": 0.9708204659691371,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|103": {
+      "R_infinite_dilution": 0.03812449699284179,
+      "R_mixture": 0.03812449699284179,
+      "R_mixture_se_bound": 9.699593458147422e-05,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.22622912747445145,
+      "rows": [
+       508
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     },
+     "Cu65|16": {
+      "R_infinite_dilution": 1.6409155993578617,
+      "R_mixture": 1.6409155993578617,
+      "R_mixture_se_bound": 0.0021406481895758045,
+      "channel": "total",
+      "groups_scaled": 68,
+      "min_scale": 0.22622912747445145,
+      "rows": [
+       496
+      ],
+      "scale_effective": 1.0,
+      "status": "ok",
+      "target_covered": true
+     }
+    },
+    "result_sha256": "377998df46605ac362a64f51ceacb3e782a2e3befa1430493e3f8a50e9c41f8c",
+    "shielded": [
+     "Cu63",
+     "Cu65"
+    ],
+    "spec_sha256": "402b57fc418417671905e7a433f4ccfe4c8231f4e21ec7ce3b45818f69b91b43",
+    "uncovered": []
+   }
+  }
+ },
+ "rehearsal": false,
+ "schema": "actinv-p203-geometry-1-model",
+ "tapes": [
+  {
+   "nuclide": "Cu63",
+   "path": "/home/connoravila/nuclear-data/endfb-viii.1-p203/stage/Cu63.endf",
+   "sha256": "097fad045cb38459d080db1ade7996516392cbefc97a7098fac6127ada16c179"
+  },
+  {
+   "nuclide": "Cu65",
+   "path": "/home/connoravila/nuclear-data/endfb-viii.1-p203/stage/Cu65.endf",
+   "sha256": "69877b3471ff98836e5507c7cb59f6c05c505d56a196e6f01bf4d3681d87c51c"
+  }
+ ]
+}

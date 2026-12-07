@@ -7139,3 +7139,34 @@ opt-in; the default output is unchanged.
 - **Score.** Arm P on P178's Eurofer-97, Inconel 718, W-Ni-Fe and copper, against P178's recorded OpenMC rates. The
   outcome is QUALIFIED, IMPROVES or NOT IMPROVED, by P178's row rules. No transport runs.
 - **Seen.** Only a flat-flux rehearsal of P178's models, which read no OpenMC result.
+
+## Entry 408 — P203 evidence: G0–G2 pass on a5220605; outcome IMPROVES; P203-PASS pending G3 (2026-12-07)
+
+The run used the registration commit `a5220605`, from a clean tree, with its release build, in the bounded scope. It
+ran `controls/p203_geometry.py run` for E, I, H and B, then `assemble`, then `controls/check_p203.py`. Each mode
+exited 0, and G0–G2 pass. The files are `results/p203/`, `results/p203_record.json` and `results/p203_verdict.json`.
+- **G1.** The library's unscaled fold equals P178's `R_actinv` in all 143 scored rows (worst relative difference 0.0).
+- **Outcome: IMPROVES** (arm P, `background: "potential"`).
+  - Of the 73 listed capture rows, 66 are used, the same rows P178 used.
+  - The capture rows material against OpenMC fall from 22 to 11.
+  - The largest capture difference falls from 32.3% to 19.8%.
+  - No control row moved by more than 0.01.
+  - Largest |r| per model, unshielded and then with arm P:
+
+    | Model | Unshielded | Arm P |
+    |---|---|---|
+    | Copper | 0.102 | 0.031 |
+    | Eurofer | 0.279 | 0.180 |
+    | W-Ni-Fe | 0.054 | 0.046 |
+    | Inconel | 0.176 | 0.155 |
+  - The 11 rows still material are all over-shielded:
+    - in Eurofer's two outer shells, W-182 (−0.180 at E:30-35), W-186 and Ta-181;
+    - in Inconel, Nb-93 (−0.155 at I:25-30) and Mo-98.
+- **The published curve (arm G, reference).** NOT IMPROVED: its largest difference is 50.2%, and it makes Eurofer
+  (0.407) and Inconel (0.345) worse than no shielding. Without the background, geometry mode is worse than no
+  shielding for these alloys.
+- **Reading.** The background removes most of geometry mode's over-shielding, but not enough for a minor
+  resonance absorber in a mostly iron or nickel matrix. Mixture mode (P178: within 3.4%) stays the qualified method.
+  A larger, data-driven background is the obvious next candidate, such as the other nuclides' smooth elastic
+  scattering instead of the analytic potential term. That would need a new protocol, because these four models are
+  now seen.
