@@ -6,7 +6,8 @@ use crate::spec::parse_duration;
 use serde_json::Value;
 
 /// The outputs a problem without `options.outputs` asks for.
-pub const DEFAULT_OUTPUTS: [&str; 5] = ["inventory", "activity", "heat", "photons", "pathways"];
+pub(crate) const DEFAULT_OUTPUTS: [&str; 5] =
+    ["inventory", "activity", "heat", "photons", "pathways"];
 
 const HOUR: f64 = 3600.;
 const DAY: f64 = 86400.;
@@ -18,7 +19,7 @@ fn number_of(value: &Value) -> f64 {
 
 /// A duration for reading: the largest unit that keeps the number at least 1, three significant
 /// figures. Exact seconds stay available beside it wherever precision matters.
-pub fn readable_time(seconds: f64) -> String {
+pub(crate) fn readable_time(seconds: f64) -> String {
     const UNITS: [(f64, &str); 6] = [
         (YEAR, "y"),
         (DAY, "d"),
@@ -53,7 +54,7 @@ pub fn readable_time(seconds: f64) -> String {
 }
 
 /// A quantity with three significant figures in scientific notation, e.g. `1.23e9`.
-pub fn sci(value: f64) -> String {
+pub(crate) fn sci(value: f64) -> String {
     if value == 0. {
         "0".into()
     } else {
@@ -63,7 +64,7 @@ pub fn sci(value: f64) -> String {
 
 /// At least four significant figures (four decimals from 0.1 up), without trailing zeros; scientific when very large
 /// or small.
-pub fn number(value: f64) -> String {
+pub(crate) fn number(value: f64) -> String {
     if value != 0. && !(1e-3..1e5).contains(&value.abs()) {
         return sci(value);
     }
@@ -78,7 +79,7 @@ pub fn number(value: f64) -> String {
 }
 
 /// `FE` reads as `Fe`; isotope names keep their spelling.
-pub fn display_name(name: &str) -> String {
+pub(crate) fn display_name(name: &str) -> String {
     if name.len() <= 2 && name.chars().all(|c| c.is_ascii_alphabetic()) {
         let mut chars = name.chars();
         let first = chars.next().map(|c| c.to_ascii_uppercase());
@@ -105,7 +106,7 @@ fn declares(step: &Value, key: &str) -> bool {
 
 /// A problem's schedule step is cooling when it irradiates nothing: a flux multiplier or a wall
 /// loading of zero. A power target is validated positive, so a power step always irradiates.
-pub fn is_cooling(step: &Value) -> bool {
+pub(crate) fn is_cooling(step: &Value) -> bool {
     if declares(step, "power_W_cm3") || declares(step, "power_W_per_g") {
         false
     } else if declares(step, "wall_loading_MW_m2") {
@@ -117,7 +118,7 @@ pub fn is_cooling(step: &Value) -> bool {
 
 /// The material in one line: the three largest components and the mass, e.g.
 /// `Fe 70 wt%, Cr 18 wt%, Ni 10 wt% and 2 more · 1 g`. `Err` says what is missing.
-pub fn material(document: &Value) -> Result<String, String> {
+pub(crate) fn material(document: &Value) -> Result<String, String> {
     let material = &document["material"];
     let mut parts: Vec<(&str, f64)> = material["composition"]
         .as_object()
@@ -155,7 +156,7 @@ pub fn material(document: &Value) -> Result<String, String> {
 
 /// The schedule in one line, e.g. `5 min irradiation, then 20 cooling steps to 57 min after
 /// shutdown`. `Err` says what is missing.
-pub fn schedule(document: &Value) -> Result<String, String> {
+pub(crate) fn schedule(document: &Value) -> Result<String, String> {
     let steps = document["schedule"]
         .as_array()
         .map_or(&[][..], Vec::as_slice);
@@ -203,7 +204,7 @@ pub fn schedule(document: &Value) -> Result<String, String> {
 
 /// The source in one line, e.g. `Neutron, 709 groups (fispact-709), normalized to 1.12e10
 /// /cm²/s`. `Err` says what is missing.
-pub fn source(document: &Value) -> Result<String, String> {
+pub(crate) fn source(document: &Value) -> Result<String, String> {
     let projectile = document["projectile"].as_str().unwrap_or("neutron");
     let spectrum = &document["spectrum"];
     let groups = spectrum["flux_per_group"]
@@ -229,7 +230,7 @@ pub fn source(document: &Value) -> Result<String, String> {
 }
 
 /// What the run reports, in one line. Inventory, activity and heat are in every result.
-pub fn outputs(document: &Value) -> Result<String, String> {
+pub(crate) fn outputs(document: &Value) -> Result<String, String> {
     let listed: Vec<&str> = document["options"]["outputs"]
         .as_array()
         .map(|items| items.iter().filter_map(Value::as_str).collect())
@@ -260,13 +261,13 @@ fn irradiating(step: &Value) -> bool {
 }
 
 /// The last result step that ends an irradiation, if any: the state at shutdown.
-pub fn shutdown_step(steps: &[Value]) -> Option<usize> {
+pub(crate) fn shutdown_step(steps: &[Value]) -> Option<usize> {
     steps.iter().rposition(irradiating)
 }
 
 /// When a result step is, in words: during irradiation, at shutdown, or how long after
 /// shutdown.
-pub fn when(steps: &[Value], index: usize) -> String {
+pub(crate) fn when(steps: &[Value], index: usize) -> String {
     let Some(step) = steps.get(index) else {
         return String::new();
     };
@@ -289,7 +290,7 @@ pub fn when(steps: &[Value], index: usize) -> String {
 
 /// Steps nearest to round cooling times: (label, step index), shutdown first and the last step
 /// last. Only times the result reaches are offered, each step once.
-pub fn landmarks(steps: &[Value]) -> Vec<(String, usize)> {
+pub(crate) fn landmarks(steps: &[Value]) -> Vec<(String, usize)> {
     let mut marks = Vec::new();
     let Some(shut) = shutdown_step(steps) else {
         return marks;
@@ -326,7 +327,7 @@ pub fn landmarks(steps: &[Value]) -> Vec<(String, usize)> {
 }
 
 /// Total activity of a result step, Bq/g.
-pub fn total_activity(step: &Value) -> f64 {
+pub(crate) fn total_activity(step: &Value) -> f64 {
     step["activity_Bq_per_g"]
         .as_object()
         .map(|a| a.values().map(number_of).sum())
@@ -334,7 +335,7 @@ pub fn total_activity(step: &Value) -> f64 {
 }
 
 /// The nuclides that make up most of a step's activity, largest first, with their percentage.
-pub fn top_activity(step: &Value, count: usize) -> Vec<(String, f64)> {
+pub(crate) fn top_activity(step: &Value, count: usize) -> Vec<(String, f64)> {
     let total = total_activity(step);
     let mut entries: Vec<(String, f64)> = step["activity_Bq_per_g"]
         .as_object()
@@ -354,7 +355,7 @@ pub fn top_activity(step: &Value, count: usize) -> Vec<(String, f64)> {
 
 /// Decay heat by nuclide from the step summary when present, else the photon power by nuclide
 /// (gamma heat only), with a caption saying which.
-pub fn top_heat(step: &Value, count: usize) -> Option<(&'static str, Vec<(String, f64)>)> {
+pub(crate) fn top_heat(step: &Value, count: usize) -> Option<(&'static str, Vec<(String, f64)>)> {
     if let Some(top) = step["summary"]["dominant"]["heat"]["top"].as_array() {
         let list = top
             .iter()
@@ -382,7 +383,7 @@ pub fn top_heat(step: &Value, count: usize) -> Option<(&'static str, Vec<(String
 }
 
 /// A headline quantity of a result step.
-pub struct Headline {
+pub(crate) struct Headline {
     pub title: &'static str,
     pub unit: &'static str,
     pub value: fn(&Value) -> Option<f64>,
@@ -391,7 +392,7 @@ pub struct Headline {
 }
 
 /// Activity, decay heat, contact dose and damage: what people open a result to read.
-pub const HEADLINES: [Headline; 4] = [
+pub(crate) const HEADLINES: [Headline; 4] = [
     Headline {
         title: "Activity",
         unit: "Bq/g",
@@ -420,7 +421,7 @@ pub const HEADLINES: [Headline; 4] = [
 
 /// Why a headline has no value at a step. A photon source without a contact dose means the
 /// problem names no photon response, not that photons were left off.
-pub fn absent(headline: &Headline, step: &Value) -> &'static str {
+pub(crate) fn absent(headline: &Headline, step: &Value) -> &'static str {
     if headline.title.starts_with("Contact dose") && step["photon_source"].is_object() {
         "Not reported: the contact dose needs a photon response for the material."
     } else {
@@ -430,7 +431,7 @@ pub fn absent(headline: &Headline, step: &Value) -> &'static str {
 
 /// The caveats of a result worth stating to a reader, in plain words, from its ledger and
 /// photon source. The full ledger stays in the result JSON.
-pub fn caveats(result: &Value) -> Vec<String> {
+pub(crate) fn caveats(result: &Value) -> Vec<String> {
     let ledger = &result["ledger"];
     let mut notes = Vec::new();
     let fallback = number_of(&ledger["decay_nuclides_from_fallback"]);

@@ -26,7 +26,7 @@ const SCAN: usize = 32;
 const REFINE: usize = 80;
 /// The interpolation check flags a plan whose answers move by more than this, unless the plan says
 /// otherwise.
-pub const DEFAULT_INTERPOLATION_TOLERANCE: f64 = 0.05;
+pub(crate) const DEFAULT_INTERPOLATION_TOLERANCE: f64 = 0.05;
 
 /// A dose rate at one place, in Sv/h, at times after shutdown in seconds.
 #[derive(Clone, Debug, PartialEq)]

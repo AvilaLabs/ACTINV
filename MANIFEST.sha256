@@ -1157,10 +1157,10 @@ d212b5c5604b3e90f7c11e87ca4fe1ddff0a267616d8869592ec8dbc6184f132  ./crates/actin
 a95e9328bfe93b23db3134930b2a0a8cedfcd0e076f6784bd5bc403151b93798  ./crates/actinv-core/src/bin/uncertainty_probe.rs
 81eba337cb1d0e7c2ae060de43b21b989936dd2106a17db5ef5af8d6526e1a0f  ./crates/actinv-core/src/bin/unit_probe.rs
 87914a2cabd221573560041de4e3654bb28fb318848b2ad6839e1adad79e1438  ./crates/actinv-core/src/chain.rs
-06bb6a5d68c00152eecc443a650ababfd1358a3c1b4e889766e2bef78e8871e1  ./crates/actinv-core/src/chain/decay.rs
+ffaf6e0ed2899303ccc7ec7d7026792169b91c2e5e911807dbd99dafe27f5114  ./crates/actinv-core/src/chain/decay.rs
 f95126122d3d560479897392c72a44a65991fbc66246eb6685040e6a48daa455  ./crates/actinv-core/src/chain/ledger.rs
 63137029b8a5bd19a394b9577da36f849689be1e94aa7b9a02dd384c53a55ce8  ./crates/actinv-core/src/chain/light_states.rs
-fd5e6a2c39c2bbbdc3a88d1b207bd74ecaf39d97df2c481bed170719b9c97b44  ./crates/actinv-core/src/chain/reactions.rs
+6bf6d2385059bcca7c3171adc5889a10ce88e1afe2293e0b90450ea09746ea23  ./crates/actinv-core/src/chain/reactions.rs
 e213bb9b18defea2b7611e28ee7abf2b0c421d212654d20fb023d8e67695cc6e  ./crates/actinv-core/src/chain/tests.rs
 5952744903b72ed097390b486004c8e4fe49d8c86da84df251b1b1de58b852d1  ./crates/actinv-core/src/clearance.rs
 52d0af7a1cc176d91beae565f8dd6ba0fa6cd6d207486c4cf77b36bff5bfd3cf  ./crates/actinv-core/src/clock.rs
@@ -1169,7 +1169,7 @@ e213bb9b18defea2b7611e28ee7abf2b0c421d212654d20fb023d8e67695cc6e  ./crates/actin
 ad87f5e6af18c6b4c4a0bb79d93d6530d7e45ae521e8521080f6106ca3b847a9  ./crates/actinv-core/src/cram_coeffs.rs
 5920952a807739360287fe802017b711b1b243bceda341b7e9f07ccadb56207c  ./crates/actinv-core/src/damage.rs
 d9afc6d827c3bb2c020bbad8f3bbf56e734ab410693a810f473e0103d3d33744  ./crates/actinv-core/src/depletion.rs
-d706e270f39eb8bc6710574d06a3bfdf0be9610249effdc205d6d3aedbfd19ab  ./crates/actinv-core/src/digest.rs
+f17ff5d439881adfed71bb27fe23b4434bca8c747e38384d18df5cefcfa27b69  ./crates/actinv-core/src/digest.rs
 8d9c61cf223057c87b3097ee02d6861dec00148583bdc6083de0a196cbfd6524  ./crates/actinv-core/src/digest/property_tests.rs
 92e693b957514a6889a5e4bde3182f498385289c306fd0d03becf572a2cd8c6f  ./crates/actinv-core/src/doppler.rs
 39b941c752f9c0241600b1ae563e18544ba6d7f373c9d4610056200a64c85e1a  ./crates/actinv-core/src/finite.rs
@@ -1198,7 +1198,7 @@ a0d132bcd146b0d5c7f07fa6366ab8f1e3eee47c94ae51561c0f7067b988239d  ./crates/actin
 e5925582bb6a712e9077d69b25949c41aaaef5d3094961f6f303dfbc0f190a07  ./crates/actinv-core/src/flux/tests.rs
 f844c8311036a7a4193ee19219425a1b10d8668c805fef97a3dd93b63955b722  ./crates/actinv-core/src/gas.rs
 3e5ef1ec18d562c4b6c3bc4fa96f70ecbd57df6a7b5b3dba97f2ce4e2e089ba0  ./crates/actinv-core/src/lib.rs
-f76c25c7b68de17b594b8cfabf53788a666c4d68f483222adddc4e39c27984eb  ./crates/actinv-core/src/maintenance.rs
+2c399c6ec96d16209ebb6732fdc428ed33258ee6f1ffc422e448ae802705bb2b  ./crates/actinv-core/src/maintenance.rs
 33ef3fd90974835865755fca8fbea49cf52864488b759a7155a89bd853f104e0  ./crates/actinv-core/src/mesh.rs
 f7af546d971f48e6cfa1fc4af5319a2483663c823684c5da45a6cd8c42d0397f  ./crates/actinv-core/src/mesh/records.rs
 17db430774b4df6504a2b36a6d41d54ae9fdee1479252a3d8b1a450f99f89e32  ./crates/actinv-core/src/mesh/resume.rs
@@ -1207,10 +1207,10 @@ f7af546d971f48e6cfa1fc4af5319a2483663c823684c5da45a6cd8c42d0397f  ./crates/actin
 fc0bfb944480f8369e1c339102d84598d3f218be15be2caa07cb632c97c04b8d  ./crates/actinv-core/src/mesh/spec.rs
 bbf21c79aa3a74c99d48129d53ba7976d28a6793bec2f7db648fcbe31e5dcc10  ./crates/actinv-core/src/mesh/tests.rs
 f97dcedc0c53bc5b42df9d17143e09d3cd429a822bb2de730ee939d8e64c94fa  ./crates/actinv-core/src/overrides.rs
-7d7feaf188047d4846f7382835b10522c79bdbb38bfe52940d5948e34c0baa40  ./crates/actinv-core/src/pack.rs
+4b1c86ea4072622319e2a9100b3415903a84e56a5391c7dc2f8b7cd09c15a1b5  ./crates/actinv-core/src/pack.rs
 09c4cc8a59192ff69ab88e1eb931c535bd3e1e16e1e0000e5e42406111d9f598  ./crates/actinv-core/src/pathways.rs
 ed065c034a9b3e0dfe5db5488df4f5abc1662cd0db8dfbd930db3bbef82f2137  ./crates/actinv-core/src/pathways/expm.rs
-7f2b0a738d781906cb3b7a4f21125220dec3d3d9c841d7c32a75d3c2e8400f69  ./crates/actinv-core/src/pathways/input.rs
+9c189c220d5b91cc2d7aff0458a67b7c05204667c8c19da435278b461345469a  ./crates/actinv-core/src/pathways/input.rs
 119de8bda60f03034dee7574d5efceaa192cb9cb2ce3ad5bd40abc7bc03701d6  ./crates/actinv-core/src/pathways/options.rs
 9e45529bdb97fdf2959b1a20df89f182b9b464dba21ea8e8ffe444ac996aa718  ./crates/actinv-core/src/pathways/report.rs
 999c92e3dc6bf805d07117e880a7570a5363d295629d4e2f1c4b33d4c291b342  ./crates/actinv-core/src/pathways/search.rs
@@ -1221,7 +1221,7 @@ af2644db4976e598976fa925a3afca42195b06cd19a26fa960b1d9ecaa16f74c  ./crates/actin
 f6c17fdce5ecc0c664c27228e8064ba77a692faf9b4f5f6e451ce18e5398afaa  ./crates/actinv-core/src/photon/export.rs
 2b3211d5f6686b8286a2dea3d827b811c1155ca4d562e6050b2817bf62b76a97  ./crates/actinv-core/src/photon/output.rs
 ff5e0232aa428bcd418f170745906c73aeae3cd908612742cc2b7380627fb150  ./crates/actinv-core/src/photon/point_source.rs
-b01af2dbe7d761c4aa2b269e6ab11f63a46db4550b9e4f3943c05f0c3d68444c  ./crates/actinv-core/src/photon/spectrum.rs
+816eb1b287a0c9de8fd3cc918185a7bd832b8508438fd91a5636915911e22364  ./crates/actinv-core/src/photon/spectrum.rs
 7c3d4e81b3b838c46be8578bb7c33a16f1d1cc91c6b3f0fef7c2f186fa30c8e3  ./crates/actinv-core/src/photon/tests.rs
 68be1f43ef0de0d172e51d6051a4a2b95e3c3cc36fc871026534b3e6d04ed468  ./crates/actinv-core/src/power.rs
 34cd09c8aa8ffe82ec1fe83daa57ce5dab0f990051f8bc2b60ef86f1001c6a29  ./crates/actinv-core/src/presets.rs
@@ -1242,7 +1242,7 @@ d4e6b97f66ac491860bb44f0134067169b40100ab90be4724f52db825bca882b  ./crates/actin
 5f960d13826152d51adce638902d41be91cb2422b8690bda6959f8ee5dd279bd  ./crates/actinv-core/src/report/regulatory.rs
 ee7aa5b68bbedc53c6f393c330f722d15248a05053392eb1ba52a6f372ab3d07  ./crates/actinv-core/src/report/render.rs
 9d11962a0bb9a3c99d5ff33d5b0fb04150188b319fa28fe7aaa0d1c007ad2ee5  ./crates/actinv-core/src/report/tests.rs
-64606b8190491f4fb795a1efd5cc33a6d10942f9d23d616fa1b32523da191477  ./crates/actinv-core/src/report_page.rs
+d15e2b577a7696e1acfb5e9663f7096158232b2462aa59bccf7b1fe29f5a455c  ./crates/actinv-core/src/report_page.rs
 5e3a451d308c532b276cb0dee7caf02f7015c11438fa2cdcd0dabd213ff94d3c  ./crates/actinv-core/src/reverse.rs
 9f214d70cd1fdb4be1603f203f3107e7b916bc342fe3a678d88158d8cffff760  ./crates/actinv-core/src/run.rs
 d11ec724782edd67d9a1f87aeda320b18108e8618fa376980378a229151cbc6b  ./crates/actinv-core/src/run/activation_library.rs

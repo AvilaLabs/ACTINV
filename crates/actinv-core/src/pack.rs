@@ -38,18 +38,18 @@ pub const ROUNDS: [usize; 11] = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
 /// at any size, so a trace that still moves keeps the run going deeper: with a floor under the
 /// totals, water at 1e15 n/cm²/s thermal for ten years stopped at four reactions with a late step's
 /// photon emission wrong (P196 Amendment A).
-pub const SETTLED_TOTAL: f64 = 1e-6;
+pub(crate) const SETTLED_TOTAL: f64 = 1e-6;
 /// The settled limit on the relative change of a nuclide's activity between rounds.
-pub const SETTLED_NUCLIDE: f64 = 1e-5;
+pub(crate) const SETTLED_NUCLIDE: f64 = 1e-5;
 /// The settled limit on the atoms that moved between nuclides, as a fraction of the total.
-pub const SETTLED_ATOMS: f64 = 1e-6;
+pub(crate) const SETTLED_ATOMS: f64 = 1e-6;
 
 /// Agreements in a row a [`Deepening`] run needs: one can be a plateau (P196: water's trace photon
 /// emitters agreed at three and four reactions and needed six).
-pub const SETTLED_ROUNDS: usize = 2;
+pub(crate) const SETTLED_ROUNDS: usize = 2;
 
 /// Where a packed run's assembled library lives among its in-memory inputs.
-pub const PACKED_LIBRARY: &str = "pack.npz";
+pub(crate) const PACKED_LIBRARY: &str = "pack.npz";
 
 /// One target of a pack: its entry in the source index, the file holding its rows, and the
 /// nuclides (ZA, isomeric state) its reactions produce.
@@ -360,7 +360,7 @@ pub fn reachable(
 
 /// Split a decay sublibrary into one text per state: its MF=8/MT=457 section and the record that
 /// ends it, which `decay::parse_text` reads back as that one state.
-pub fn split_decay(text: &str) -> Result<BTreeMap<(i32, i32), String>, String> {
+pub(crate) fn split_decay(text: &str) -> Result<BTreeMap<(i32, i32), String>, String> {
     let mut sections = BTreeMap::new();
     let mut current: Option<i32> = None;
     let mut section = String::new();

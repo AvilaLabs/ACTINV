@@ -31,7 +31,7 @@ pub struct PageOptions<'a> {
 const ACCENT: &str = "#1800ad";
 
 /// Escape text for HTML element content and attribute values.
-pub fn esc(text: &str) -> String {
+pub(crate) fn esc(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -285,7 +285,7 @@ fn history_svg(series: &Series, unit: &str, log_x: bool) -> String {
 
 /// The decay-photon spectrum of a step as an SVG bar chart (photons/s/g per group against
 /// energy), or `None` when the step has no photon groups.
-pub fn photon_svg(step: &Value) -> Option<String> {
+pub(crate) fn photon_svg(step: &Value) -> Option<String> {
     let groups = step["photon_source"]["groups"].as_array()?;
     let bars: Vec<(f64, f64, f64)> = groups
         .iter()

@@ -339,10 +339,10 @@ pub const ESTIMATE_EXPONENT: f64 = 14.0;
 
 /// `E_max` (eV) for beta-plus, electron-capture and every other decay mode, and the fallback
 /// for a beta-minus record without a positive mean light-particle energy.
-pub const ESTIMATE_DEFAULT_E_MAX_EV: f64 = 5.0e6;
+pub(crate) const ESTIMATE_DEFAULT_E_MAX_EV: f64 = 5.0e6;
 
 /// Description of the estimator, written to the certificate and each step's block.
-pub const ESTIMATE_MODEL_DESCRIPTION: &str = "photon-number density n(E) = C exp(-a E / E_max) on (0, E_max], a = 14, integrated exactly into each group and normalised to the nuclide's mean electromagnetic energy; E_max by the decay mode with the largest summed branching ratio (beta-minus 2 x mean light-particle energy, beta-plus/EC 5 MeV, IT mean EM energy, other 5 MeV; ties in that order), capped by the largest Q-value of the modes with positive branching when one is positive; dose bounds from the per-group dose per unit power over the groups below the energy cap";
+pub(crate) const ESTIMATE_MODEL_DESCRIPTION: &str = "photon-number density n(E) = C exp(-a E / E_max) on (0, E_max], a = 14, integrated exactly into each group and normalised to the nuclide's mean electromagnetic energy; E_max by the decay mode with the largest summed branching ratio (beta-minus 2 x mean light-particle energy, beta-plus/EC 5 MeV, IT mean EM energy, other 5 MeV; ties in that order), capped by the largest Q-value of the modes with positive branching when one is positive; dose bounds from the per-group dose per unit power over the groups below the energy cap";
 
 /// Decay-mode class that sets `E_max`: the first RTYP digit, with RTYP 10 (unknown origin) as other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -394,7 +394,7 @@ pub struct EstimateModel {
 
 /// The estimator's `E_max` rule for a nuclide with a positive mean electromagnetic energy;
 /// `None` otherwise. Modes count only with a finite positive branching ratio.
-pub fn estimate_model(nu: &Nuclide) -> Option<EstimateModel> {
+pub(crate) fn estimate_model(nu: &Nuclide) -> Option<EstimateModel> {
     let e_em = nu.e_em();
     if !(e_em.is_finite() && e_em > 0.0) {
         return None;

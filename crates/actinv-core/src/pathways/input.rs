@@ -70,7 +70,7 @@ pub struct PathwayInput {
 // ---- edge labels --------------------------------------------------------------------------------------------
 
 /// Edge labels over global chain indices, `(row, column)`; a pair can carry several (a decay and a reaction).
-pub type GlobalLabels = BTreeMap<(usize, usize), BTreeSet<String>>;
+pub(crate) type GlobalLabels = BTreeMap<(usize, usize), BTreeSet<String>>;
 
 /// FISPACT-style name of a decay mode digit (ENDF RTYP).
 fn decay_mode_name(digit: u32) -> &'static str {
@@ -86,7 +86,7 @@ fn decay_mode_name(digit: u32) -> &'static str {
 }
 
 /// Decay edge labels, replaying the daughter resolution of `chain::build` mode by mode.
-pub fn decay_edge_labels(
+pub(crate) fn decay_edge_labels(
     nuclides: &HashMap<(i32, i32), Nuclide>,
     network: &Chain,
     labels: &mut GlobalLabels,
@@ -214,7 +214,7 @@ pub fn reaction_label(mt: i32, neutron: bool) -> String {
 
 /// Reaction edge labels from the activation library's rows, replaying the product resolution of
 /// `chain::reaction_rates` (the isomer fallback to the ground state, fission through the effective yields).
-pub fn reaction_edge_labels(
+pub(crate) fn reaction_edge_labels(
     labels: &mut GlobalLabels,
     rows: &[Row],
     lib_targets: &[(i32, i32)],
@@ -268,7 +268,7 @@ pub fn reaction_edge_labels(
 /// pairs: for each library fission row (MT 18) of a parent outside `allowed`, every chain product with a
 /// nonzero yield in any table of `kind`. A pair that also carries a decay or non-fission reaction (`other`,
 /// the labels of those edges) keeps its edge: the matrix entry cannot be split, so that attribution stays.
-pub fn excluded_fission_edges(
+pub(crate) fn excluded_fission_edges(
     rows: &[Row],
     lib_targets: &[(i32, i32)],
     chain: &Chain,
@@ -314,7 +314,7 @@ pub fn excluded_fission_edges(
 /// `reservoir_states[p]` the chain state reservoir p stands for (`None` for `feed`). The result is keyed
 /// `(to, from)` over the extended node space, where reservoir p is node `n_tracked + p` and carries the labels of
 /// the chain state it stands for.
-pub fn position_labels(
+pub(crate) fn position_labels(
     global: &GlobalLabels,
     pos: &[usize],
     reservoir_states: &[Option<usize>],

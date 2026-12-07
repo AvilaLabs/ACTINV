@@ -36,7 +36,7 @@ pub fn reaction_rates<L: ReactionLibrary + ?Sized>(
 
 /// Reaction-rate assembly plus the exact matrix contribution of every activation-library row.
 #[allow(clippy::too_many_arguments)]
-pub fn reaction_rates_with_derivatives<L: ReactionLibrary + ?Sized>(
+pub(crate) fn reaction_rates_with_derivatives<L: ReactionLibrary + ?Sized>(
     lib: &L,
     lib_targets: &[(i32, i32)],
     phi: &[f64],

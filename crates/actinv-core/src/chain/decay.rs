@@ -33,7 +33,7 @@ pub fn build(nuclides: &HashMap<(i32, i32), Nuclide>) -> Chain {
 /// `build` with optional spontaneous-fission yields. A state's spontaneous-fission branch
 /// (RTYP digit 6) with yield data feeds its products at lambda * branching * yield; any other
 /// spontaneous-fission branch is booked to leakage, as `build` always did. `None` is `build`.
-pub fn build_with_spontaneous(
+pub(crate) fn build_with_spontaneous(
     nuclides: &HashMap<(i32, i32), Nuclide>,
     sf_yields: Option<&SpontaneousYields>,
 ) -> Chain {
