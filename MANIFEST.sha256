@@ -1247,9 +1247,9 @@ ee7aa5b68bbedc53c6f393c330f722d15248a05053392eb1ba52a6f372ab3d07  ./crates/actin
 9d11962a0bb9a3c99d5ff33d5b0fb04150188b319fa28fe7aaa0d1c007ad2ee5  ./crates/actinv-core/src/report/tests.rs
 d15e2b577a7696e1acfb5e9663f7096158232b2462aa59bccf7b1fe29f5a455c  ./crates/actinv-core/src/report_page.rs
 5e3a451d308c532b276cb0dee7caf02f7015c11438fa2cdcd0dabd213ff94d3c  ./crates/actinv-core/src/reverse.rs
-9f214d70cd1fdb4be1603f203f3107e7b916bc342fe3a678d88158d8cffff760  ./crates/actinv-core/src/run.rs
+1ebb0bd5818114020f56bece77f24b6fe75179950fd6697357baa6b0ffe0df91  ./crates/actinv-core/src/run.rs
 d11ec724782edd67d9a1f87aeda320b18108e8618fa376980378a229151cbc6b  ./crates/actinv-core/src/run/activation_library.rs
-819c71ac5a8c4bc8f9d6b292bdbabcdc046a1f6c7b087f00392270779fc6d087  ./crates/actinv-core/src/run/adjoint.rs
+c9bc376cd9bf425f659a22148979ffa559694dce6a774ccacede9f4c414ff09b  ./crates/actinv-core/src/run/adjoint.rs
 3b51549a88608c02b17252f79fdf9ae9bb35b3b0b645f21e446f2d7cafaa7b6f  ./crates/actinv-core/src/run/adjoint_tests.rs
 8d53aeb0f8db1f47cde1024793164b3863a3b03f54a38e2f114ba6264dba347e  ./crates/actinv-core/src/run/cache.rs
 ae79f900f3ed1e8aa84a3485d1d4b4fd960b31cf64e66d9cffbf9a3bc7ecc8d9  ./crates/actinv-core/src/run/certificate_blocks.rs
@@ -1301,6 +1301,7 @@ efe2385f7f672e9be7703fdc76fa517330220065f60d78b9e5859d91529f4888  ./crates/actin
 80447b1c7a786370b1463773ad29de5bc353a4d250a228734d889c99d3132c45  ./crates/actinv-core/src/run/solve.rs
 e23f59f81bf1205280481a69209a44b0b852ad5db20575656b2b458660eb55a7  ./crates/actinv-core/src/run/step_library_tests.rs
 e0b59253536f247d741898d36b5a7467dd9826a69841bcaa2b657df8b7c391b3  ./crates/actinv-core/src/run/step_outputs.rs
+5069a8194a83f0e8f2355efd591b5aa58626200fb34b385aabd96b88c8f40bda  ./crates/actinv-core/src/run/step_outputs_tests.rs
 892364ec19318e534817dcf8711491032bd644b659b8d7767a6b377b55e935e9  ./crates/actinv-core/src/run/step_spectra.rs
 a809ab124d0f7034b69c808362ea4abd9a99a7f47bd00ae7b495c1b9adcc3fff  ./crates/actinv-core/src/run/step_uncertainty.rs
 677691555bab78f630fffdf7ee235d134162140eb8ad10ab82325aa1431c662b  ./crates/actinv-core/src/run/uncertainty_setup.rs
@@ -1310,7 +1311,7 @@ e96942dfdeabd5427ff0e6175a6b334971683df08a73aa5f2eeadeadc542ce99  ./crates/actin
 9d0d7c7b466cad5469a2f89856a88362d521b1bdbeaf63d42d0e6cb7127de4b8  ./crates/actinv-core/src/shielding/mixture.rs
 9f411628ffe40fa2f40983abf0c8894686f23a478c95f3790351e77230f170de  ./crates/actinv-core/src/shielding/pointwise.rs
 f360584a78f5b30d97dbe162342da14f027409e350c50634d29b8d6036c8cd0d  ./crates/actinv-core/src/shielding/table.rs
-c040b328412b31df851d35bb08a2b9c7c5a1b54104d5f0109d7f123fd5b0b530  ./crates/actinv-core/src/shielding/tests.rs
+1c37e544e61692fe141c5cba100c393e016ee2ea4dbbcd49d2ac7468b318fb1d  ./crates/actinv-core/src/shielding/tests.rs
 c54ac66b99c5c17e5168ee4091e3aee66aef3b2e8843f7bc55582c15a61dd912  ./crates/actinv-core/src/source_adapter.rs
 0ab2864aacdfb87a2522132df003c00388ce2cd0e49a445ed4c87f67c99f0fbc  ./crates/actinv-core/src/sparse.rs
 944b87adfdff08c043fdb4eafab570237124aa65300c4df893348976279f37fd  ./crates/actinv-core/src/sparse_property_tests.rs
@@ -1351,7 +1352,7 @@ af9451385f4013380b377efc3f6f4ddc41bd592ad801b1bad36efe84d6082f17  ./crates/actin
 faed6ae46712ae866afd9485854bc08375986ee6916fbf683bb96c2aa0df1657  ./crates/actinv-core/src/study/statistics.rs
 f1804c990f6057893b7ce7cd15e42c5eeef946d7d0cc1d17b9f63a7e55c1b2f2  ./crates/actinv-core/src/study/tests.rs
 4803a6ddeef773d3086f31e16c7235eee84749d1e7be36ce2868efba6e8ca8b8  ./crates/actinv-core/src/summary.rs
-33aabeb8f51f18deb01612f198120ec7a99c3a1d350fff561c807a2080c8ab18  ./crates/actinv-core/src/uncertainty.rs
+3a29188b9c49119a2507010523b3a81353640ee533ed72cc47c157b5ad3bc1b0  ./crates/actinv-core/src/uncertainty.rs
 02d819f2b75b6bc073f76e7db806e2515ea70e5b120ea5abf14f1f11b57508ba  ./crates/actinv-core/src/unfold.rs
 42ffeaf32e512d90f04b79babdcd49b35aedfc55804a1ab2b58fc4ab1cb89a6f  ./crates/actinv-core/src/unfold/bands.rs
 d96c5e520ed6489b8a44d657c2e4444be626361b826870115de38addd4759ee9  ./crates/actinv-core/src/unfold/input.rs

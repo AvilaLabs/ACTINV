@@ -1570,3 +1570,254 @@ fn ascending_interpolation_matches_clamped_interpolation_bit_for_bit() {
     }
     assert!(interpolate_ascending(&xs, &[]).is_empty());
 }
+
+// ---- Mutation-pinning tests: exact values from the documented formulas ----
+
+#[test]
+fn resonance_line_pins_peak_capture_root_and_weight() {
+    // E = 25 eV, J = 1 on a spin-1/2 target (g = 3/4), A = 50; the listed total (4e-3) lies below
+    // Gn + Gg (5e-3), so Gamma = 5e-3.
+    let line = ResonanceLine::from_widths(25.0, 1.0, 0.5, 50.0, 2e-3, 3e-3, 4e-3).unwrap();
+    let wave = K_WAVE * 50.0 / 51.0 * 5.0;
+    let fraction = 0.75 * 2e-3 / 5e-3;
+    let peak = 4.0 * std::f64::consts::PI / (wave * wave) * fraction;
+    assert_eq!(line.energy_ev, 25.0);
+    assert!(
+        (line.peak_b - peak).abs() <= 1e-12 * peak,
+        "{}",
+        line.peak_b
+    );
+    let root = (3e-3_f64 / 5e-3).sqrt();
+    assert!((line.capture_root - root).abs() <= 1e-12 * root);
+    let weight = 3e-3 / 625.0 * fraction;
+    assert!(
+        (line.weight - weight).abs() <= 1e-12 * weight,
+        "{}",
+        line.weight
+    );
+    // A listed total above the sum is used as it is.
+    let wide = ResonanceLine::from_widths(25.0, 1.0, 0.5, 50.0, 2e-3, 3e-3, 1e-2).unwrap();
+    let root = (3e-3_f64 / 1e-2).sqrt();
+    assert!((wide.capture_root - root).abs() <= 1e-12 * root);
+}
+
+#[test]
+fn resonance_line_rejects_each_unusable_input_on_its_own() {
+    let ok = |energy: f64, spin: f64, target: f64, awri: f64, gn: f64, gg: f64, total: f64| {
+        ResonanceLine::from_widths(energy, spin, target, awri, gn, gg, total)
+    };
+    assert!(ok(5.0, 0.5, 0.0, 183.0, 1e-3, 1e-2, 1.1e-2).is_some());
+    assert!(ok(f64::INFINITY, 0.5, 0.0, 183.0, 1e-3, 1e-2, 1.1e-2).is_none());
+    assert!(ok(5.0, f64::NAN, 0.0, 183.0, 1e-3, 1e-2, 1.1e-2).is_none());
+    assert!(ok(5.0, 0.5, 0.0, 183.0, 1e-3, 1e-2, f64::INFINITY).is_none());
+    assert!(ok(0.0, 0.5, 0.0, 183.0, 1e-3, 1e-2, 1.1e-2).is_none());
+    assert!(ok(5.0, 0.5, 0.0, 0.0, 1e-3, 1e-2, 1.1e-2).is_none());
+    assert!(ok(5.0, 0.5, -0.5, 183.0, 1e-3, 1e-2, 1.1e-2).is_none());
+    assert!(ok(5.0, 0.5, 0.0, 183.0, -1e-3, 1e-2, 1.1e-2).is_none());
+    assert!(ok(5.0, 0.5, 0.0, 183.0, 1e-3, -1e-2, 1.1e-2).is_none());
+}
+
+#[test]
+fn resonance_line_z_is_the_product_of_its_five_factors() {
+    let line = ResonanceLine {
+        energy_ev: 1.0,
+        peak_b: 2000.0,
+        capture_root: 0.5,
+        weight: 1.0,
+    };
+    let want = 1.0e22 * 2000.0 * crate::power::square_cm_per_barn() * 0.3 * 0.5;
+    let got = line.z(1.0e22, 0.3);
+    assert!((got - want).abs() <= 1e-12 * want, "{got} vs {want}");
+    // Distinct, non-unit factors: swapping a product for a quotient changes the value.
+    let other = 1.0e22 * 2000.0 * crate::power::square_cm_per_barn() * 0.6 * 0.5;
+    assert!((line.z(1.0e22, 0.6) - other).abs() <= 1e-12 * other);
+}
+
+#[test]
+fn sigmoid_factor_is_one_for_nan_and_negative_z() {
+    assert_eq!(sigmoid_factor(f64::NAN), SIGMOID_A1);
+    assert_eq!(sigmoid_factor(-1.0), SIGMOID_A1);
+    assert_eq!(sigmoid_factor(-1.0e-30), SIGMOID_A1);
+}
+
+#[test]
+fn shape_names_and_cylinder_length_with_unequal_dimensions() {
+    assert_eq!(GeometryShape::Foil.name(), "foil");
+    assert_eq!(GeometryShape::Wire.name(), "wire");
+    assert_eq!(GeometryShape::Sphere.name(), "sphere");
+    assert_eq!(GeometryShape::Cylinder.name(), "cylinder");
+    for name in ["foil", "wire", "sphere", "cylinder"] {
+        assert_eq!(GeometryShape::parse(name).unwrap().name(), name);
+    }
+    // 1.65 r h / (r + h) with r = 2, h = 3 (r = 1 hides a multiply-for-divide swap).
+    let y = GeometryShape::Cylinder
+        .effective_length_cm(2.0, Some(3.0))
+        .unwrap();
+    assert!((y - 1.98).abs() < 1e-15, "{y}");
+    let y = GeometryShape::Cylinder
+        .effective_length_cm(4.0, Some(0.5))
+        .unwrap();
+    assert!((y - 1.65 * 2.0 / 4.5).abs() < 1e-15, "{y}");
+}
+
+#[test]
+fn reich_moore_total_width_sums_neutron_capture_and_both_fission_widths() {
+    use actinv_data::resonance::{LegacyLGroup, LegacyResolved, LegacyResonance};
+    let evaluation = test_evaluation(RangeData::ReichMoore(LegacyResolved {
+        spin: 0.0,
+        ap: 0.7,
+        groups: vec![LegacyLGroup {
+            awri: 181.0,
+            apl: 0.7,
+            qx: 0.0,
+            l: 0,
+            lrx: 0,
+            resonances: vec![LegacyResonance {
+                energy: 10.0,
+                spin: 0.5,
+                // ignored: Reich-Moore lists no total
+                total: 123.0,
+                neutron: 1e-3,
+                capture: 2e-2,
+                fission_a: -3e-3,
+                fission_b: 4e-3,
+            }],
+        }],
+    }));
+    let lines = resolved_lines(&evaluation, 74183).unwrap().lines;
+    assert_eq!(lines.len(), 1);
+    // Gamma = 1e-3 + 2e-2 + |-3e-3| + 4e-3 = 0.028
+    let want = ResonanceLine::from_widths(10.0, 0.5, 0.0, 181.0, 1e-3, 2e-2, 0.028).unwrap();
+    assert_line_close(&lines[0], &want);
+    let root = (2e-2_f64 / 0.028).sqrt();
+    assert!((lines[0].capture_root - root).abs() <= 1e-12 * root);
+}
+
+#[test]
+fn geometry_lines_on_group_boundaries_belong_to_the_group_they_open() {
+    let mut geometry = toy_geometry(0.01, false);
+    let template = geometry.lines[&(74184, 0)][1].clone();
+    let at = |energy: f64| ResonanceLine {
+        energy_ev: energy,
+        ..template.clone()
+    };
+    // 1 eV opens group 0, 100 eV opens group 1, and 1e4 eV (the top boundary) is outside.
+    geometry
+        .lines
+        .insert((74184, 0), vec![at(1.0), at(100.0), at(1.0e4)]);
+    let atoms = BTreeMap::from([((74184, 0), 3.0e21)]);
+    let plan = geometry.plan(&atoms, &[1.0, 100.0, 1.0e4], false).unwrap();
+    let rows = &plan.geometry.as_ref().unwrap().factors["W184"];
+    assert_eq!(rows.len(), 2);
+    assert_eq!((rows[0].group, rows[0].resonances), (0, 1));
+    assert_eq!((rows[1].group, rows[1].resonances), (1, 1));
+}
+
+#[test]
+fn geometry_boundary_structure_is_checked_part_by_part() {
+    let atoms = BTreeMap::from([((74184, 0), 3.0e21)]);
+    let plan = |bounds: &[f64]| toy_geometry(0.01, false).plan(&atoms, bounds, false);
+    // Two boundaries make the smallest valid structure.
+    assert!(plan(&[1.0, 1.0e4]).is_ok());
+    assert!(plan(&[5.0]).is_err());
+    assert!(plan(&[]).is_err());
+    assert!(plan(&[1.0, f64::INFINITY]).is_err());
+    assert!(plan(&[f64::NAN, 100.0]).is_err());
+    assert!(plan(&[0.0, 100.0]).is_err());
+    assert!(plan(&[-1.0, 100.0]).is_err());
+    assert!(plan(&[100.0, 100.0]).is_err());
+    assert!(plan(&[1.0, 100.0, 50.0]).is_err());
+}
+
+#[test]
+fn geometry_reports_unused_resonance_data_by_material_and_choice() {
+    let atoms = BTreeMap::from([((74184, 0), 3.0e21)]);
+    let bounds = [1.0, 100.0, 1.0e4];
+    let mut geometry = toy_geometry(0.01, false);
+    let lines = geometry.lines[&(74184, 0)].clone();
+    geometry.lines.insert((74186, 0), lines);
+    // W186 has data but is not in the material.
+    let plan = geometry.plan(&atoms, &bounds, false).unwrap();
+    assert_eq!(
+        plan.geometry.as_ref().unwrap().resonance_data_unused,
+        vec!["W186".to_owned()]
+    );
+    // W186 is in the material but not chosen.
+    let both = BTreeMap::from([((74184, 0), 3.0e21), ((74186, 0), 1.0e21)]);
+    geometry.choose = vec![("W184".to_owned(), ChooseEntry::Nuclide(74184, 0))];
+    let plan = geometry.plan(&both, &bounds, false).unwrap();
+    let report = plan.geometry.as_ref().unwrap();
+    assert_eq!(report.resonance_data_unused, vec!["W186".to_owned()]);
+    assert!(report.factors.contains_key("W184") && !report.factors.contains_key("W186"));
+    // Both in the material and both chosen: nothing is unused.
+    geometry.choose = Vec::new();
+    let plan = geometry.plan(&both, &bounds, false).unwrap();
+    assert!(plan
+        .geometry
+        .as_ref()
+        .unwrap()
+        .resonance_data_unused
+        .is_empty());
+}
+
+#[test]
+fn from_evaluations_records_dropped_levels_only_when_there_are_some() {
+    let tape = p140_tape(
+        7437,
+        74186,
+        183.0,
+        &[(
+            74186,
+            vec![(
+                1e-5,
+                1e4,
+                vec![[10.0, 0.5, 1e-3, 5e-2], [200.0, 0.5, 2e-3, 6e-2]],
+            )],
+        )],
+    );
+    let geometry = PreparedGeometry::from_evaluations(
+        &p140_geometry_spec(),
+        &[("w186.endf".to_owned(), tape)],
+    )
+    .unwrap();
+    assert!(geometry.outside_range.is_empty());
+    let atoms = BTreeMap::from([((74186, 0), 3.0e21)]);
+    let plan = geometry.plan(&atoms, &[1.0, 100.0, 1.0e4], false).unwrap();
+    assert!(plan
+        .geometry
+        .as_ref()
+        .unwrap()
+        .resonances_outside_range
+        .is_empty());
+}
+
+#[test]
+fn from_evaluations_gives_the_isomer_number_only_to_the_mats_own_isotope() {
+    let tape = p140_tape(
+        4009,
+        40090,
+        89.13,
+        &[
+            (40090, vec![(1e-5, 1e4, vec![[10.0, 0.5, 1e-3, 5e-2]])]),
+            (40091, vec![(1e-5, 1e4, vec![[20.0, 0.5, 2e-3, 6e-2]])]),
+        ],
+    );
+    // LISO is field four of the second MF=1 record, columns 33..44 of the tape's second line.
+    let tape = tape
+        .lines()
+        .enumerate()
+        .map(|(index, line)| {
+            if index == 1 {
+                format!("{}{:>11}{}", &line[..33], 1, &line[44..])
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let geometry =
+        PreparedGeometry::from_evaluations(&p140_geometry_spec(), &[("zr.endf".to_owned(), tape)])
+            .unwrap();
+    let keys: Vec<(i32, i32)> = geometry.lines.keys().copied().collect();
+    assert_eq!(keys, vec![(40090, 1), (40091, 0)]);
+}

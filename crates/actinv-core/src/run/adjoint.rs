@@ -144,3 +144,76 @@ pub(super) fn adjoint_sweep(
     }
     Ok(compact)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn options(method: &str, responses: &[&str]) -> UncertaintyOptions {
+        serde_json::from_value(serde_json::json!({
+            "channels": ["flux"],
+            "responses": responses,
+            "sensitivity_method": method,
+        }))
+        .expect("uncertainty options parse")
+    }
+
+    fn runtime(tangents: usize) -> UncertaintyRuntime {
+        UncertaintyRuntime {
+            parameters: Vec::new(),
+            decay_parameters: Vec::new(),
+            yield_parameters: Vec::new(),
+            flux_parameters: Vec::new(),
+            flux_channel_requested: true,
+            method: "test",
+            band_name: "test",
+            directions: Vec::new(),
+            parameter_spectrum: Vec::new(),
+            decay_channel_requested: false,
+            yield_channel_requested: false,
+            tangents: vec![vec![0.0]; tangents],
+            propagated_parameter_positions: Vec::new(),
+            covered_parameter_positions: Vec::new(),
+            covariance: actinv_data::covariance::SparseCovariance::zeros(0),
+            uncovered_library_rows: Vec::new(),
+            absent_cross_parameter_pairs: 0,
+            maximum_covariance_asymmetry_barn2: 0.0,
+            excluded_blocks: Vec::new(),
+            normal_multiplier: 1.96,
+            alternate_y: Vec::new(),
+            adjoint: false,
+        }
+    }
+
+    #[test]
+    fn use_adjoint_follows_the_method_the_tangents_and_the_auto_rule() {
+        let few = ["activity:A", "activity:B"];
+        // the forward method never takes the adjoint, with tangents or without
+        assert!(!use_adjoint(
+            &options("forward", &few),
+            &runtime(100),
+            3,
+            10
+        ));
+        assert!(!use_adjoint(&options("forward", &few), &runtime(0), 3, 10));
+        // an explicit adjoint is honoured when there are tangents, and refused when there are none
+        assert!(use_adjoint(&options("adjoint", &few), &runtime(1), 3, 10));
+        assert!(!use_adjoint(&options("adjoint", &few), &runtime(0), 3, 10));
+        assert!(!use_adjoint(&options("auto", &few), &runtime(0), 3, 10));
+        // auto: 2 responses x 4 < 2 x 100 tangents prefers the adjoint; 8 < 6 does not
+        assert!(auto_prefers_adjoint(100, 3, &["a".into(), "b".into()], 10));
+        assert!(!auto_prefers_adjoint(3, 3, &["a".into(), "b".into()], 10));
+        assert_eq!(
+            use_adjoint(&options("auto", &few), &runtime(100), 3, 10),
+            AUTO_TAKES_ADJOINT && auto_prefers_adjoint(100, 3, &["a".into(), "b".into()], 10)
+        );
+        assert_eq!(
+            use_adjoint(&options("auto", &few), &runtime(3), 3, 10),
+            AUTO_TAKES_ADJOINT && auto_prefers_adjoint(3, 3, &["a".into(), "b".into()], 10)
+        );
+        // while the constant is off, auto stays forward even when the rule prefers the adjoint
+        if !AUTO_TAKES_ADJOINT {
+            assert!(!use_adjoint(&options("auto", &few), &runtime(100), 3, 10));
+        }
+    }
+}

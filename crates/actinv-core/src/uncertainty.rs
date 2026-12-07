@@ -1255,4 +1255,571 @@ mod tests {
     fn materially_negative_variance_fails() {
         assert!(propagated_variance(&[1.0, 1.0], &[1.0, -2.0, -2.0, 1.0]).is_err());
     }
+
+    mod pins {
+        use super::super::*;
+        use actinv_data::covariance::SparseCovariance;
+
+        fn relative_close(actual: f64, expected: f64, what: &str) {
+            assert!(
+                (actual - expected).abs() <= 1.0e-9 * expected.abs(),
+                "{what}: {actual} vs {expected}"
+            );
+        }
+
+        fn close(actual: f64, expected: f64, what: &str) {
+            assert!(
+                (actual - expected).abs() <= 1.0e-12 * expected.abs().max(1.0),
+                "{what}: {actual} vs {expected}"
+            );
+        }
+
+        #[test]
+        fn normal_multiplier_matches_the_standard_normal_quantiles() {
+            for (level, expected) in [
+                (0.5, 0.6744897501960817),
+                (0.6826894921370859, 1.0),
+                (0.9, 1.6448536269514722),
+                (0.95, 1.959963984540054),
+                (0.99, 2.5758293035489004),
+                (0.999, 3.2905267314919255),
+            ] {
+                relative_close(
+                    normal_multiplier(level),
+                    expected,
+                    &format!("level {level}"),
+                );
+            }
+            assert!(normal_multiplier(0.0).abs() < 1.0e-12);
+            let mut previous = 0.0;
+            for level in [0.1, 0.3, 0.5, 0.7, 0.9, 0.99] {
+                let value = normal_multiplier(level);
+                assert!(value > previous, "monotone at {level}");
+                previous = value;
+            }
+        }
+
+        /// Dense, pair and sparse contractions of the same covariance.
+        fn all_three(sensitivities: &[f64], covariance: &[f64]) -> [Result<(f64, f64), String>; 3] {
+            let size = sensitivities.len();
+            let pairs: Vec<(u32, u32, f64)> = (0..size)
+                .flat_map(|row| (0..size).map(move |column| (row, column)))
+                .filter(|&(row, column)| covariance[row * size + column] != 0.0)
+                .map(|(row, column)| (row as u32, column as u32, covariance[row * size + column]))
+                .collect();
+            let sparse = SparseCovariance::from_dense(size, covariance);
+            [
+                propagated_variance(sensitivities, covariance),
+                propagated_variance_pairs(sensitivities, &pairs),
+                propagated_variance_sparse(sensitivities, &sparse),
+            ]
+        }
+
+        #[test]
+        fn variance_contractions_match_the_hand_computed_quadratic_form() {
+            // s^T C s: C s = [6.375, -25.5, -2.5], so 12.75 + 76.5 - 1.25 = 88
+            let sensitivities = [2.0, -3.0, 0.5];
+            let covariance = [4.0, 0.5, -0.25, 0.5, 9.0, 1.0, -0.25, 1.0, 2.0];
+            for result in all_three(&sensitivities, &covariance) {
+                assert_eq!(result, Ok((88.0, 0.0)));
+            }
+            // a non-symmetric matrix: only the order of the factors matters per entry
+            // s = [1, 2], C = [[1, 3], [0, 5]]: 1 + 2*3*... = 1*1*1 + 1*3*2 + 2*5*2 = 27
+            for result in all_three(&[1.0, 2.0], &[1.0, 3.0, 0.0, 5.0]) {
+                assert_eq!(result, Ok((27.0, 0.0)));
+            }
+        }
+
+        #[test]
+        fn zero_variance_is_positive_zero_with_no_residue() {
+            for result in all_three(&[1.0, -2.0], &[0.0; 4]) {
+                let (variance, residue) = result.expect("zero covariance is valid");
+                assert_eq!(variance.to_bits(), 0.0_f64.to_bits());
+                assert_eq!(residue.to_bits(), 0.0_f64.to_bits());
+            }
+        }
+
+        #[test]
+        fn roundoff_negative_variance_is_removed_and_reported() {
+            // terms 1, -(1+e), -(1+e), 1 with e = 2^-52 sum to -2^-51
+            let e = f64::EPSILON;
+            for result in all_three(&[1.0, 1.0], &[1.0, -(1.0 + e), -(1.0 + e), 1.0]) {
+                let (variance, residue) = result.expect("within the round-off bound");
+                assert_eq!(variance.to_bits(), 0.0_f64.to_bits());
+                assert_eq!(residue, 2.0 * e);
+            }
+            // the bound scales up with the absolute sum (about 4e6 here): a 2e-9 deficit is round-off
+            for result in all_three(
+                &[1.0, 1.0],
+                &[1.0e6, -1_000_000.000_000_001, -1_000_000.000_000_001, 1.0e6],
+            ) {
+                let (variance, residue) = result.expect("within the scaled round-off bound");
+                assert_eq!(variance, 0.0);
+                assert!(residue > 1.0e-9 && residue < 1.0e-8, "residue {residue}");
+            }
+            // a material deficit fails
+            for result in all_three(&[1.0, 1.0], &[1.0, -2.0, -2.0, 1.0]) {
+                assert!(result
+                    .expect_err("materially negative")
+                    .contains("negative"));
+            }
+        }
+
+        #[test]
+        fn variance_contractions_reject_nonfinite_and_overflowing_input() {
+            let covariance = [1.0, 0.0, 0.0, 1.0];
+            // each operand alone is enough to fail
+            assert!(propagated_variance(&[f64::NAN, 1.0], &covariance).is_err());
+            assert!(propagated_variance(&[1.0, 1.0], &[1.0, 0.0, 0.0, f64::INFINITY]).is_err());
+            assert!(propagated_variance_pairs(&[f64::NAN, 1.0], &[(0, 0, 1.0)]).is_err());
+            assert!(propagated_variance_pairs(&[1.0, 1.0], &[(0, 0, f64::INFINITY)]).is_err());
+            let sparse = SparseCovariance::from_dense(2, &covariance);
+            assert!(propagated_variance_sparse(&[f64::NAN, 1.0], &sparse).is_err());
+            let infinite = SparseCovariance::from_dense(2, &[1.0, 0.0, 0.0, f64::INFINITY]);
+            assert!(propagated_variance_sparse(&[1.0, 1.0], &infinite).is_err());
+            assert!(propagated_variance(&[1.0, 1.0], &[1.0; 3]).is_err());
+            // the terms +big, -big, +big keep the variance finite but overflow the absolute sum
+            let big = 1.7e308;
+            for result in all_three(&[1.0, 1.0], &[big, -big, big, 0.0]) {
+                assert!(result.expect_err("overflow").contains("overflowed"));
+            }
+        }
+
+        fn band_input(nominal: f64, alternate: f64, variance: f64) -> BandInput {
+            BandInput {
+                nominal,
+                alternate,
+                unit: "Bq/g".into(),
+                confidence_level: 0.95,
+                normal_multiplier: 2.0,
+                variance,
+                negative_variance_roundoff_removed: 0.0,
+                sensitivities: Vec::new(),
+                decay_channel: None,
+                fission_yield_channel: None,
+                flux_channel: None,
+                flux_fully_correlated_bound: None,
+                unmodeled_relative: None,
+            }
+        }
+
+        fn decay_channel(
+            variance: f64,
+            covered: usize,
+            total: usize,
+        ) -> ChannelData<DecaySensitivityOut> {
+            ChannelData {
+                variance,
+                covered_parameters: covered,
+                total_parameters: total,
+                sensitivities: Vec::new(),
+            }
+        }
+
+        fn yield_channel(
+            variance: f64,
+            covered: usize,
+            total: usize,
+        ) -> ChannelData<YieldSensitivityOut> {
+            ChannelData {
+                variance,
+                covered_parameters: covered,
+                total_parameters: total,
+                sensitivities: Vec::new(),
+            }
+        }
+
+        fn flux_channel(
+            variance: f64,
+            covered: usize,
+            total: usize,
+        ) -> ChannelData<FluxSensitivityOut> {
+            ChannelData {
+                variance,
+                covered_parameters: covered,
+                total_parameters: total,
+                sensitivities: Vec::new(),
+            }
+        }
+
+        #[test]
+        fn mf33_only_band_pins_every_output_field() {
+            let band = response_band(band_input(10.0, 9.5, 4.0)).expect("valid band");
+            assert_eq!(band.nominal, 10.0);
+            assert_eq!(band.mf33_standard_uncertainty, 2.0);
+            assert_eq!(band.relative_standard_uncertainty, Some(0.2));
+            assert_eq!(band.normal_multiplier, 2.0);
+            assert_eq!(band.normal_interval, [6.0, 14.0]);
+            assert_eq!(band.cram_order_bound, 0.5);
+            assert_eq!(band.conservative_interval, [5.5, 14.5]);
+            assert_eq!(band.combined_standard_uncertainty, None);
+            assert_eq!(band.unmodeled_standard_uncertainty, None);
+            assert_eq!(band.modeled_variance, None);
+            assert_eq!(band.coverage, "complete");
+            assert_eq!(band.channels.len(), 4);
+            assert_eq!(band.channels[0].standard_uncertainty, Some(2.0));
+            // the other direction of the order bound, and a negative nominal
+            let band = response_band(band_input(-10.0, -10.5, 4.0)).expect("valid band");
+            assert_eq!(band.cram_order_bound, 0.5);
+            assert_eq!(band.normal_interval, [-14.0, -6.0]);
+            assert_eq!(band.conservative_interval, [-14.5, -5.5]);
+            assert_eq!(band.relative_standard_uncertainty, Some(0.2));
+            // a zero nominal has no relative uncertainty
+            let band = response_band(band_input(0.0, 0.0, 4.0)).expect("valid band");
+            assert_eq!(band.relative_standard_uncertainty, None);
+            assert_eq!(band.normal_interval, [-4.0, 4.0]);
+            // zero variances are valid
+            assert!(response_band(band_input(1.0, 1.0, 0.0)).is_ok());
+        }
+
+        #[test]
+        fn channels_and_unmodeled_terms_add_in_quadrature() {
+            let mut input = band_input(-10.0, -10.0, 4.0);
+            input.decay_channel = Some(decay_channel(9.0, 1, 1));
+            input.fission_yield_channel = Some(yield_channel(16.0, 2, 2));
+            input.flux_channel = Some(flux_channel(25.0, 3, 3));
+            input.flux_fully_correlated_bound = Some(7.0);
+            input.unmodeled_relative = Some(0.1);
+            let band = response_band(input).expect("valid band");
+            // modeled 4 + 9 + 16 + 25 = 54; unmodeled (0.1 * -10)^2 = 1; combined 55
+            close(band.modeled_variance.unwrap(), 54.0, "modeled variance");
+            close(
+                band.modeled_standard_uncertainty.unwrap(),
+                54.0_f64.sqrt(),
+                "modeled sd",
+            );
+            close(band.unmodeled_variance.unwrap(), 1.0, "unmodeled variance");
+            close(
+                band.unmodeled_standard_uncertainty.unwrap(),
+                1.0,
+                "unmodeled sd",
+            );
+            let sd = 55.0_f64.sqrt();
+            close(
+                band.combined_standard_uncertainty.unwrap(),
+                sd,
+                "combined sd",
+            );
+            close(
+                band.relative_standard_uncertainty.unwrap(),
+                sd / 10.0,
+                "relative",
+            );
+            close(band.normal_interval[0], -10.0 - 2.0 * sd, "lower");
+            close(band.normal_interval[1], -10.0 + 2.0 * sd, "upper");
+            assert_eq!(band.conservative_interval, band.normal_interval);
+            assert_eq!(band.mf33_standard_uncertainty, 2.0);
+            assert_eq!(band.flux_fully_correlated_bound, Some(7.0));
+            assert_eq!(band.channels.len(), 5);
+            assert_eq!(band.channels[1].channel, "decay_constants");
+            assert_eq!(band.channels[1].standard_uncertainty, Some(3.0));
+            assert_eq!(band.channels[2].channel, "fission_yields");
+            assert_eq!(band.channels[2].standard_uncertainty, Some(4.0));
+            assert_eq!(band.channels[4].channel, "flux");
+            assert_eq!(band.channels[4].standard_uncertainty, Some(5.0));
+            assert_eq!(band.coverage, "complete");
+            // the quadrature without the unmodeled term leaves the extra-channel combined sd
+            let mut input = band_input(10.0, 10.0, 4.0);
+            input.flux_channel = Some(flux_channel(0.0, 1, 1));
+            let band = response_band(input).expect("valid band");
+            assert_eq!(band.combined_standard_uncertainty, Some(2.0));
+            assert_eq!(band.modeled_variance, None);
+        }
+
+        #[test]
+        fn each_channel_and_the_variance_are_validated_alone() {
+            let bad = [f64::NAN, f64::INFINITY, -1.0];
+            for value in bad {
+                assert!(response_band(band_input(1.0, 1.0, value)).is_err());
+                let mut input = band_input(1.0, 1.0, 1.0);
+                input.decay_channel = Some(decay_channel(value, 1, 1));
+                assert!(response_band(input).is_err(), "decay {value}");
+                let mut input = band_input(1.0, 1.0, 1.0);
+                input.fission_yield_channel = Some(yield_channel(value, 1, 1));
+                assert!(response_band(input).is_err(), "yield {value}");
+                let mut input = band_input(1.0, 1.0, 1.0);
+                input.flux_channel = Some(flux_channel(value, 1, 1));
+                assert!(response_band(input).is_err(), "flux {value}");
+            }
+            assert!(response_band(band_input(f64::NAN, 1.0, 1.0)).is_err());
+            assert!(response_band(band_input(1.0, f64::NAN, 1.0)).is_err());
+            assert!(response_band(band_input(f64::INFINITY, 1.0, 1.0)).is_err());
+            assert!(response_band(band_input(1.0, f64::INFINITY, 1.0)).is_err());
+            // zero channel variances are valid
+            let mut input = band_input(1.0, 1.0, 0.0);
+            input.decay_channel = Some(decay_channel(0.0, 1, 1));
+            input.fission_yield_channel = Some(yield_channel(0.0, 1, 1));
+            input.flux_channel = Some(flux_channel(0.0, 1, 1));
+            assert!(response_band(input).is_ok());
+            // a conservative interval that overflows while the normal one does not
+            let error = response_band(band_input(1.7e308, -1.7e308, 1.0)).expect_err("overflow");
+            assert!(error.contains("overflowed"));
+            // a normal interval that overflows
+            let mut input = band_input(1.0, 1.0, 1.0);
+            input.normal_multiplier = 1.0e308;
+            input.variance = 1.0e300;
+            assert!(response_band(input).is_err());
+        }
+
+        #[test]
+        fn each_incomplete_channel_leaves_the_band_partial() {
+            let complete = |mutate: &dyn Fn(&mut BandInput)| {
+                let mut input = band_input(10.0, 10.0, 1.0);
+                input.decay_channel = Some(decay_channel(1.0, 1, 1));
+                input.fission_yield_channel = Some(yield_channel(1.0, 1, 1));
+                input.flux_channel = Some(flux_channel(1.0, 1, 1));
+                mutate(&mut input);
+                response_band(input).expect("valid band")
+            };
+            assert_eq!(complete(&|_| {}).coverage, "complete");
+            let partial = complete(&|input| input.decay_channel = Some(decay_channel(1.0, 0, 1)));
+            assert_eq!(partial.coverage, "partial");
+            assert_eq!(partial.channels[1].coverage.as_deref(), Some("partial"));
+            assert_eq!(
+                complete(&|_| {}).channels[1].coverage.as_deref(),
+                Some("complete")
+            );
+            let partial =
+                complete(&|input| input.fission_yield_channel = Some(yield_channel(1.0, 0, 1)));
+            assert_eq!(partial.coverage, "partial");
+            assert_eq!(partial.channels[2].coverage.as_deref(), Some("partial"));
+            let partial = complete(&|input| input.flux_channel = Some(flux_channel(1.0, 0, 1)));
+            assert_eq!(partial.coverage, "partial");
+            assert_eq!(partial.channels[4].coverage.as_deref(), Some("partial"));
+        }
+
+        fn cross_section(
+            row: usize,
+            value: f64,
+            collapsed: f64,
+            lmf: i32,
+            covered: bool,
+            uncovered: f64,
+        ) -> SensitivityOut {
+            SensitivityOut {
+                parameter: SensitivityParameter {
+                    library_row: row,
+                    target: 0,
+                    target_nuclide: "Al27".into(),
+                    target_za: 13027,
+                    target_liso: 0,
+                    mt: 102,
+                    zap: -1,
+                    lfs: 0,
+                    lmf,
+                    spectrum: 0,
+                    collapsed_cross_section_b: collapsed,
+                    covariance_covered: covered,
+                    covariance_excluded: false,
+                    uncovered_rate_fraction: uncovered,
+                },
+                value,
+                unit: "Bq/g per b".into(),
+            }
+        }
+
+        #[test]
+        fn coverage_reports_state_resolved_and_uncovered_energies() {
+            let band = |sensitivities| {
+                let mut input = band_input(10.0, 10.0, 1.0);
+                input.sensitivities = sensitivities;
+                response_band(input).expect("valid band")
+            };
+            // all covered, nothing outside the covariance: complete, no notes, zero counters skipped
+            let clean = band(vec![cross_section(0, 5.0, 1.0, -1, true, 0.0)]);
+            assert_eq!(clean.coverage, "complete");
+            assert_eq!(clean.channels[0].coverage.as_deref(), Some("complete"));
+            assert_eq!(clean.channels[0].note, None);
+            let serialized = serde_json::to_value(&clean).unwrap();
+            assert!(serialized.get("parameters_from_reaction_total").is_none());
+            assert!(serialized
+                .get("parameters_with_uncovered_energies")
+                .is_none());
+            assert!(serialized.get("largest_uncovered_rate_fraction").is_none());
+            // an uncovered counted parameter leaves it partial
+            let missing = band(vec![
+                cross_section(0, 5.0, 1.0, -1, true, 0.0),
+                cross_section(1, 5.0, 1.0, -1, false, 0.0),
+            ]);
+            assert_eq!(
+                (missing.covered_parameters, missing.total_parameters),
+                (1, 2)
+            );
+            assert_eq!(missing.coverage, "partial");
+            // a state-resolved covered parameter alone leaves it partial
+            let state = band(vec![cross_section(0, 5.0, 1.0, 10, true, 0.0)]);
+            assert_eq!(state.parameters_from_reaction_total, 1);
+            assert_eq!(state.parameters_with_uncovered_energies, 0);
+            assert_eq!(state.coverage, "partial");
+            assert_eq!(state.channels[0].note, Some(STATE_RESOLVED_NOTE));
+            // uncovered energies alone leave it partial, at the limit and above, not below
+            let energies = band(vec![cross_section(0, 5.0, 1.0, -1, true, 0.5)]);
+            assert_eq!(energies.parameters_from_reaction_total, 0);
+            assert_eq!(energies.parameters_with_uncovered_energies, 1);
+            assert_eq!(energies.largest_uncovered_rate_fraction, 0.5);
+            assert_eq!(energies.coverage, "partial");
+            assert_eq!(energies.channels[0].note, Some(UNCOVERED_ENERGIES_NOTE));
+            let serialized = serde_json::to_value(&energies).unwrap();
+            assert_eq!(serialized["parameters_with_uncovered_energies"], 1);
+            assert_eq!(serialized["largest_uncovered_rate_fraction"], 0.5);
+            let at_limit = band(vec![cross_section(
+                0,
+                5.0,
+                1.0,
+                -1,
+                true,
+                UNCOVERED_RATE_FRACTION_LIMIT,
+            )]);
+            assert_eq!(at_limit.parameters_with_uncovered_energies, 1);
+            let below = band(vec![cross_section(0, 5.0, 1.0, -1, true, 0.0099)]);
+            assert_eq!(below.parameters_with_uncovered_energies, 0);
+            assert_eq!(below.coverage, "complete");
+            assert_eq!(below.largest_uncovered_rate_fraction, 0.0099);
+            // both together
+            let both = band(vec![
+                cross_section(0, 5.0, 1.0, 10, true, 0.0),
+                cross_section(1, 5.0, 1.0, -1, true, 0.5),
+            ]);
+            assert_eq!(both.channels[0].note, Some(BOTH_NOTES));
+            assert_eq!(both.coverage, "partial");
+            let serialized = serde_json::to_value(&both).unwrap();
+            assert_eq!(serialized["parameters_from_reaction_total"], 1);
+        }
+
+        #[test]
+        fn zero_skip_predicates_skip_only_zero() {
+            assert!(is_zero(&0));
+            assert!(!is_zero(&1));
+            assert!(is_zero_f64(&0.0));
+            assert!(is_zero_f64(&-0.0));
+            assert!(!is_zero_f64(&1.0e-300));
+            assert!(!is_zero_f64(&-2.0));
+        }
+
+        fn decay_record(row: i32, value: f64, lambda_s: f64) -> DecaySensitivityOut {
+            DecaySensitivityOut {
+                parameter: DecayParameter {
+                    nuclide: "X".into(),
+                    za: row,
+                    liso: 0,
+                    lambda_s,
+                    standard_uncertainty_s: 0.0,
+                    covered: true,
+                },
+                value,
+                unit: "Bq/g per 1/s".into(),
+            }
+        }
+
+        fn yield_record(row: i32, value: f64, yield_value: f64) -> YieldSensitivityOut {
+            YieldSensitivityOut {
+                parameter: YieldParameter {
+                    parent_nuclide: "P".into(),
+                    parent_za: 0,
+                    parent_liso: 0,
+                    product_nuclide: "X".into(),
+                    product_za: row,
+                    product_liso: 0,
+                    spectrum: 0,
+                    yield_value,
+                    standard_uncertainty: 0.0,
+                    covered: true,
+                },
+                value,
+                unit: "Bq/g per yield".into(),
+            }
+        }
+
+        fn flux_record(group: usize, value: f64) -> FluxSensitivityOut {
+            FluxSensitivityOut {
+                parameter: FluxParameter {
+                    spectrum: 0,
+                    group,
+                    lower_bound_eV: 1.0,
+                    upper_bound_eV: 2.0,
+                    flux_per_cm2_s: 1.0,
+                    standard_uncertainty_relative: 0.1,
+                },
+                value,
+                unit: "Bq/g per flux".into(),
+            }
+        }
+
+        #[test]
+        fn retain_counted_filters_all_four_lists_by_effect() {
+            // (value, factor): the factor is the collapsed cross section, lambda or yield. Nominal 1, so an
+            // effect counts when it is nonzero and above 1e-12.
+            let cases: [(f64, f64); 7] = [
+                (1.0e-10, 1.0e3),  // 1e-7: counts (the quotient would not)
+                (1.0e-10, 1.0e-3), // 1e-13: roundoff (the sum or the quotient would count)
+                (1.0e-12, 1.0),    // exactly the limit: not counted
+                (2.0e-12, 1.0),    // just above: counted
+                (0.0, 1.0),        // an exact zero never counts
+                (-1.0e-10, 1.0e3), // a negative effect counts by magnitude
+                (-1.0e-12, 1.0),   // negative, exactly the limit: not counted
+            ];
+            let kept_rows = [0, 3, 5];
+            let mut input = band_input(1.0, 1.0, 1.0);
+            input.sensitivities = cases
+                .iter()
+                .enumerate()
+                .map(|(row, &(value, factor))| cross_section(row, value, factor, -1, true, 0.0))
+                .collect();
+            let mut decay = decay_channel(1.0, 1, 1);
+            decay.sensitivities = cases
+                .iter()
+                .enumerate()
+                .map(|(row, &(value, factor))| decay_record(row as i32, value, factor))
+                .collect();
+            let mut yields = yield_channel(1.0, 1, 1);
+            yields.sensitivities = cases
+                .iter()
+                .enumerate()
+                .map(|(row, &(value, factor))| yield_record(row as i32, value, factor))
+                .collect();
+            let mut flux = flux_channel(1.0, 1, 1);
+            // the flux effect is the value itself
+            flux.sensitivities = [1.0e-7, 1.0e-13, 1.0e-12, 2.0e-12, 0.0, -1.0e-7, -1.0e-12]
+                .iter()
+                .enumerate()
+                .map(|(group, &value)| flux_record(group, value))
+                .collect();
+            input.decay_channel = Some(decay);
+            input.fission_yield_channel = Some(yields);
+            input.flux_channel = Some(flux);
+            input.flux_fully_correlated_bound = Some(1.0);
+            let mut band = response_band(input).expect("valid band");
+            let (covered, total) = (band.covered_parameters, band.total_parameters);
+            assert_eq!(band.sensitivities.len(), 7);
+            band.retain_counted();
+            let rows: Vec<usize> = band
+                .sensitivities
+                .iter()
+                .map(|r| r.parameter.library_row)
+                .collect();
+            assert_eq!(rows, kept_rows);
+            let rows: Vec<i32> = band
+                .decay_sensitivities
+                .iter()
+                .map(|r| r.parameter.za)
+                .collect();
+            assert_eq!(rows, kept_rows.map(|row| row as i32));
+            let rows: Vec<i32> = band
+                .yield_sensitivities
+                .iter()
+                .map(|r| r.parameter.product_za)
+                .collect();
+            assert_eq!(rows, kept_rows.map(|row| row as i32));
+            let groups: Vec<usize> = band
+                .flux_sensitivities
+                .iter()
+                .map(|r| r.parameter.group)
+                .collect();
+            assert_eq!(groups, kept_rows);
+            assert_eq!(
+                (band.covered_parameters, band.total_parameters),
+                (covered, total)
+            );
+        }
+    }
 }

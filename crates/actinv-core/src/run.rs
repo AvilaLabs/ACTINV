@@ -257,3 +257,5 @@ mod p164_design_order_tests;
 mod projectile_output_tests;
 #[cfg(test)]
 mod step_library_tests;
+#[cfg(test)]
+mod step_outputs_tests;
