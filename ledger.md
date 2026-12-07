@@ -7097,3 +7097,22 @@ pass, G6 fails, so **P202-FAIL**. G11 is moot.
   The handbook and CHANGELOG say so. No sentence of P202 may be used.
 - **Next.** P202's one repair round: an amendment whose G6 counts below-floor activity bands instead of comparing
   them, as P201's G4 did, followed by a fresh run.
+
+## Entry 406 — P202 Amendment A registered: G6 counts below-floor bands, as P201's G4 did; one fresh run (2026-12-07)
+
+`protocols/ACTINV-P202_AMENDMENT_A.md` and `controls/check_p202a.py` are sealed in `protocols/protocol_hash.txt`.
+This is P202's one repair round.
+- **Why.** Every G6 failure in run 1 (ledger 405) is in an activity band whose nuclide is below the step's numerical
+  floor. P202 names P201's G4 as its band gate, and that gate counted such bands without comparing them; so does
+  P202's own G5. `check_p202.py` compared them anyway.
+- **What changes.** Only G6, in a new checker that imports the sealed one: a below-floor band is counted and listed,
+  and neither its numbers nor its counts are compared. G1–G3 still read every band. Selftests cover the new rule
+  both ways and show that `check_p202` fails the same case.
+- **Code under test.** This registration commit with `AUTO_TAKES_ADJOINT = true`, and the unit test pinning `auto`
+  to forward removed, on `verdict/p202a-candidate`. Baseline `0fa4a80a`, as before.
+- **Seen (disclosed in the amendment).** Run 1's full verdict, and three unregistered checks on run 1's results.
+  - With below-floor bands left out of the number comparison only, G6 still fails on counts (B, Ti-52).
+  - All 28 of B's count differences are below the floor.
+  - `check_p202a.py` on run 1's record passes every gate.
+
+  Run 2's results are not seen before its verdict.
