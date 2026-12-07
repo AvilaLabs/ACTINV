@@ -1004,23 +1004,24 @@ impl PreparedRun {
         if memory_inputs_installed() {
             return Err("covariance-based uncertainty needs the covariance file on disk; it is not available for a run whose inputs are held in memory".into());
         }
-        let library = covariance::read_npz(path)?;
+        // The inventory below needs only the component table; a run's values are read for its own targets later.
+        let components = covariance::read_npz_components(path)?;
         let component_count = index
             .get("components")
             .and_then(serde_json::Value::as_u64)
             .and_then(|value| usize::try_from(value).ok())
             .ok_or("covariance index components must be a nonnegative integer")?;
-        if component_count != library.components.len() {
+        if component_count != components.len() {
             return Err(format!(
                 "covariance index records {component_count} components but sidecar contains {}",
-                library.components.len()
+                components.len()
             ));
         }
         let mut total_lb_counts: BTreeMap<i32, usize> = BTreeMap::new();
         let mut target_component_counts = vec![0usize; activation_targets.len()];
         let mut target_sections = vec![std::collections::BTreeSet::new(); activation_targets.len()];
         let mut target_lb_counts = vec![BTreeMap::new(); activation_targets.len()];
-        for (component, stored) in library.components.iter().enumerate() {
+        for (component, stored) in components.iter().enumerate() {
             if stored.target >= activation_targets.len() {
                 return Err(format!(
                     "covariance component {component} has out-of-range target {}",
@@ -1095,7 +1096,8 @@ impl PreparedRun {
             index_path,
             index_sha256,
             index,
-            library,
+            path: path.clone(),
+            subset: Mutex::default(),
         })
     }
 }

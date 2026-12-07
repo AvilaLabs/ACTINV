@@ -28,7 +28,9 @@ mod store;
 mod tests;
 
 use self::cache::{build_source, ensure_cache};
-pub use self::npz::{read_npz, write_npz};
+pub use self::npz::{
+    read_npz, read_npz_components, read_npz_targets, write_npz, write_npz_stored_values,
+};
 pub use self::parse::parse_mf33;
 pub use self::sparse::SparseCovariance;
 

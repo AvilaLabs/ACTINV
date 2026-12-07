@@ -268,7 +268,10 @@ pub(super) struct PreparedCovariance {
     pub(super) index_path: String,
     pub(super) index_sha256: String,
     pub(super) index: serde_json::Value,
-    pub(super) library: covariance::CovarianceLibrary,
+    /// The sidecar's path; its values are read for the targets a run needs, not held from preparation.
+    pub(super) path: String,
+    /// The blocks of the targets an uncertainty setup last read (see `subset`); empty until one runs.
+    pub(super) subset: Mutex<Option<std::sync::Arc<super::covariance_subset::CovarianceSubset>>>,
 }
 
 pub(super) struct PreparedRadiological {

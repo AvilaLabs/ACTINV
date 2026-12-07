@@ -108,7 +108,10 @@ impl PreparedRun {
                     .iter()
                     .map(|&row| row_subset.to_subset(row))
                     .collect::<Result<Vec<usize>, String>>()?;
-                let mut collapsed = prepared.library.collapse_weighted_multi_sparse(
+                // Only the covered targets' blocks are read; the collapse looks up its blocks by those targets and
+                // meets them in the sidecar's order, as it does over the whole sidecar.
+                let covariance_subset = prepared.subset(&covered_targets)?;
+                let mut collapsed = covariance_subset.library.collapse_weighted_multi_sparse(
                     &row_subset.library,
                     &phis,
                     &active_subset_rows,

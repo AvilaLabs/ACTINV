@@ -13,8 +13,34 @@ fn zip_options() -> Result<zip::write::SimpleFileOptions, String> {
         .unix_permissions(0o600))
 }
 
+/// Options for `values.npy` stored uncompressed, so a subset read can seek straight to the blocks it needs.
+fn stored_zip_options() -> Result<zip::write::SimpleFileOptions, String> {
+    // A stored member takes no compression level.
+    Ok(zip_options()?
+        .compression_method(zip::CompressionMethod::Stored)
+        .compression_level(None))
+}
+
 /// Writes a covariance library to an `.npz` file after validating it.
 pub fn write_npz(path: impl AsRef<Path>, library: &CovarianceLibrary) -> Result<(), String> {
+    write_npz_with(path, library, zip_options()?)
+}
+
+/// [`write_npz`] with `values.npy` stored uncompressed and every other member written as `write_npz` writes it. The
+/// result reads back identically through every reader; [`read_npz_targets`] then seeks to the blocks it keeps
+/// instead of inflating the whole array.
+pub fn write_npz_stored_values(
+    path: impl AsRef<Path>,
+    library: &CovarianceLibrary,
+) -> Result<(), String> {
+    write_npz_with(path, library, stored_zip_options()?)
+}
+
+fn write_npz_with(
+    path: impl AsRef<Path>,
+    library: &CovarianceLibrary,
+    values_options: zip::write::SimpleFileOptions,
+) -> Result<(), String> {
     use zip::ZipWriter;
     library.validate()?;
     let path = path.as_ref();
@@ -80,7 +106,7 @@ pub fn write_npz(path: impl AsRef<Path>, library: &CovarianceLibrary) -> Result<
                 .map_err(|error| error.to_string())?;
         }
         archive
-            .start_file("values.npy", options)
+            .start_file("values.npy", values_options)
             .map_err(|error| error.to_string())?;
         write_npy_header(&mut archive, "<f8", &[library.values.len()])?;
         for value in &library.values {
@@ -186,12 +212,11 @@ fn read_f64_array<R: Read + Seek>(
     Ok(values)
 }
 
-/// Reads a covariance library from an `.npz` file, validating its members.
-pub fn read_npz(path: impl AsRef<Path>) -> Result<CovarianceLibrary, String> {
-    let file = std::fs::File::open(path.as_ref()).map_err(|error| error.to_string())?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
-    validate_members(&mut archive)?;
-    let (raw_components, shape) = read_i64_array(&mut archive, "components.npy", 2)?;
+/// Reads the component table of a validated archive.
+fn read_components<R: Read + Seek>(
+    archive: &mut zip::ZipArchive<R>,
+) -> Result<Vec<StoredComponent>, String> {
+    let (raw_components, shape) = read_i64_array(archive, "components.npy", 2)?;
     if shape[1] != COMPONENT_COLUMNS {
         return Err(format!(
             "components.npy must have {COMPONENT_COLUMNS} columns, got {}",
@@ -218,25 +243,41 @@ pub fn read_npz(path: impl AsRef<Path>) -> Result<CovarianceLibrary, String> {
             value_len: as_usize(fields[8], "value length")?,
         });
     }
-    let (raw_offsets, offset_shape) = read_i64_array(&mut archive, "grid_offsets.npy", 1)?;
+    Ok(components)
+}
+
+/// Reads the energy grids of a validated archive.
+fn read_grids<R: Read + Seek>(archive: &mut zip::ZipArchive<R>) -> Result<Vec<Vec<f64>>, String> {
+    let (raw_offsets, offset_shape) = read_i64_array(archive, "grid_offsets.npy", 1)?;
     if offset_shape[0] == 0 {
         return Err("grid_offsets.npy is empty".into());
     }
     let offsets: Vec<usize> = raw_offsets
         .into_iter()
-        .map(|value| as_usize(value, "grid offset"))
+        .map(|value| {
+            usize::try_from(value).map_err(|_| format!("negative or oversized grid offset {value}"))
+        })
         .collect::<Result<_, _>>()?;
-    let grid_values = read_f64_array(&mut archive, "grid_values.npy")?;
+    let grid_values = read_f64_array(archive, "grid_values.npy")?;
     if offsets[0] != 0
         || offsets.windows(2).any(|pair| pair[1] <= pair[0])
         || *offsets.last().expect("nonempty") != grid_values.len()
     {
         return Err("covariance grid offsets are inconsistent".into());
     }
-    let grids = offsets
+    Ok(offsets
         .windows(2)
         .map(|pair| grid_values[pair[0]..pair[1]].to_vec())
-        .collect();
+        .collect())
+}
+
+/// Reads a covariance library from an `.npz` file, validating its members.
+pub fn read_npz(path: impl AsRef<Path>) -> Result<CovarianceLibrary, String> {
+    let file = std::fs::File::open(path.as_ref()).map_err(|error| error.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
+    validate_members(&mut archive)?;
+    let components = read_components(&mut archive)?;
+    let grids = read_grids(&mut archive)?;
     let values = read_f64_array(&mut archive, "values.npy")?;
     let library = CovarianceLibrary {
         components,
@@ -245,4 +286,230 @@ pub fn read_npz(path: impl AsRef<Path>) -> Result<CovarianceLibrary, String> {
     };
     library.validate()?;
     Ok(library)
+}
+
+/// Reads only the component table of an `.npz` file, validating its members and the table's own fields. The grids
+/// and values are not read, so a caller that needs an inventory of the components pays for neither.
+pub fn read_npz_components(path: impl AsRef<Path>) -> Result<Vec<StoredComponent>, String> {
+    let file = std::fs::File::open(path.as_ref()).map_err(|error| error.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
+    validate_members(&mut archive)?;
+    read_components(&mut archive)
+}
+
+/// Counts the bytes a reader hands out, so the length of an `.npy` header is known after it is parsed.
+struct CountingReader<R> {
+    inner: R,
+    count: u64,
+}
+
+impl<R: Read> Read for CountingReader<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let read = self.inner.read(buffer)?;
+        self.count += read as u64;
+        Ok(read)
+    }
+}
+
+/// Appends `count` little-endian f64 values from `reader` to `out`.
+fn append_f64_values(
+    reader: &mut impl Read,
+    count: usize,
+    out: &mut Vec<f64>,
+) -> Result<(), String> {
+    const VALUES_PER_CHUNK: usize = 8192;
+    let mut bytes = [0u8; VALUES_PER_CHUNK * 8];
+    let mut remaining = count;
+    while remaining > 0 {
+        let chunk_values = remaining.min(VALUES_PER_CHUNK);
+        let chunk_bytes = chunk_values * 8;
+        reader
+            .read_exact(&mut bytes[..chunk_bytes])
+            .map_err(|error| format!("truncated f64 array: {error}"))?;
+        out.extend(
+            bytes[..chunk_bytes]
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|bytes| f64::from_le_bytes(*bytes)),
+        );
+        remaining -= chunk_values;
+    }
+    Ok(())
+}
+
+/// Reads and discards `count` f64 values without holding them.
+fn skip_f64_values(reader: &mut impl Read, count: usize) -> Result<(), String> {
+    let bytes = (count as u64)
+        .checked_mul(8)
+        .ok_or("skipped covariance values overflow")?;
+    let skipped = std::io::copy(&mut reader.by_ref().take(bytes), &mut std::io::sink())
+        .map_err(|error| format!("cannot skip covariance values: {error}"))?;
+    if skipped != bytes {
+        return Err("truncated f64 array".into());
+    }
+    Ok(())
+}
+
+/// Reads the library's components of `targets` and their values from an `.npz` file, keeping every grid.
+///
+/// The components, grids and value count are validated as [`read_npz`] validates them, every component's value range
+/// against the whole value array, whether or not its target is kept. The kept components follow their file order
+/// with their value offsets rebased onto the compact value array, which holds only their ranges. A stored
+/// `values.npy` is read by seeking to each kept range; a deflated one is inflated once, stopping after the last kept
+/// range, without holding the rest. The ZIP CRC-32 of `values.npy` is not checked, so the caller should have matched
+/// the whole file against its declared SHA-256, as the activation library's subset read requires.
+pub fn read_npz_targets(
+    path: impl AsRef<Path>,
+    targets: &BTreeSet<usize>,
+) -> Result<CovarianceLibrary, String> {
+    let path = path.as_ref();
+    let file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
+    validate_members(&mut archive)?;
+    let components = read_components(&mut archive)?;
+    let grids = read_grids(&mut archive)?;
+    let index = archive
+        .file_names()
+        .position(|candidate| matches!(candidate.as_deref(), Ok("values.npy")))
+        .ok_or("covariance sidecar has no values.npy")?;
+    let mut member = archive
+        .by_index_raw(index)
+        .map_err(|error| error.to_string())?;
+    if member.encrypted() {
+        return Err("encrypted covariance-sidecar member values.npy is unsupported".into());
+    }
+    let member_size = member.size();
+    let compression = member.compression();
+    let data_start = member.data_start();
+    // Every component's range is checked against the whole array before anything is kept.
+    let mut whole = CovarianceLibrary {
+        components,
+        grids,
+        values: Vec::new(),
+    };
+    let check_layout =
+        |whole: &CovarianceLibrary, header: &crate::library::NpyHeader, header_length: u64| {
+            if header.dtype != NpyDtype::F64 || header.shape.len() != 1 {
+                return Err(format!(
+                    "values.npy must be a one-dimensional <f8 array, got {header:?}"
+                ));
+            }
+            require_payload_size(header, member_size, "values.npy")?;
+            if header_length
+                .checked_add(header.elements as u64 * 8)
+                .is_none_or(|expected| expected != member_size)
+            {
+                return Err("values.npy has trailing payload bytes".into());
+            }
+            whole.validate_grids()?;
+            whole.validate_components(header.elements)
+        };
+    let kept: Vec<usize> = whole
+        .components
+        .iter()
+        .enumerate()
+        .filter_map(|(index, component)| targets.contains(&component.target).then_some(index))
+        .collect();
+    let ranges: Vec<(usize, usize)> = kept
+        .iter()
+        .map(|&index| {
+            (
+                whole.components[index].value_offset,
+                whole.components[index].value_len,
+            )
+        })
+        .collect();
+    let kept_values = ranges.iter().map(|&(_, length)| length).sum::<usize>();
+    let mut values: Vec<f64> = Vec::new();
+    values
+        .try_reserve_exact(kept_values)
+        .map_err(|error| format!("cannot allocate {kept_values} f64 values: {error}"))?;
+    match compression {
+        zip::CompressionMethod::Stored => {
+            let mut counted = CountingReader {
+                inner: &mut member,
+                count: 0,
+            };
+            let header = read_npy_header(&mut counted)?;
+            let header_length = counted.count;
+            check_layout(&whole, &header, header_length)?;
+            drop(member);
+            let data_start = data_start.ok_or("values.npy has no data offset")?;
+            let mut file = archive.into_inner();
+            // Ranges that follow one another in the file are read in one piece.
+            let mut run_start = 0usize;
+            while run_start < ranges.len() {
+                let (start, mut length) = ranges[run_start];
+                let mut run_end = run_start + 1;
+                while run_end < ranges.len() && ranges[run_end].0 == start + length {
+                    length += ranges[run_end].1;
+                    run_end += 1;
+                }
+                if length > 0 {
+                    let position = data_start
+                        .checked_add(header_length)
+                        .and_then(|base| base.checked_add(start as u64 * 8))
+                        .ok_or("covariance value offset overflows")?;
+                    file.seek(std::io::SeekFrom::Start(position))
+                        .map_err(|error| format!("cannot seek in values.npy: {error}"))?;
+                    append_f64_values(
+                        &mut BufReader::with_capacity(64 * 1024, &mut file),
+                        length,
+                        &mut values,
+                    )?;
+                }
+                run_start = run_end;
+            }
+        }
+        zip::CompressionMethod::Deflated => {
+            let mut reader = CountingReader {
+                inner: flate2::bufread::DeflateDecoder::new(BufReader::with_capacity(
+                    256 * 1024,
+                    &mut member,
+                )),
+                count: 0,
+            };
+            let header = read_npy_header(&mut reader)?;
+            check_layout(&whole, &header, reader.count)?;
+            let ascending = ranges
+                .windows(2)
+                .all(|pair| pair[1].0 >= pair[0].0 + pair[0].1);
+            if ascending {
+                let mut position = 0usize;
+                for &(start, length) in &ranges {
+                    skip_f64_values(&mut reader, start - position)?;
+                    append_f64_values(&mut reader, length, &mut values)?;
+                    position = start + length;
+                }
+            } else {
+                // Ranges out of file order cannot be met in one pass; hold the whole array once.
+                let all = read_f64_values(&mut reader, header.elements)?;
+                for &(start, length) in &ranges {
+                    values.extend_from_slice(&all[start..start + length]);
+                }
+            }
+        }
+        method => {
+            return Err(format!(
+                "unsupported covariance-sidecar compression method {method:?} for values.npy"
+            ));
+        }
+    }
+    let mut offset = 0usize;
+    whole.components = kept
+        .iter()
+        .zip(&ranges)
+        .map(|(&index, &(_, length))| {
+            let component = StoredComponent {
+                value_offset: offset,
+                ..whole.components[index].clone()
+            };
+            offset += length;
+            component
+        })
+        .collect();
+    whole.values = values;
+    whole.validate()?;
+    Ok(whole)
 }

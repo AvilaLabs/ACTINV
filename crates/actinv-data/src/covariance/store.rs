@@ -45,12 +45,23 @@ impl CovarianceLibrary {
 
     /// Checks the grids, values and components, erroring on the first inconsistency.
     pub fn validate(&self) -> Result<(), String> {
-        for (index, grid) in self.grids.iter().enumerate() {
-            checked_grid(grid.clone(), &format!("covariance grid {index}"))?;
-        }
+        self.validate_grids()?;
         if self.values.iter().any(|value| !value.is_finite()) {
             return Err("covariance sidecar contains a nonfinite value".into());
         }
+        self.validate_components(self.values.len())
+    }
+
+    pub(super) fn validate_grids(&self) -> Result<(), String> {
+        for (index, grid) in self.grids.iter().enumerate() {
+            checked_grid(grid.clone(), &format!("covariance grid {index}"))?;
+        }
+        Ok(())
+    }
+
+    /// Checks every component against the grids and a value array of `value_count` elements, which need not be
+    /// held: a subset read validates the whole component table this way before it keeps any values.
+    pub(super) fn validate_components(&self, value_count: usize) -> Result<(), String> {
         for (index, component) in self.components.iter().enumerate() {
             let expected_kind = match component.lb {
                 0 => ComponentKind::Absolute,
@@ -116,7 +127,7 @@ impl CovarianceLibrary {
                 || component
                     .value_offset
                     .checked_add(component.value_len)
-                    .is_none_or(|end| end > self.values.len())
+                    .is_none_or(|end| end > value_count)
             {
                 return Err(format!(
                     "component {index} has invalid value range {}+{}; expected {expected}",

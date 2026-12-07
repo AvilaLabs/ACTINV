@@ -1132,3 +1132,325 @@ fn capture_self_covariance_compares_parsed_mt102_self_blocks() {
     assert_ne!(read(&original), read(&changed));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// Components of three targets whose blocks interleave in file order (targets 0, 1, 2, 0, 1, 0), with the
+/// activation library that matches them.
+fn interleaved_fixture() -> (CovarianceLibrary, Library) {
+    let relative = |mt, mt1, values: Vec<f64>| ParsedComponent {
+        mat: 1,
+        mt,
+        mt1,
+        lb: 5,
+        kind: ComponentKind::Relative,
+        row_grid: vec![1.0, 3.0, 5.0],
+        column_grid: vec![1.0, 3.0, 5.0],
+        values,
+    };
+    let short_range = ParsedComponent {
+        mat: 3,
+        mt: 32,
+        mt1: 32,
+        lb: 8,
+        kind: ComponentKind::ShortRange8,
+        row_grid: vec![1.0, 5.0],
+        column_grid: vec![1.0, 5.0],
+        values: vec![0.25],
+    };
+    let covariance = CovarianceLibrary::from_parsed([
+        (0, relative(102, 102, vec![0.04, 0.01, 0.01, 0.09])),
+        (1, relative(102, 102, vec![0.06, 0.02, 0.02, 0.05])),
+        (2, short_range),
+        (0, relative(16, 16, vec![0.02, 0.0, 0.0, 0.05])),
+        (1, relative(16, 16, vec![0.07, 0.0, 0.0, 0.03])),
+        (0, relative(16, 102, vec![0.001, 0.002, 0.003, 0.004])),
+    ])
+    .unwrap();
+    let row = |target, mt, zap, lfs, lmf| crate::library::Row {
+        target,
+        mt,
+        zap,
+        lfs,
+        lmf,
+    };
+    let activation = Library {
+        rows: vec![
+            row(0, 102, -1, -1, 0),
+            row(0, 102, 26057, 0, 3),
+            row(0, 16, -1, -1, 0),
+            row(1, 102, -1, -1, 0),
+            row(1, 16, -1, -1, 0),
+            row(2, 32, -1, -1, 0),
+        ],
+        sig: vec![2.0, 4.0, 2.0, 4.0, 1.0, 3.0, 2.0, 4.0, 1.0, 2.0, 1.5, 2.5],
+        ngroups: 2,
+        bounds: vec![1.0, 2.0, 5.0],
+    };
+    (covariance, activation)
+}
+
+type SidecarWriter = fn(&Path, &CovarianceLibrary) -> Result<(), String>;
+
+fn write_deflated(path: &Path, library: &CovarianceLibrary) -> Result<(), String> {
+    write_npz(path, library)
+}
+
+fn write_stored(path: &Path, library: &CovarianceLibrary) -> Result<(), String> {
+    write_npz_stored_values(path, library)
+}
+
+const SIDECAR_WRITERS: [(&str, SidecarWriter); 2] =
+    [("deflated", write_deflated), ("stored", write_stored)];
+
+fn sidecar_path(name: &str) -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "actinv-cov-subset-{}-{name}.npz",
+        std::process::id()
+    ))
+}
+
+/// What a subset read must hold: the full read's components of `targets`, in order, with their values compacted.
+fn expected_subset(full: &CovarianceLibrary, targets: &BTreeSet<usize>) -> CovarianceLibrary {
+    let mut expected = CovarianceLibrary {
+        grids: full.grids.clone(),
+        ..CovarianceLibrary::default()
+    };
+    for component in full
+        .components
+        .iter()
+        .filter(|component| targets.contains(&component.target))
+    {
+        expected.components.push(StoredComponent {
+            value_offset: expected.values.len(),
+            ..component.clone()
+        });
+        expected.values.extend_from_slice(
+            &full.values[component.value_offset..component.value_offset + component.value_len],
+        );
+    }
+    expected
+}
+
+#[test]
+fn stored_values_sidecar_differs_only_in_how_values_npy_is_kept() {
+    let (library, _) = interleaved_fixture();
+    let deflated = sidecar_path("method-deflated");
+    let stored = sidecar_path("method-stored");
+    write_npz(&deflated, &library).unwrap();
+    write_npz_stored_values(&stored, &library).unwrap();
+    assert_eq!(read_npz(&deflated).unwrap(), library);
+    assert_eq!(read_npz(&stored).unwrap(), library);
+    let methods = |path: &Path| {
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+        (0..archive.len())
+            .map(|index| {
+                let member = archive.by_index_raw(index).unwrap();
+                (member.name().unwrap().into_owned(), member.compression())
+            })
+            .collect::<Vec<_>>()
+    };
+    let all_deflated = methods(&deflated);
+    assert_eq!(all_deflated.len(), 4);
+    assert!(all_deflated
+        .iter()
+        .all(|(_, method)| *method == zip::CompressionMethod::Deflated));
+    for (name, method) in methods(&stored) {
+        let want = if name == "values.npy" {
+            zip::CompressionMethod::Stored
+        } else {
+            zip::CompressionMethod::Deflated
+        };
+        assert_eq!(method, want, "{name}");
+    }
+    // The default writer stays deterministic byte for byte.
+    let again = sidecar_path("method-again");
+    write_npz(&again, &library).unwrap();
+    assert_eq!(
+        std::fs::read(&deflated).unwrap(),
+        std::fs::read(&again).unwrap()
+    );
+    for path in [deflated, stored, again] {
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn a_target_subset_equals_the_full_reads_components_for_those_targets() {
+    let (library, _) = interleaved_fixture();
+    for (writer, write) in SIDECAR_WRITERS {
+        let path = sidecar_path(&format!("subset-{writer}"));
+        write(&path, &library).unwrap();
+        let full = read_npz(&path).unwrap();
+        for targets in [
+            BTreeSet::from([0]),
+            BTreeSet::from([1]),
+            BTreeSet::from([2]),
+            BTreeSet::from([0, 2]),
+            BTreeSet::from([1, 2]),
+            BTreeSet::from([0, 1, 2]),
+            BTreeSet::from([0, 1, 2, 9]),
+            BTreeSet::from([9]),
+            BTreeSet::new(),
+        ] {
+            let subset = read_npz_targets(&path, &targets).unwrap();
+            assert_eq!(
+                subset,
+                expected_subset(&full, &targets),
+                "{writer} {targets:?}"
+            );
+            assert_eq!(subset.grids, full.grids);
+        }
+        // Keeping everything is the full read, offsets included.
+        let all = BTreeSet::from([0, 1, 2]);
+        assert_eq!(read_npz_targets(&path, &all).unwrap(), full);
+        // A target with no components keeps none and still carries every grid.
+        let none = read_npz_targets(&path, &BTreeSet::from([9])).unwrap();
+        assert!(none.components.is_empty() && none.values.is_empty());
+        assert_eq!(none.grids.len(), full.grids.len());
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+/// Writes a sidecar from raw component rows, as `write_npz` would not: no validation, so a file can carry a range the
+/// readers must refuse.
+fn write_raw_sidecar(
+    path: &Path,
+    components: &[[i64; COMPONENT_COLUMNS]],
+    values: &[f64],
+    stored_values: bool,
+) {
+    use zip::write::SimpleFileOptions;
+    let file = std::fs::File::create(path).unwrap();
+    let mut archive = zip::ZipWriter::new(file);
+    let deflated =
+        SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let values_options = if stored_values {
+        deflated.compression_method(zip::CompressionMethod::Stored)
+    } else {
+        deflated
+    };
+    archive.start_file("components.npy", deflated).unwrap();
+    write_npy_header(&mut archive, "<i8", &[components.len(), COMPONENT_COLUMNS]).unwrap();
+    for field in components.iter().flatten() {
+        archive.write_all(&field.to_le_bytes()).unwrap();
+    }
+    archive.start_file("grid_offsets.npy", deflated).unwrap();
+    write_npy_header(&mut archive, "<i8", &[2]).unwrap();
+    for offset in [0i64, 3] {
+        archive.write_all(&offset.to_le_bytes()).unwrap();
+    }
+    archive.start_file("grid_values.npy", deflated).unwrap();
+    write_npy_header(&mut archive, "<f8", &[3]).unwrap();
+    for value in [1.0f64, 3.0, 5.0] {
+        archive.write_all(&value.to_le_bytes()).unwrap();
+    }
+    archive.start_file("values.npy", values_options).unwrap();
+    write_npy_header(&mut archive, "<f8", &[values.len()]).unwrap();
+    for value in values {
+        archive.write_all(&value.to_le_bytes()).unwrap();
+    }
+    archive.finish().unwrap();
+}
+
+/// A component row of a 2-bin relative block (four values) for `target` at `offset` of the value array.
+fn raw_component(target: i64, offset: i64) -> [i64; COMPONENT_COLUMNS] {
+    [target, 102, 102, 5, 1, 0, 0, offset, 4]
+}
+
+#[test]
+fn a_range_outside_the_values_is_refused_even_when_its_target_is_not_requested() {
+    let values: Vec<f64> = (0..8).map(|index| 0.01 * f64::from(index)).collect();
+    for (writer, stored) in [("deflated", false), ("stored", true)] {
+        let path = sidecar_path(&format!("range-{writer}"));
+        // Target 1's block starts at 6 and needs four of the eight values.
+        write_raw_sidecar(
+            &path,
+            &[raw_component(0, 0), raw_component(1, 6)],
+            &values,
+            stored,
+        );
+        let error = read_npz(&path).unwrap_err();
+        assert!(error.contains("invalid value range 6+4"), "{error}");
+        for targets in [BTreeSet::from([0]), BTreeSet::from([1]), BTreeSet::new()] {
+            let error = read_npz_targets(&path, &targets).unwrap_err();
+            assert!(
+                error.contains("invalid value range 6+4"),
+                "{writer} {targets:?}: {error}"
+            );
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn blocks_stored_out_of_value_order_are_read_whole_or_seeked_alike() {
+    // Target 0's block sits after target 1's in the value array, and overlaps nothing.
+    let values: Vec<f64> = (0..8).map(|index| 0.01 * f64::from(index + 1)).collect();
+    for (writer, stored) in [("deflated", false), ("stored", true)] {
+        let path = sidecar_path(&format!("order-{writer}"));
+        write_raw_sidecar(
+            &path,
+            &[raw_component(0, 4), raw_component(1, 0)],
+            &values,
+            stored,
+        );
+        let full = read_npz(&path).unwrap();
+        for targets in [
+            BTreeSet::from([0]),
+            BTreeSet::from([1]),
+            BTreeSet::from([0, 1]),
+        ] {
+            assert_eq!(
+                read_npz_targets(&path, &targets).unwrap(),
+                expected_subset(&full, &targets),
+                "{writer} {targets:?}"
+            );
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn the_collapse_over_a_target_subset_equals_the_collapse_over_the_whole_sidecar() {
+    let (library, activation) = interleaved_fixture();
+    let (phi_a, phi_b) = ([1.0, 3.0], [0.0, 4.0]);
+    // Rows of targets 0 and 2 only: target 1's interleaved blocks must not matter.
+    let rows = [0, 1, 2, 5];
+    let scale = |row: usize, group: usize| 1.0 - 0.1 * ((row + group) % 3) as f64;
+    let covered_targets: BTreeSet<usize> = rows
+        .iter()
+        .map(|&row| activation.rows[row].target)
+        .collect();
+    assert_eq!(covered_targets, BTreeSet::from([0, 2]));
+    for (writer, write) in SIDECAR_WRITERS {
+        let path = sidecar_path(&format!("collapse-{writer}"));
+        write(&path, &library).unwrap();
+        let whole = read_npz(&path).unwrap();
+        let subset = read_npz_targets(&path, &covered_targets).unwrap();
+        assert!(subset.components.len() < whole.components.len());
+        assert!(subset.values.len() < whole.values.len());
+        let collapse = |covariance: &CovarianceLibrary| {
+            covariance
+                .collapse_weighted_multi_sparse(&activation, &[&phi_a, &phi_b], &rows, &scale)
+                .unwrap()
+        };
+        let (from_whole, from_subset) = (collapse(&whole), collapse(&subset));
+        assert_eq!(from_whole, from_subset, "{writer}");
+        // Equal floats can differ in sign of zero; the debug form shows the sign.
+        assert_eq!(
+            format!("{from_whole:?}"),
+            format!("{from_subset:?}"),
+            "{writer}"
+        );
+        assert!(from_whole.covariance.stored() > 0);
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn the_component_table_reads_alone() {
+    let (library, _) = interleaved_fixture();
+    let path = sidecar_path("components-only");
+    write_npz(&path, &library).unwrap();
+    assert_eq!(read_npz_components(&path).unwrap(), library.components);
+    std::fs::remove_file(path).unwrap();
+}

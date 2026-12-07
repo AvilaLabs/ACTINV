@@ -47,6 +47,7 @@ mod certificate_blocks;
 mod collapse_context;
 mod collapse_inputs;
 mod completeness_audit;
+mod covariance_subset;
 mod cross_section_overrides;
 mod damage_setup;
 mod data_files;
