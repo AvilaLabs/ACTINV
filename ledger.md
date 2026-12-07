@@ -7201,3 +7201,13 @@ run 1's `results/p202_record.json` is unchanged. `controls/check_p202a.py` passe
 
 This commit lands the candidate's change on master: `AUTO_TAKES_ADJOINT = true`, and the pinning test for forward `auto`
 is removed. G11 is CI green on this commit.
+
+## Entry 411 — P202A verdict: P202A-PASS (2026-12-07)
+
+G11: CI is green on the evidence commit `05d12bef` (controls, fusion-isotope). With G0–G10 (ledger 410), the verdict is
+**P202A-PASS**, P202's one repair round. On master, `auto` takes the adjoint when it needs fewer solves.
+- **Allowed sentences.** P202's two sentences, filled from run 2's verdict (n = 3,967,752, k = 3,917,627, c = 22,
+  r = 5.8, e = 7e-15), are quoted in the handbook's `sensitivity_method` and coverage paragraphs. The CHANGELOG
+  says `auto` takes the adjoint.
+- **Clean-up.** `verdict/p202a-candidate` stays on the remote as the commit the record names. The run's work directory
+  is deleted.

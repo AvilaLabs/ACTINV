@@ -397,12 +397,13 @@ between zero and one. `require_complete` defaults to `false`; when true, an acti
 MF=33 self-covariance — or a parameter the band counts (below) in any requested channel without uncertainty data —
 fails rather than returning a partial band.
 `sensitivity_method` chooses how the first-order band is propagated: `forward` carries one tangent per parameter through
-every step, and `adjoint` runs one backward sweep per requested response. `auto`, the default, uses `forward`. The
-adjoint is about five times faster with many parameters and few responses, and its sensitivities agree with the
-forward ones to about 1e-14 of each response, but it is not yet qualified: for an activity far below the step's
-numerical floor, the two methods' band numbers differ in their roundoff. A sensitivity that is zero in exact arithmetic
-can come out as different roundoff in each, too small for a band to count (see coverage below). Power-driven steps
-always use `forward`, and an explicit `adjoint` refuses them.
+every step, and `adjoint` runs one backward sweep per requested response. `auto`, the default, takes the adjoint when
+that needs fewer solves (fewer responses than parameters, roughly) and `forward` otherwise. P202A: "ACTINV computes band
+sensitivities by an adjoint sweep when that needs fewer solves: on a steel bracket with five banded responses and 13,265
+uncertain parameters it is 5.8× faster than the forward method, and every parameter's effect agrees within 7e-15 of the
+response." For an activity far below the step's numerical floor the two methods' band numbers are each roundoff and may
+differ; a sensitivity that is zero in exact arithmetic can come out as different roundoff in each, too small for a band
+to count (see coverage below). Power-driven steps always use `forward`, and an explicit `adjoint` refuses them.
 
 `channels` is optional and accepts `"cross_section_mf33"` (the implicit default), `"decay_constants"`,
 `"fission_yields"` and `"flux"`. When omitted, only the MF=33 cross-section channel is evaluated and the channel
@@ -450,7 +451,9 @@ requested channel, has evaluated uncertainty data. A parameter counts only if ch
 response by more than 1e-12 of its value. The sensitivity is multiplied by the parameter's own value: its collapsed
 cross section, decay constant or yield, or 1 for a relative flux group. Smaller sensitivities are roundoff from the
 solve. They are propagated, but `covered_parameters`, `total_parameters`, the coverage labels and `require_complete`
-ignore them. Set `sensitivity_lists` to `"counted"` to leave them out of the sensitivity lists as well, which can make
+ignore them. P202A: "A band counts a parameter only if a 100% change in it moves the response by more than 1e-12 of
+its value; on P201's problems this removed 3,917,627 of 3,967,752 counted parameters and made 22 more bands
+complete, without changing a band's numbers." Set `sensitivity_lists` to `"counted"` to leave them out of the sensitivity lists as well, which can make
 a result with many parameters much smaller; the default, `"full"`, lists every parameter. Either way the band's numbers
 and its VOI, isomer and design reports are the same. `actinv reverse` and `actinv unfold` read the full lists whatever
 the spec asks for, and an R2S covariance export made from counted mesh results differs from one made from full results

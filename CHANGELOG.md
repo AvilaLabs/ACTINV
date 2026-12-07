@@ -34,8 +34,7 @@
 - `uncertainty.sensitivity_method`: `"adjoint"` computes a band's sensitivities by one backward sweep per response
   instead of one forward tangent per parameter, about five times faster on a steel bracket with thousands of
   parameters. Its sensitivities agree with the forward method's to 7e-15 of each response on P202's problems. `auto`,
-  the default, still uses `"forward"`: P202 failed on the band numbers of activities far below the step's numerical
-  floor, which are roundoff in either method.
+  the default, takes the adjoint when it needs fewer solves: 5.8x faster on that bracket (P202A).
 - `uncertainty.sensitivity_lists: "counted"` writes only the sensitivities a band counts (those whose 100% change
   moves the response by more than 1e-12 of its value) and leaves roundoff out of the lists, so results with many
   parameters get much smaller. The band's numbers and reports are unchanged, and the default, `"full"`, keeps every
