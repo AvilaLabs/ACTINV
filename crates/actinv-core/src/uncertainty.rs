@@ -1369,14 +1369,24 @@ mod tests {
         fn variance_contractions_reject_nonfinite_and_overflowing_input() {
             let covariance = [1.0, 0.0, 0.0, 1.0];
             // each operand alone is enough to fail
-            assert!(propagated_variance(&[f64::NAN, 1.0], &covariance).is_err());
-            assert!(propagated_variance(&[1.0, 1.0], &[1.0, 0.0, 0.0, f64::INFINITY]).is_err());
-            assert!(propagated_variance_pairs(&[f64::NAN, 1.0], &[(0, 0, 1.0)]).is_err());
-            assert!(propagated_variance_pairs(&[1.0, 1.0], &[(0, 0, f64::INFINITY)]).is_err());
+            // each operand alone is refused by the up-front check, not by a later one
+            let nonfinite = |result: Result<(f64, f64), String>| {
+                assert!(result.expect_err("nonfinite").contains("nonfinite"));
+            };
+            nonfinite(propagated_variance(&[f64::NAN, 1.0], &covariance));
+            nonfinite(propagated_variance(
+                &[1.0, 1.0],
+                &[1.0, 0.0, 0.0, f64::INFINITY],
+            ));
+            nonfinite(propagated_variance_pairs(&[f64::NAN, 1.0], &[(0, 0, 1.0)]));
+            nonfinite(propagated_variance_pairs(
+                &[1.0, 1.0],
+                &[(0, 0, f64::INFINITY)],
+            ));
             let sparse = SparseCovariance::from_dense(2, &covariance);
-            assert!(propagated_variance_sparse(&[f64::NAN, 1.0], &sparse).is_err());
+            nonfinite(propagated_variance_sparse(&[f64::NAN, 1.0], &sparse));
             let infinite = SparseCovariance::from_dense(2, &[1.0, 0.0, 0.0, f64::INFINITY]);
-            assert!(propagated_variance_sparse(&[1.0, 1.0], &infinite).is_err());
+            nonfinite(propagated_variance_sparse(&[1.0, 1.0], &infinite));
             assert!(propagated_variance(&[1.0, 1.0], &[1.0; 3]).is_err());
             // the terms +big, -big, +big keep the variance finite but overflow the absolute sum
             let big = 1.7e308;
@@ -1479,22 +1489,22 @@ mod tests {
             input.fission_yield_channel = Some(yield_channel(16.0, 2, 2));
             input.flux_channel = Some(flux_channel(25.0, 3, 3));
             input.flux_fully_correlated_bound = Some(7.0);
-            input.unmodeled_relative = Some(0.1);
+            input.unmodeled_relative = Some(0.2);
             let band = response_band(input).expect("valid band");
-            // modeled 4 + 9 + 16 + 25 = 54; unmodeled (0.1 * -10)^2 = 1; combined 55
+            // modeled 4 + 9 + 16 + 25 = 54; unmodeled (0.2 * -10)^2 = 4; combined 58
             close(band.modeled_variance.unwrap(), 54.0, "modeled variance");
             close(
                 band.modeled_standard_uncertainty.unwrap(),
                 54.0_f64.sqrt(),
                 "modeled sd",
             );
-            close(band.unmodeled_variance.unwrap(), 1.0, "unmodeled variance");
+            close(band.unmodeled_variance.unwrap(), 4.0, "unmodeled variance");
             close(
                 band.unmodeled_standard_uncertainty.unwrap(),
-                1.0,
+                2.0,
                 "unmodeled sd",
             );
-            let sd = 55.0_f64.sqrt();
+            let sd = 58.0_f64.sqrt();
             close(
                 band.combined_standard_uncertainty.unwrap(),
                 sd,
@@ -1528,23 +1538,28 @@ mod tests {
 
         #[test]
         fn each_channel_and_the_variance_are_validated_alone() {
+            let invalid = |input: BandInput| {
+                response_band(input)
+                    .expect_err("invalid input")
+                    .contains("invalid propagated variance")
+            };
             let bad = [f64::NAN, f64::INFINITY, -1.0];
             for value in bad {
-                assert!(response_band(band_input(1.0, 1.0, value)).is_err());
+                assert!(invalid(band_input(1.0, 1.0, value)), "variance {value}");
                 let mut input = band_input(1.0, 1.0, 1.0);
                 input.decay_channel = Some(decay_channel(value, 1, 1));
-                assert!(response_band(input).is_err(), "decay {value}");
+                assert!(invalid(input), "decay {value}");
                 let mut input = band_input(1.0, 1.0, 1.0);
                 input.fission_yield_channel = Some(yield_channel(value, 1, 1));
-                assert!(response_band(input).is_err(), "yield {value}");
+                assert!(invalid(input), "yield {value}");
                 let mut input = band_input(1.0, 1.0, 1.0);
                 input.flux_channel = Some(flux_channel(value, 1, 1));
-                assert!(response_band(input).is_err(), "flux {value}");
+                assert!(invalid(input), "flux {value}");
             }
-            assert!(response_band(band_input(f64::NAN, 1.0, 1.0)).is_err());
-            assert!(response_band(band_input(1.0, f64::NAN, 1.0)).is_err());
-            assert!(response_band(band_input(f64::INFINITY, 1.0, 1.0)).is_err());
-            assert!(response_band(band_input(1.0, f64::INFINITY, 1.0)).is_err());
+            assert!(invalid(band_input(f64::NAN, 1.0, 1.0)));
+            assert!(invalid(band_input(1.0, f64::NAN, 1.0)));
+            assert!(invalid(band_input(f64::INFINITY, 1.0, 1.0)));
+            assert!(invalid(band_input(1.0, f64::INFINITY, 1.0)));
             // zero channel variances are valid
             let mut input = band_input(1.0, 1.0, 0.0);
             input.decay_channel = Some(decay_channel(0.0, 1, 1));
@@ -1646,6 +1661,20 @@ mod tests {
                 (1, 2)
             );
             assert_eq!(missing.coverage, "partial");
+            // a parameter outside the covariance never reports uncovered energies
+            let outside = band(vec![cross_section(0, 5.0, 1.0, -1, false, 0.5)]);
+            assert_eq!(outside.parameters_with_uncovered_energies, 0);
+            assert_eq!(outside.largest_uncovered_rate_fraction, 0.0);
+            // the counting rule weighs the sensitivity by the collapsed cross section: 7.5e-12 * 2
+            // passes the 1e-12 * |10| threshold, 7.5e-12 / 2 would not
+            let weighted = band(vec![
+                cross_section(0, 5.0, 1.0, -1, true, 0.0),
+                cross_section(1, 7.5e-12, 2.0, -1, false, 0.0),
+            ]);
+            assert_eq!(
+                (weighted.covered_parameters, weighted.total_parameters),
+                (1, 2)
+            );
             // a state-resolved covered parameter alone leaves it partial
             let state = band(vec![cross_section(0, 5.0, 1.0, 10, true, 0.0)]);
             assert_eq!(state.parameters_from_reaction_total, 1);
