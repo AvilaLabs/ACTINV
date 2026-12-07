@@ -1028,7 +1028,10 @@ impl PreparedRun {
                 ));
             }
             target_component_counts[stored.target] += 1;
-            target_sections[stored.target].insert(stored.mt);
+            // `mf33_sections` counts MF=33 sections; an appended MF=32 factor is not one.
+            if stored.lb != covariance::RELATIVE_FACTOR_LB {
+                target_sections[stored.target].insert(stored.mt);
+            }
             *target_lb_counts[stored.target]
                 .entry(stored.lb)
                 .or_default() += 1;

@@ -398,6 +398,7 @@ fn covariance_mf33_can_come_from_a_same_named_file() {
                 workers: 1,
                 cache: None,
                 mf33_from,
+                mf32_capture: None,
             },
         )
         .map(|summary| {

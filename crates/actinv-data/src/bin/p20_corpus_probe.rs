@@ -40,6 +40,7 @@ fn kind_name(kind: &ComponentKind) -> &'static str {
         ComponentKind::Relative => "relative",
         ComponentKind::ShortRange8 => "short_range_8",
         ComponentKind::ShortRange9 => "short_range_9",
+        ComponentKind::RelativeFactor => "relative_factor",
     }
 }
 

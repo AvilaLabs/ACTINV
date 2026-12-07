@@ -57,6 +57,7 @@ impl CovarianceLibrary {
                 1..=6 => ComponentKind::Relative,
                 8 => ComponentKind::ShortRange8,
                 9 => ComponentKind::ShortRange9,
+                RELATIVE_FACTOR_LB => ComponentKind::RelativeFactor,
                 value => {
                     return Err(format!(
                         "component {index} has unsupported covariance representation LB={value}"
@@ -93,6 +94,22 @@ impl CovarianceLibrary {
                         ));
                     }
                     row_grid.len() - 1
+                }
+                ComponentKind::RelativeFactor => {
+                    let bins = row_grid.len() - 1;
+                    if component.row_grid != component.column_grid {
+                        return Err(format!(
+                            "component {index} (target {}, MT{}) MF=32 factor does not have one grid for rows and columns",
+                            component.target, component.mt
+                        ));
+                    }
+                    if component.value_len == 0 || component.value_len % bins != 0 {
+                        return Err(format!(
+                            "component {index} (target {}, MT{}) MF=32 factor has {} values, not a nonzero multiple of its {bins} bins",
+                            component.target, component.mt, component.value_len
+                        ));
+                    }
+                    component.value_len
                 }
             };
             if component.value_len != expected

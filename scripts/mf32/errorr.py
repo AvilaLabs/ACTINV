@@ -292,18 +292,23 @@ def run(shard: Path, out: Path, jobs: int, binary: str, timeout: float) -> None:
 
 
 def merge(parts: list[Path], out: Path) -> None:
-    records, arrays = [], {}
+    """One archive for `actinv build-covariance --mf32-capture`: each nuclide's `ZA_LISO/first_group` and
+    `ZA_LISO/factor`, and `group_bounds`, the CCFE-709 boundaries the group numbers count (ascending eV). Each
+    record names its evaluation's SHA-256, which the build checks against the covariance target's."""
+    shas = {t["file"]: t["source_sha256"] for t in json.loads(TARGETS.read_text())["targets"]}
+    records, arrays = [], {"group_bounds": boundaries()}
     for part in parts:
         for j in sorted(part.rglob("*.json")):
             r = json.loads(j.read_text())
             if "status" not in r:
                 continue
+            r["source_sha256"] = shas[r["file"]]
             records.append(r)
             if r["status"] == "ok":
                 with np.load(j.with_suffix(".npz")) as z:
                     key = f"{r['za']}_{r['liso']}"
                     arrays[f"{key}/first_group"] = z["first_group"]
-                    arrays[f"{key}/factor"] = z["factor"]
+                    arrays[f"{key}/factor"] = np.ascontiguousarray(z["factor"])
     records.sort(key=lambda r: (r["za"], r["liso"]))
     np.savez_compressed(out, **arrays)
     counts: dict[str, int] = {}

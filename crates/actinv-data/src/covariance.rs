@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 mod cache;
 mod collapse;
 mod grid;
+mod mf32;
 mod npz;
 mod parse;
 mod sparse;
@@ -32,6 +33,9 @@ pub use self::parse::parse_mf33;
 pub use self::sparse::SparseCovariance;
 
 const COMPONENT_COLUMNS: usize = 9;
+/// The LB stored for a `ComponentKind::RelativeFactor` block. It is not an ENDF-6 LB value: ENDF's LB runs 0 to 9
+/// (8 and 9 here), so 32 cannot collide with a parsed MF=33 block.
+pub const RELATIVE_FACTOR_LB: i32 = 32;
 // Bump when parsing, target mapping or per-source sidecar storage changes. Aggregation,
 // reporting and CLI-only edits deliberately do not invalidate every target checkpoint.
 const COVARIANCE_CHECKPOINT_FINGERPRINT: &str =
@@ -49,6 +53,9 @@ pub enum ComponentKind {
     ShortRange8 = 8,
     /// Short-range relative covariance with one F value per interval (LB=9).
     ShortRange9 = 9,
+    /// Relative covariance stored as a factor F (bins x rank, row-major), with covariance F F^T. Written for MF=32
+    /// resonance-parameter covariances processed by NJOY ERRORR. Its stored LB is 32, which is not an ENDF LB value.
+    RelativeFactor = 32,
 }
 
 impl ComponentKind {
@@ -58,6 +65,7 @@ impl ComponentKind {
             1 => Ok(Self::Relative),
             8 => Ok(Self::ShortRange8),
             9 => Ok(Self::ShortRange9),
+            32 => Ok(Self::RelativeFactor),
             _ => Err(format!("unknown covariance component kind {value}")),
         }
     }
@@ -73,7 +81,8 @@ pub struct ParsedComponent {
     pub kind: ComponentKind,
     pub row_grid: Vec<f64>,
     pub column_grid: Vec<f64>,
-    /// Dense row-major interval matrix for `Absolute`/`Relative`; one F per interval for LB=8/9.
+    /// Dense row-major interval matrix for `Absolute`/`Relative`; one F per interval for LB=8/9; the row-major
+    /// bins x rank factor for `RelativeFactor`.
     pub values: Vec<f64>,
 }
 
@@ -182,6 +191,9 @@ pub struct CovarianceBuildOptions {
     /// A directory of evaluations named like inputs: for each, MF=33 is read from it instead of the input, whose
     /// SHA-256 still binds the target to the activation library. The index records the file's SHA-256.
     pub mf33_from: Option<PathBuf>,
+    /// A merged MF=32 capture-factor `.npz` (with its `.json` report beside it) whose relative capture covariances are
+    /// appended as `RelativeFactor` blocks. The index records the file's SHA-256.
+    pub mf32_capture: Option<PathBuf>,
 }
 
 /// What a covariance-sidecar build reports: output and index paths, counts and the SHA-256 of the written
@@ -196,6 +208,8 @@ pub struct CovarianceBuildSummary {
     pub sections: usize,
     pub components: usize,
     pub cache_hits: usize,
+    /// MF=32 capture blocks appended; zero without `mf32_capture`.
+    pub mf32_appended: usize,
     pub sha256_npz: String,
     pub builder_fingerprint: String,
 }
@@ -231,6 +245,20 @@ struct CovarianceTargetIndex {
     lb_counts: BTreeMap<i32, usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     mf33_source_sha256: Option<String>,
+    /// `appended` or `skipped_irdff` when an MF=32 capture file was given and held this target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    mf32_capture: Option<String>,
+}
+
+/// What an MF=32 capture file contributed to a sidecar.
+#[derive(Clone, Debug, Serialize)]
+struct Mf32CaptureIndex {
+    file: String,
+    sha256: String,
+    appended: usize,
+    skipped_irdff: usize,
+    /// Report records without arrays, by status.
+    not_ok: BTreeMap<String, usize>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -245,6 +273,8 @@ struct CovarianceIndex {
     builder_fingerprint: String,
     source_manifest_sha256: String,
     targets: Vec<CovarianceTargetIndex>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mf32_capture: Option<Mf32CaptureIndex>,
     files: usize,
     files_with_mf33: usize,
     mf33_sections: usize,
@@ -296,6 +326,7 @@ pub fn covariance_fingerprint() -> String {
     hash.update(include_bytes!("covariance/cache.rs"));
     hash.update(include_bytes!("covariance/collapse.rs"));
     hash.update(include_bytes!("covariance/grid.rs"));
+    hash.update(include_bytes!("covariance/mf32.rs"));
     hash.update(include_bytes!("covariance/npz.rs"));
     hash.update(include_bytes!("covariance/parse.rs"));
     hash.update(include_bytes!("covariance/sparse.rs"));
@@ -434,6 +465,21 @@ pub fn build_covariance(
     {
         return Err("covariance sources do not cover each activation target exactly once".into());
     }
+    let mf32_capture = options
+        .mf32_capture
+        .as_deref()
+        .map(|path| {
+            mf32::append_capture_file(
+                path,
+                activation,
+                &files,
+                options.mf33_from.as_deref(),
+                &mut library,
+                &mut known_grids,
+                &mut targets,
+            )
+        })
+        .transpose()?;
     write_npz(output, &library)?;
     let sha256_npz = crate::builder::sha256_file(output)?;
     let mut lb_counts = BTreeMap::new();
@@ -462,6 +508,11 @@ pub fn build_covariance(
             source_manifest.update([0]);
         }
     }
+    if let Some(capture) = &mf32_capture {
+        source_manifest.update(b"MF32\0");
+        source_manifest.update(capture.sha256.as_bytes());
+        source_manifest.update([0]);
+    }
     let fingerprint = covariance_fingerprint();
     let index = CovarianceIndex {
         schema: "actinv-covariance-index-1",
@@ -474,6 +525,7 @@ pub fn build_covariance(
         builder_fingerprint: fingerprint.clone(),
         source_manifest_sha256: format!("{:x}", source_manifest.finalize()),
         targets,
+        mf32_capture,
         files: files.len(),
         files_with_mf33,
         mf33_sections: sections,
@@ -495,6 +547,10 @@ pub fn build_covariance(
         sections,
         components: library.components.len(),
         cache_hits,
+        mf32_appended: index
+            .mf32_capture
+            .as_ref()
+            .map_or(0, |capture| capture.appended),
         sha256_npz,
         builder_fingerprint: fingerprint,
     })

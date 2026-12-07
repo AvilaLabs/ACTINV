@@ -228,6 +228,7 @@ pub(super) fn build_source(
             components: components_by_target.get(target).copied().unwrap_or(0),
             lb_counts: lb_by_target.remove(target).unwrap_or_default(),
             mf33_source_sha256: mf33_before.clone(),
+            mf32_capture: None,
         });
     }
     if crate::builder::sha256_file(path)? != before {

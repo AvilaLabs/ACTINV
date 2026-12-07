@@ -336,16 +336,25 @@ pub(super) fn build_covariance(args: &[String]) {
     let output = &args[2];
     reject_dash_output("OUTPUT.cov.npz", output, "the sidecar is a binary archive");
     let options = valued_options(&args[3..]);
-    reject_unknown(&options, &["--workers", "--cache", "--mf33-from"]);
+    reject_unknown(
+        &options,
+        &["--workers", "--cache", "--mf33-from", "--mf32-capture"],
+    );
     let build_options = CovarianceBuildOptions {
         workers: parsed_option(&options, "--workers").unwrap_or(1),
         cache: options.get("--cache").map(std::path::PathBuf::from),
         mf33_from: options.get("--mf33-from").map(std::path::PathBuf::from),
+        mf32_capture: options.get("--mf32-capture").map(std::path::PathBuf::from),
     };
     let summary = build_covariance_sidecar(input, activation, output, &build_options)
         .unwrap_or_else(|error| die(error, 1));
+    let mf32 = if build_options.mf32_capture.is_some() {
+        format!(", {} MF=32 capture blocks", summary.mf32_appended)
+    } else {
+        String::new()
+    };
     println!(
-        "{} targets, {} MF=33 sections, {} components, {} cache hits, {} files with MF=33, sha256 {}",
+        "{} targets, {} MF=33 sections, {} components, {} cache hits, {} files with MF=33{mf32}, sha256 {}",
         summary.targets,
         summary.sections,
         summary.components,

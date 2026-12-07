@@ -1,5 +1,6 @@
 //! Tests for MF=33 parsing, the sidecar round trip and the covariance collapse.
 
+use super::mf32::{append_blocks, capture_section, CaptureBlock, CaptureCounts};
 use super::npz::validate_members;
 use super::parse::parse_lb_0_to_4;
 use super::*;
@@ -747,4 +748,396 @@ fn sparse_contraction_matches_the_dense_loop_bitwise_including_zero_rows() {
             );
         }
     }
+}
+
+/// Six bins on 1..7 eV, a positive (bins x 3) factor and its dense product F F^T.
+fn factor_fixture() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let grid: Vec<f64> = (1..=7).map(f64::from).collect();
+    let (bins, rank) = (6, 3);
+    let factor: Vec<f64> = (0..bins * rank)
+        .map(|index| 0.05 + 0.01 * ((index * 7) % 5) as f64)
+        .collect();
+    let mut dense = vec![0.0; bins * bins];
+    for row in 0..bins {
+        for column in 0..bins {
+            for k in 0..rank {
+                dense[row * bins + column] += factor[row * rank + k] * factor[column * rank + k];
+            }
+        }
+    }
+    (grid, factor, dense)
+}
+
+fn fixture_component(
+    kind: ComponentKind,
+    lb: i32,
+    grid: &[f64],
+    values: Vec<f64>,
+) -> ParsedComponent {
+    ParsedComponent {
+        mat: 1,
+        mt: 102,
+        mt1: 102,
+        lb,
+        kind,
+        row_grid: grid.to_vec(),
+        column_grid: grid.to_vec(),
+        values,
+    }
+}
+
+fn three_group_activation() -> Library {
+    let row = |zap, lfs, lmf| crate::library::Row {
+        target: 0,
+        mt: 102,
+        zap,
+        lfs,
+        lmf,
+    };
+    Library {
+        rows: vec![row(-1, -1, 0), row(26057, 0, 3)],
+        sig: vec![2.0, 4.0, 3.0, 2.0, 4.0, 3.0],
+        ngroups: 3,
+        bounds: vec![1.5, 3.2, 4.4, 7.0],
+    }
+}
+
+fn assert_relative_close(factor: f64, dense: f64) {
+    let scale = factor.abs().max(dense.abs()).max(1e-300);
+    assert!(
+        (factor - dense).abs() <= 1e-12 * scale,
+        "{factor} vs {dense}"
+    );
+}
+
+#[test]
+fn relative_factor_collapse_equals_its_dense_product() {
+    let (grid, factor, dense) = factor_fixture();
+    let from_factor = CovarianceLibrary::from_parsed([(
+        0,
+        fixture_component(
+            ComponentKind::RelativeFactor,
+            RELATIVE_FACTOR_LB,
+            &grid,
+            factor,
+        ),
+    )])
+    .unwrap();
+    let from_dense = CovarianceLibrary::from_parsed([(
+        0,
+        fixture_component(ComponentKind::Relative, 5, &grid, dense),
+    )])
+    .unwrap();
+    let activation = three_group_activation();
+    let phi_a = [1.0, 3.0, 2.0];
+    let phi_b = [0.5, 0.0, 4.0];
+    for phi in [phi_a, phi_b] {
+        let want = from_dense.collapse(&activation, &phi, &[0, 1]).unwrap();
+        let got = from_factor.collapse(&activation, &phi, &[0, 1]).unwrap();
+        assert_eq!(got.one_group_barns, want.one_group_barns);
+        assert_eq!(got.uncovered_rate_fraction, want.uncovered_rate_fraction);
+        assert!(got.excluded_blocks.is_empty());
+        for (left, right) in got.covariance_barn2.iter().zip(&want.covariance_barn2) {
+            assert_relative_close(*left, *right);
+        }
+    }
+    let phis: [&[f64]; 2] = [&phi_a, &phi_b];
+    let want = from_dense
+        .collapse_weighted_multi_sparse(&activation, &phis, &[0, 1], &|_, _| 1.0)
+        .unwrap()
+        .covariance
+        .to_dense();
+    let got = from_factor
+        .collapse_weighted_multi_sparse(&activation, &phis, &[0, 1], &|_, _| 1.0)
+        .unwrap()
+        .covariance
+        .to_dense();
+    assert_eq!(got.len(), 16);
+    for (left, right) in got.iter().zip(&want) {
+        assert_relative_close(*left, *right);
+    }
+    let want = from_dense
+        .collapse_sparse_weighted_multi(&activation, &phis, &[0, 1], &|_, _| 1.0)
+        .unwrap();
+    let got = from_factor
+        .collapse_sparse_weighted_multi(&activation, &phis, &[0, 1], &|_, _| 1.0)
+        .unwrap();
+    assert_eq!(got.entries.len(), want.entries.len());
+    for (key, value) in &want.entries {
+        assert_relative_close(got.entries[key], *value);
+    }
+}
+
+#[test]
+fn relative_factor_sidecar_round_trips() {
+    let (grid, factor, _) = factor_fixture();
+    let library = CovarianceLibrary::from_parsed([(
+        0,
+        fixture_component(
+            ComponentKind::RelativeFactor,
+            RELATIVE_FACTOR_LB,
+            &grid,
+            factor,
+        ),
+    )])
+    .unwrap();
+    let path = std::env::temp_dir().join(format!("actinv-cov-factor-{}.npz", std::process::id()));
+    write_npz(&path, &library).unwrap();
+    let read = read_npz(&path).unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(read, library);
+    assert_eq!(read.components[0].kind, ComponentKind::RelativeFactor);
+    assert_eq!(read.components[0].lb, 32);
+    assert_eq!(read.components[0].value_len, 18);
+}
+
+#[test]
+fn relative_factor_validation_names_the_bad_shape() {
+    let (grid, factor, _) = factor_fixture();
+    let ragged = fixture_component(
+        ComponentKind::RelativeFactor,
+        RELATIVE_FACTOR_LB,
+        &grid,
+        factor[..17].to_vec(),
+    );
+    let error = CovarianceLibrary::from_parsed([(4, ragged)]).unwrap_err();
+    assert!(
+        error.contains("target 4") && error.contains("MT102") && error.contains("17 values"),
+        "{error}"
+    );
+    let empty = fixture_component(
+        ComponentKind::RelativeFactor,
+        RELATIVE_FACTOR_LB,
+        &grid,
+        Vec::new(),
+    );
+    assert!(CovarianceLibrary::from_parsed([(4, empty)]).is_err());
+    let mut rectangular = fixture_component(
+        ComponentKind::RelativeFactor,
+        RELATIVE_FACTOR_LB,
+        &grid,
+        factor,
+    );
+    rectangular.column_grid = vec![1.0, 7.0];
+    let error = CovarianceLibrary::from_parsed([(4, rectangular)]).unwrap_err();
+    assert!(error.contains("one grid for rows and columns"), "{error}");
+}
+
+#[test]
+fn relative_factor_reports_rate_outside_the_groups_it_covers() {
+    // A factor on 1-2 eV only: group 0 of `two_row_activation` is covered, group 1 (2-5 eV) is not.
+    let covariance = CovarianceLibrary::from_parsed([(
+        0,
+        fixture_component(
+            ComponentKind::RelativeFactor,
+            RELATIVE_FACTOR_LB,
+            &[1.0, 2.0],
+            vec![0.3],
+        ),
+    )])
+    .unwrap();
+    let activation = two_row_activation();
+    let collapsed = covariance.collapse(&activation, &[1.0, 3.0], &[0]).unwrap();
+    assert!((collapsed.uncovered_rate_fraction[0] - 12.0 / 14.0).abs() < 1e-15);
+    let slow = covariance.collapse(&activation, &[1.0, 0.0], &[0]).unwrap();
+    assert_eq!(slow.uncovered_rate_fraction[0], 0.0);
+}
+
+fn target_index(
+    target: usize,
+    za: i32,
+    file: &str,
+    source_sha256: &str,
+    mf33_source_sha256: Option<&str>,
+) -> CovarianceTargetIndex {
+    CovarianceTargetIndex {
+        target,
+        file: file.into(),
+        source_sha256: source_sha256.into(),
+        mat: 100 + target as i32,
+        za,
+        liso: 0,
+        mf33_sections: 0,
+        components: 0,
+        lb_counts: BTreeMap::new(),
+        mf33_source_sha256: mf33_source_sha256.map(str::to_owned),
+        mf32_capture: None,
+    }
+}
+
+fn capture_block(za: i32, file: &str, source_sha256: &str, first_group: usize) -> CaptureBlock {
+    CaptureBlock {
+        file: file.into(),
+        za,
+        liso: 0,
+        source_sha256: source_sha256.into(),
+        first_group,
+        rows: 3,
+        rank: 2,
+        values: (1..=6).map(f64::from).collect(),
+    }
+}
+
+/// Ten groups on 1..11 eV.
+fn capture_bounds() -> Vec<f64> {
+    (1..=11).map(f64::from).collect()
+}
+
+#[test]
+fn capture_blocks_append_on_their_group_boundaries_and_update_the_index() {
+    let mut library = CovarianceLibrary::default();
+    let mut known = BTreeMap::new();
+    let mut targets = vec![
+        target_index(0, 26058, "n-Fe058.tendl", "aa", None),
+        target_index(1, 27059, "n-Co059.tendl", "bb", None),
+        target_index(2, 63151, "n-Eu151.tendl", "cc", None),
+    ];
+    let blocks = vec![
+        capture_block(27059, "n-Co059.tendl", "bb", 2),
+        capture_block(26058, "n-Fe058.tendl", "aa", 2),
+    ];
+    let counts = append_blocks(
+        &mut library,
+        &mut known,
+        &mut targets,
+        &capture_bounds(),
+        &BTreeSet::new(),
+        blocks,
+    )
+    .unwrap();
+    assert_eq!(
+        counts,
+        CaptureCounts {
+            appended: 2,
+            skipped_irdff: 0
+        }
+    );
+    library.validate().unwrap();
+    // Sorted by (za, liso), and one shared grid for both blocks.
+    assert_eq!(library.grids, vec![vec![3.0, 4.0, 5.0, 6.0]]);
+    let appended: Vec<(usize, i32, i32, ComponentKind, usize)> = library
+        .components
+        .iter()
+        .map(|c| (c.target, c.mt, c.mt1, c.kind, c.value_len))
+        .collect();
+    assert_eq!(
+        appended,
+        vec![
+            (0, 102, 102, ComponentKind::RelativeFactor, 6),
+            (1, 102, 102, ComponentKind::RelativeFactor, 6),
+        ]
+    );
+    assert_eq!(library.components[0].lb, 32);
+    assert_eq!(library.values[..6], [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    assert_eq!(targets[0].components, 1);
+    assert_eq!(targets[0].lb_counts, BTreeMap::from([(32, 1)]));
+    assert_eq!(targets[0].mf32_capture.as_deref(), Some("appended"));
+    assert_eq!(targets[2].components, 0);
+    assert_eq!(targets[2].mf32_capture, None);
+}
+
+#[test]
+fn capture_skips_only_targets_whose_capture_the_override_replaced() {
+    let capture = fixture_component(ComponentKind::Relative, 5, &[1.0, 3.0], vec![0.04]);
+    let mut library = CovarianceLibrary::from_parsed([(0, capture)]).unwrap();
+    let mut known = BTreeMap::new();
+    let mut targets = vec![
+        target_index(0, 26058, "n-Fe058.tendl", "aa", Some("ee")),
+        target_index(1, 27059, "n-Co059.tendl", "bb", Some("ff")),
+    ];
+    targets[0].components = 1;
+    targets[0].lb_counts.insert(5, 1);
+    let blocks = vec![
+        capture_block(26058, "n-Fe058.tendl", "aa", 0),
+        capture_block(27059, "n-Co059.tendl", "bb", 0),
+    ];
+    let counts = append_blocks(
+        &mut library,
+        &mut known,
+        &mut targets,
+        &capture_bounds(),
+        &BTreeSet::from([0]),
+        blocks,
+    )
+    .unwrap();
+    // Target 0's MT=102 came from IRDFF-II, which covers the resonance range. Target 1 has an override file too, but
+    // kept TENDL's capture covariance, so it still gets its factor.
+    assert_eq!(
+        counts,
+        CaptureCounts {
+            appended: 1,
+            skipped_irdff: 1
+        }
+    );
+    assert_eq!(library.components.len(), 2);
+    assert_eq!(library.components[1].target, 1);
+    assert_eq!(targets[0].components, 1);
+    assert_eq!(targets[0].mf32_capture.as_deref(), Some("skipped_irdff"));
+    assert_eq!(targets[1].mf32_capture.as_deref(), Some("appended"));
+}
+
+#[test]
+fn capture_refuses_a_mismatched_evaluation_unknown_nuclide_or_bad_range() {
+    let run = |block: CaptureBlock| {
+        let mut library = CovarianceLibrary::default();
+        let mut targets = vec![target_index(0, 27059, "n-Co059.tendl", "bb", None)];
+        append_blocks(
+            &mut library,
+            &mut BTreeMap::new(),
+            &mut targets,
+            &capture_bounds(),
+            &BTreeSet::new(),
+            vec![block],
+        )
+        .unwrap_err()
+    };
+    let error = run(capture_block(27059, "n-Co059.tendl", "other", 0));
+    assert!(
+        error.contains("27059_0") && error.contains("other") && error.contains("bb"),
+        "{error}"
+    );
+    let error = run(capture_block(27059, "n-Co059-b.tendl", "bb", 0));
+    assert!(error.contains("n-Co059-b.tendl"), "{error}");
+    let error = run(capture_block(26058, "n-Fe058.tendl", "aa", 0));
+    assert!(
+        error.contains("26058_0") && error.contains("no target"),
+        "{error}"
+    );
+    let error = run(capture_block(27059, "n-Co059.tendl", "bb", 8));
+    assert!(
+        error.contains("27059_0") && error.contains("10 activation groups"),
+        "{error}"
+    );
+    let mut not_finite = capture_block(27059, "n-Co059.tendl", "bb", 0);
+    not_finite.values[3] = f64::NAN;
+    assert!(run(not_finite).contains("27059_0"));
+}
+
+#[test]
+fn capture_section_reads_only_mf33_mt102_without_sequence_numbers() {
+    let dir = std::env::temp_dir().join(format!("actinv-cov-capture-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let line = |text: &str, mf: &str, mt: &str, seq: u32| {
+        format!("{text:<66}9228{mf:>2}{mt:>3}{seq:>5}\n")
+    };
+    let a = dir.join("a.endf");
+    let b = dir.join("b.endf");
+    std::fs::write(
+        &a,
+        [
+            line("x", "33", "102", 1),
+            line("y", "33", "103", 2),
+            line("z", "3", "102", 3),
+        ]
+        .concat(),
+    )
+    .unwrap();
+    std::fs::write(
+        &b,
+        [line("x", "33", "102", 7), line("q", "33", "103", 8)].concat(),
+    )
+    .unwrap();
+    assert_eq!(capture_section(&a).unwrap(), capture_section(&b).unwrap());
+    assert_eq!(capture_section(&a).unwrap().len(), 1);
+    std::fs::remove_dir_all(&dir).unwrap();
 }

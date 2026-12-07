@@ -39,6 +39,12 @@ impl CovarianceLibrary {
                 ComponentKind::ShortRange8 | ComponentKind::ShortRange9 => {
                     values.iter().map(|value| *value > 0.0).collect()
                 }
+                // The diagonal of F F^T is the row's sum of squares; `validate` fixed `values.len()` as a multiple
+                // of `bins`.
+                ComponentKind::RelativeFactor => values
+                    .chunks_exact(values.len() / bins)
+                    .map(|row| row.iter().map(|value| value * value).sum::<f64>() > 0.0)
+                    .collect(),
             };
             for (group, reached) in reaches.iter_mut().enumerate() {
                 if *reached {
@@ -133,8 +139,8 @@ impl CovarianceLibrary {
         vector_cache: &mut VectorCache,
     ) -> Result<f64, String> {
         match component.kind {
-            ComponentKind::Relative | ComponentKind::Absolute => {
-                let relative = component.kind == ComponentKind::Relative;
+            ComponentKind::Relative | ComponentKind::Absolute | ComponentKind::RelativeFactor => {
+                let relative = component.kind != ComponentKind::Absolute;
                 let left_key = (left.row, component.row_grid, relative, left.spectrum);
                 if let std::collections::hash_map::Entry::Vacant(entry) =
                     vector_cache.entry(left_key)
@@ -157,11 +163,13 @@ impl CovarianceLibrary {
                         relative,
                     )?);
                 }
-                Ok(self.matrix_component(
-                    component,
-                    vector_cache.get(&left_key).expect("inserted vector"),
-                    vector_cache.get(&right_key).expect("inserted vector"),
-                ))
+                let left_vector = vector_cache.get(&left_key).expect("inserted vector");
+                let right_vector = vector_cache.get(&right_key).expect("inserted vector");
+                Ok(if component.kind == ComponentKind::RelativeFactor {
+                    self.factor_component(component, left_vector, right_vector)
+                } else {
+                    self.matrix_component(component, left_vector, right_vector)
+                })
             }
             ComponentKind::ShortRange8 | ComponentKind::ShortRange9 => {
                 self.short_component(component, library, left, right)
@@ -177,6 +185,24 @@ impl CovarianceLibrary {
             for (column, right_value) in right.iter().enumerate() {
                 sum += left_value * matrix[row * columns + column] * right_value;
             }
+        }
+        sum
+    }
+
+    /// A factor component (F F^T, F being bins x rank row-major) between two response vectors on its grid:
+    /// the sum over the rank of (left^T F_k)(right^T F_k).
+    fn factor_component(&self, component: &StoredComponent, left: &[f64], right: &[f64]) -> f64 {
+        let factor = self.component_values(component);
+        let rank = factor.len() / left.len();
+        let mut sum = 0.0;
+        for k in 0..rank {
+            let (mut left_projection, mut right_projection) = (0.0, 0.0);
+            for (bin, (left_value, right_value)) in left.iter().zip(right).enumerate() {
+                let entry = factor[bin * rank + k];
+                left_projection += left_value * entry;
+                right_projection += right_value * entry;
+            }
+            sum += left_projection * right_projection;
         }
         sum
     }
