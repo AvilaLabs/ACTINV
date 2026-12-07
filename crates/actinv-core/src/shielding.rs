@@ -19,7 +19,7 @@ mod table;
 #[cfg(test)]
 mod tests;
 
-pub use self::geometry::{GeometryReport, GeometryShape, PreparedGeometry};
+pub use self::geometry::{GeometryBackground, GeometryReport, GeometryShape, PreparedGeometry};
 pub use self::mixture::{MixtureReport, PreparedMixture};
 pub use self::table::PreparedShieldTable;
 

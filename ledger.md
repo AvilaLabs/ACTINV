@@ -7116,3 +7116,26 @@ This is P202's one repair round.
   - `check_p202a.py` on run 1's record passes every gate.
 
   Run 2's results are not seen before its verdict.
+
+## Entry 407 — P203 registered: geometry self-shielding with the potential-scattering background, on P178's held-out models (2026-12-07)
+
+`protocols/ACTINV-P203_PROTOCOL.md`, `controls/p203_geometry.py` and `controls/check_p203.py` are sealed in
+`protocols/protocol_hash.txt`. The code under test is this commit. It adds `self_shielding.geometry.background`,
+opt-in; the default output is unchanged.
+- **Why.** Ledger 316–317 traced P177's steel over-shielding to geometry mode's optical thickness, which counts only
+  the shielded nuclide's own density. The rest of the material never dilutes a resonance.
+- **What.** `"potential"` divides each resonance's z by `1 + y·Σ_m`, the equivalence-theory correction with the
+  other nuclides' analytic potential scattering. For a pure absorber it is the published curve, to the bit, and a
+  unit test pins that.
+- **Data restored.** P172–P178's ENDF/B-VIII.1 files were no longer on this machine.
+  - NNDC's neutron archive was downloaded again; it matches its pin `decff900…`, and all 67 of P176's tape pins
+    match.
+  - The 77 model nuclides were rebuilt with the P172/P178 flags into a library of 1,619 rows, in 12 min.
+  - Its unscaled fold reproduces P178's `R_actinv` exactly in all 143 rows.
+  - Its P177 A2 arm reproduces P177's recorded steel and CuCrZr values.
+- **Choice (P173's models, unregistered).** The same foil with the background (P2) brings steel's worst capture
+  |r| from 0.453 to 0.115 (Mo-98) and CuCrZr's to 0.029, with no change in W or concrete. The whole-body foil (P3)
+  does worse (0.135).
+- **Score.** Arm P on P178's Eurofer-97, Inconel 718, W-Ni-Fe and copper, against P178's recorded OpenMC rates. The
+  outcome is QUALIFIED, IMPROVES or NOT IMPROVED, by P178's row rules. No transport runs.
+- **Seen.** Only a flat-flux rehearsal of P178's models, which read no OpenMC result.

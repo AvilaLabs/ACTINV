@@ -334,6 +334,7 @@ fn toy_geometry(length_cm: f64, capture_only: bool) -> PreparedGeometry {
         effective_length_cm: 1.5 * length_cm,
         density_g_cm3: Some(19.3),
         capture_only,
+        background: GeometryBackground::None,
         choose: Vec::new(),
         outside_range: BTreeMap::new(),
         isotopes_without_lines: Vec::new(),
@@ -346,6 +347,52 @@ fn toy_geometry(length_cm: f64, capture_only: bool) -> PreparedGeometry {
             ],
         )]),
     }
+}
+
+#[test]
+fn geometry_background_is_the_published_curve_for_a_pure_absorber_and_dilutes_in_a_matrix() {
+    let bounds = [1.0, 100.0, 1.0e4];
+    let mut diluted = toy_geometry(0.05, false);
+    diluted.background = GeometryBackground::Potential;
+    let factors = |geometry: &PreparedGeometry, atoms: &BTreeMap<(i32, i32), f64>| {
+        let plan = geometry.plan(atoms, &bounds, false).unwrap();
+        let report = plan.geometry.clone().unwrap();
+        (plan.row_scales(74184, 0, 102).unwrap().clone(), report)
+    };
+    // A pure absorber has no other nuclide, so its z is unchanged to the bit.
+    let pure = BTreeMap::from([((74184, 0), 3.0e21)]);
+    let (published, plain_report) = factors(&toy_geometry(0.05, false), &pure);
+    let (alone, alone_report) = factors(&diluted, &pure);
+    assert_eq!(published, alone);
+    assert!(plain_report.background_per_cm.is_none());
+    assert_eq!(alone_report.background_per_cm.unwrap()["W184"], 0.0);
+    // Iron around it scatters neutrons back into the resonance: every factor moves towards one.
+    let mixed = BTreeMap::from([((74184, 0), 3.0e21), ((26056, 0), 6.0e22)]);
+    let (bare, _) = factors(&toy_geometry(0.05, false), &mixed);
+    let (matrix, report) = factors(&diluted, &mixed);
+    assert_eq!(
+        bare, published,
+        "without the background iron changes nothing"
+    );
+    for (group, factor) in &matrix {
+        assert!(
+            *factor > bare[group] && *factor <= 1.0,
+            "group {group}: {factor} {}",
+            bare[group]
+        );
+    }
+    // Sigma_m is iron's N * 4 pi a^2, with N = atoms per gram * density.
+    let expected = 6.0e22 * 19.3 * analytic_sigma_p_b(26056) * crate::power::square_cm_per_barn();
+    let got = report.background_per_cm.unwrap()["W184"];
+    assert!(
+        (got - expected).abs() <= 1e-12 * expected,
+        "{got} {expected}"
+    );
+    assert!(GeometryBackground::parse(Some("total")).is_err());
+    assert_eq!(
+        GeometryBackground::parse(None),
+        Ok(GeometryBackground::None)
+    );
 }
 
 #[test]
@@ -457,6 +504,7 @@ fn geometry_rejects_bad_boundaries_and_unusable_files() {
         choose: None,
         reactions: "all".into(),
         profile: None,
+        background: None,
     };
     let error = PreparedGeometry::from_evaluations(
         &geometry,

@@ -1063,6 +1063,12 @@ A fragment that takes the density from the material (the geometry omits `density
   supplies is shielded; other material nuclides are named in `shielding_uncovered`.
 - `reactions` is `"all"` (default; FISPACT-II applies the factor to every reaction of the shielded nuclide) or
   `"capture"` (MT 102 only).
+- `background` (optional, `"none"` or `"potential"`, default `"none"`) says whether the rest of the material dilutes
+  a resonance. With `"potential"`, each resonance's `z` is divided by `1 + y * Sigma_m`, where `Sigma_m` is the
+  macroscopic potential scattering of the material's other nuclides (`4 pi a^2 ((A+1)/A)^2` per atom, with the
+  channel radius `a = 0.123 A^(1/3) + 0.08`) and `y` is the effective length. The ledger then records each nuclide's
+  `Sigma_m` in `shielding.geometry.background_per_cm`. A pure absorber gets the same factors either way. This option
+  is not yet qualified against transport.
 
 For each resolved resonance `i` of a shielded nuclide, `z_i = N * sigma_peak,i * y * sqrt(Gamma_gamma/Gamma)`, with
 `N` the nuclide number density, `sigma_peak,i = 4 pi/k^2 * g * Gamma_n/Gamma` the Breit-Wigner peak cross section
@@ -1090,7 +1096,7 @@ applied factor for each group with its energy range and resonance count, the eff
 file hashes (`resonance_files_sha256`, certificate `inputs.shielding_resonance_files`). Limits: the peak cross
 section is the single-level Breit-Wigner value (FISPACT-II cites Froehner, JEFF Report 18, for it without
 reproducing the formula); only the shielded nuclide's own peak enters `Sigma_tot`, the other mixture components are
-neglected (the model assumes non-overlapping resonances); the unresolved range, damage and temperature dependence
+neglected unless `background` is `"potential"` (the model assumes non-overlapping resonances); the unresolved range, damage and temperature dependence
 are not treated; and the sigmoid fit is an approximation to Monte Carlo results for simple shapes, not a
 transport calculation.
 

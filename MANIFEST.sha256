@@ -15,7 +15,7 @@ a5fdde37c08ded4e5cb97be9c642ae0d170af19f6b1b826792a31f4d5acbcefb  ./.github/work
 97e9bc323f546040e0f2d2bc3a227ae0ef41b845c576e5f71429317a3d3940b3  ./.github/workflows/web.yml
 79e13422a5e89cdf3e37984d7faa609cdd0bd1eaf8972c12dbff9fe175bf720e  ./.gitignore
 8ccd7b7b17eaeef02fa8ebc3bfd8d2e910657af0ebe39fcbf742e1f2bc7ded37  ./AGENTS.md
-2af2977607dae0c94aadf8d0b2d6233ebdf94f2a48542f89a5521631ede8f00d  ./CHANGELOG.md
+d6681ec38f81ab93ee690859738d084fc284c6ed504aed69e5eb3df450b3f61e  ./CHANGELOG.md
 fcf4c9f02aef7a3e784a2927d571f78b52e98ddc644748d4b57235e424e8ac89  ./COMPETITIVE_BENCHMARK.md
 fd594656f3c0c0947caee6bac6c6b39b89a200c98fb6037472081cfbcf10ce56  ./CONTRIBUTING.md
 8fa2630b0f5a9a72c6df1902125fa2fc4f29c1698f7fa0af43e0c902c9d81ed6  ./Cargo.lock
@@ -330,6 +330,7 @@ bb1319add2bd11f2221679075024e44093a91b3525b0162389b6852480db2d1d  ./controls/che
 d0f793767dd5d6c33db72211577f3d2afa319f0b671988dcb2eb4b2148fb9f62  ./controls/check_p201a.py
 9d7be46fe58e6c4080bf5865f6076ecdb942e3718bd2e2f006bb2a6f09db9227  ./controls/check_p202.py
 2520517736ad0bd13fd19bbff073bff771c5cce299d62914492c55a662dc04ea  ./controls/check_p202a.py
+825fb8a3792ba845e493317deebf65c5b09e8592f995efa8176bc66ddbdfdc5b  ./controls/check_p203.py
 4efa71d1edcf7bba64f7147d8e57245268aa65ed60a9087733c0b6011794c5ff  ./controls/check_p21.py
 cbfcae9896775a8eb10ded9be59e138bb4c7ebee9ae453e5eac5d73297995300  ./controls/check_p22.py
 cd82885036f46445b1b50d15d45f45b94bfa07cb523760af661459f6eac54768  ./controls/check_p23.py
@@ -912,6 +913,7 @@ d1c7cc7554c73b898857c7dcd3997297a35b0ae1b2218331446940148aef2b54  ./controls/p19
 1032ba0b571bd9ad7f6405740057332a63fd550619895940ff06f19188f485e2  ./controls/p200a.py
 a37c1a5d534bad080c8dec4e95044edad70448d2acb7232a0ff1dc0a65444407  ./controls/p201_harness.py
 5c41e0dc0a29b573a97c13c7bbd8646b7cf4dd1f8fd5a56099db5f34c2ced28e  ./controls/p202_harness.py
+a22555b7caed5d74e57beb77e1d352679b0f6748bf9f5edbe5b3c475a5d9a8cf  ./controls/p203_geometry.py
 9472ece4ff2746b08ea272c61c263c2a6d5e6d7977e14c24cf14b9c6a953574a  ./controls/p23_damage.py
 94ca6cc1f054a93b35eeb64a8138e48e8ecb912a4130b803c63df6f7044bcdb4  ./controls/p23_feed_removal.py
 a5b67549c1d0973fe2c225d1e5c496dc91249b7d83d363e57216c6cc5ef64d20  ./controls/p23_reverse.py
@@ -1303,12 +1305,12 @@ e0b59253536f247d741898d36b5a7467dd9826a69841bcaa2b657df8b7c391b3  ./crates/actin
 a809ab124d0f7034b69c808362ea4abd9a99a7f47bd00ae7b495c1b9adcc3fff  ./crates/actinv-core/src/run/step_uncertainty.rs
 677691555bab78f630fffdf7ee235d134162140eb8ad10ab82325aa1431c662b  ./crates/actinv-core/src/run/uncertainty_setup.rs
 e96942dfdeabd5427ff0e6175a6b334971683df08a73aa5f2eeadeadc542ce99  ./crates/actinv-core/src/sample_stats.rs
-258e02f69dfb4679259e83b11226dfaaaa1d787854ba7b7191b32b5e15f64d59  ./crates/actinv-core/src/shielding.rs
-b93af30afa8b8a7e81fe33851a85a45fde3d51092a7c7a33d8aa205555a8f462  ./crates/actinv-core/src/shielding/geometry.rs
+203de163bce0412bcd69bcab8bf30f4f01ed6012eb49049c086f24d5a3b6637e  ./crates/actinv-core/src/shielding.rs
+9689a1de08f5092b6e5d3c4023474f96b293a85530502cacce59e18ee49df069  ./crates/actinv-core/src/shielding/geometry.rs
 9d0d7c7b466cad5469a2f89856a88362d521b1bdbeaf63d42d0e6cb7127de4b8  ./crates/actinv-core/src/shielding/mixture.rs
 9f411628ffe40fa2f40983abf0c8894686f23a478c95f3790351e77230f170de  ./crates/actinv-core/src/shielding/pointwise.rs
 f360584a78f5b30d97dbe162342da14f027409e350c50634d29b8d6036c8cd0d  ./crates/actinv-core/src/shielding/table.rs
-bca40d773cb575946440981feda93454ac0d50833b5788d235e2148ac12d5dfb  ./crates/actinv-core/src/shielding/tests.rs
+c040b328412b31df851d35bb08a2b9c7c5a1b54104d5f0109d7f123fd5b0b530  ./crates/actinv-core/src/shielding/tests.rs
 c54ac66b99c5c17e5168ee4091e3aee66aef3b2e8843f7bc55582c15a61dd912  ./crates/actinv-core/src/source_adapter.rs
 0ab2864aacdfb87a2522132df003c00388ce2cd0e49a445ed4c87f67c99f0fbc  ./crates/actinv-core/src/sparse.rs
 944b87adfdff08c043fdb4eafab570237124aa65300c4df893348976279f37fd  ./crates/actinv-core/src/sparse_property_tests.rs
@@ -1322,7 +1324,7 @@ c54ac66b99c5c17e5168ee4091e3aee66aef3b2e8843f7bc55582c15a61dd912  ./crates/actin
 7f3a71e16f8ae3f5f09beff0ef1973dd25ee6211eb4242604dda9a26fb52dfe0  ./crates/actinv-core/src/spec/photon.rs
 e2b2c11b6fb1f71a5ca7d2692768d32f9fb0f79a010efc313fceb792880b9cca  ./crates/actinv-core/src/spec/physical.rs
 3a3284e873f8365c2f9864b51b75757f2d541ef0eff8726f83998e69dc974b4f  ./crates/actinv-core/src/spec/schedule.rs
-21c3d08e03f04f1909b96578127e81f132c146ab02d31b9b47ec7f2c06875a1b  ./crates/actinv-core/src/spec/self_shielding.rs
+12de79f79a73bad14ac6f647929a6bb4f59da693d774b61effb7587a0268189f  ./crates/actinv-core/src/spec/self_shielding.rs
 09fb43e33da2c6b5d6b356fe64abf3a367bfbcbff29cbd70ae28c63719c63554  ./crates/actinv-core/src/spec/spectrum.rs
 08353d8deda69abf5c893f0294f3eac150cfb93f35c5287cb83b95bace673c6c  ./crates/actinv-core/src/spec/tests/duration_tests.rs
 2315eb59af316acc95410b016a93dc8e6eafb8ef57adfba35b98900906dd965c  ./crates/actinv-core/src/spec/tests/input_parity_tests.rs
@@ -1698,7 +1700,7 @@ f3dbeb663cfd7ceaab4ce2fd3bf7dad57c2d522c6a46e88abc4c8572dc1d41db  ./docs/guide/p
 6b827c7dfc13e20fc0f2e663472859ce2b9779179b56b4ef49b2df29f2629ae6  ./docs/guide/quick-start.md
 4952d14e4f62e032bd18fdac44120e457c2015a2ebf259afa0eab5f2fcf71e2c  ./docs/guide/releases.md
 df538569c15135d41ea9af2374e80c37103f28fa0f8b3df1f65dc4b29ef66cf7  ./docs/guide/results.md
-757bf239ac2bb5d060f4196ebc45662fc65c1e71c8469d324b8dfaf09ccc3ed0  ./docs/guide/specification.md
+8e6321de973aaca341f9099ce12c00021462839fc0be13f0a52f657602d46751  ./docs/guide/specification.md
 4c9d53ead637d2bdc27586ca7cd18e737cee9212ac3c58cc56707679d2daa5da  ./docs/guide/studies.md
 2469eb0f22bf437121f5edcb75a448c3b5553361f8e4cf881e22bdf6f53a4fd5  ./docs/guide/troubleshooting.md
 1512309644e274b297b0c1de1f80be6aef0be8702ff038db1f5add59fd05b833  ./docs/guide/unfold.md
@@ -1841,7 +1843,7 @@ f6723eefeb6f5cacef2e87a83cd53b078dd5ca2777b7400f48f6b49ddc7a07b4  ./examples/was
 cfd86c2c5ac15d76ec2358c6bd196a6362b46bcc889160c06439975dc5ae8f3a  ./interchange/INTERCHANGE.md
 057dd636e1814f93c0869d4839887ff28a361f5c845f24153c4e93cbee1918d1  ./interchange/actinv_core_adapter.py
 4c42c2d68d375681621d6d3828b6daab4e2fdfc37f23cacbfc3b5a1c3fd3beec  ./interchange/run_case.py
-30f4087a00632969f49a0d55364ebab1e148b335fabd847d58002afeb63f51d1  ./ledger.md
+b8caeb4c398df4ce8f16b00a47f1f2ef07ddc2e05afc223073f38aa7b23bb5cb  ./ledger.md
 588e9f4f4ff74df627a1a15306214db678531d7334f2f6e95a1603eabd1f1c55  ./packaging/actinv.ico
 9897482011f194d9495fc80965177f0632ae4166917a7f240d80c0fc3c8fb83e  ./packaging/actinv.png
 be93fd3e3bf295ec7e2bf23765492499f4e45f7aa45766a5143d565c16712adc  ./packaging/conda-forge/SUBMIT.md
@@ -2099,6 +2101,7 @@ cab76403c17865ac04bf640b281ee5bd4b06c70465492345ceca5f375b6bfd8a  ./protocols/AC
 9423af599130c8c9af26d8daf350cd69c522f761081e8689f479d0270717c169  ./protocols/ACTINV-P201_PROTOCOL.md
 b40554987523ee5dc7a0f77a4e9751562ac09bf04e3b8e21fbd4135f348a7ed5  ./protocols/ACTINV-P202_AMENDMENT_A.md
 ddf5dfaa56a156da4eee889174dde24d7744ba2f4bc22c832c1181d5cb91b037  ./protocols/ACTINV-P202_PROTOCOL.md
+8514244f25973dabd0a66665480e966e03e5df1623fe41085a017db0b4bdd414  ./protocols/ACTINV-P203_PROTOCOL.md
 76c2ca2f646f85ea8c4a26f9ed5b2c1b3c49cfb3312a9122e546db4b53164335  ./protocols/ACTINV-P20_PROTOCOL.md
 d14710f456bd7940fef905aafd880a4bdb760674482bbf0fe92dea15bcc56414  ./protocols/ACTINV-P21_PROTOCOL.md
 49a1cbc6e074a772b24452aa4ecc82074ca459e802a6de3ca1ddb5da97e19719  ./protocols/ACTINV-P22_AMENDMENT_A.md
@@ -2220,7 +2223,7 @@ f16e43ed6d79f0ab1da8505d0b62aa0ee167b5fde29efda5f759fca4e7948936  ./protocols/de
 08d360c85b47152e78b4fa20b79d6f807778d2c630854bd09b2c047ca0e99c9f  ./protocols/desktop-interface-v1.md
 0f52d7bf346d077afb6cd52a4999101b92050a20dbc9e2d713bf1ff5f3efda6b  ./protocols/desktop-packaging-v1.md
 308e889c622fe811b63ae66e97bb37d9f5ec6a96ae850f2c201b86af5c994aab  ./protocols/desktop-packaging-v2.md
-0149faa85afe182555f3605d28fca793e2eb861a45e9eae5e630e89797191840  ./protocols/protocol_hash.txt
+5ea2fcbac7fc08a2afe6eebd5fc412a58dafc4d4bd41bb32cf66f3945782b667  ./protocols/protocol_hash.txt
 4a8925d08996b759120238021ff7af4c8ac9f814082ec1aa1183372c81ca0545  ./protocols/w-matcmp.p36.study.json
 7837466957fcd65be7bbe633fa7b07a2ddccab74b034c5ddf195814e0100632d  ./prototypes/p26_campaign.py
 093e5a68d5a5f5fe3237359f5394008c7b7b5f3b8606f073c780af5dba156e1c  ./python/Cargo.lock

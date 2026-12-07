@@ -1,5 +1,6 @@
 //! Geometry self-shielding (P129): resolved resonance lines and the universal sigmoid curve.
 
+use super::table::analytic_sigma_p_b;
 use super::{name_of, GroupScales, PreparedNuclide, ShieldPlan};
 use crate::run::RunError;
 use actinv_data::activation::{parse_evaluations, Projectile};
@@ -114,6 +115,28 @@ impl GeometryShape {
             (Self::Foil, None) => Ok(1.5 * length),
             (Self::Wire, None) => Ok(2.0 * length),
             (Self::Sphere, None) => Ok(length),
+        }
+    }
+}
+
+/// What a resonance's optical thickness counts besides its own nuclide (`self_shielding.geometry.background`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GeometryBackground {
+    /// The universal curve as published: z from the nuclide's own density alone.
+    None,
+    /// z divided by `1 + y * Sigma_m`, `Sigma_m` the other nuclides' macroscopic potential scattering.
+    Potential,
+}
+
+impl GeometryBackground {
+    /// Parses `self_shielding.geometry.background`; absent is `none`.
+    pub fn parse(value: Option<&str>) -> Result<Self, String> {
+        match value {
+            None | Some("none") => Ok(Self::None),
+            Some("potential") => Ok(Self::Potential),
+            Some(other) => Err(format!(
+                "unknown self_shielding.geometry.background '{other}' (expected none or potential)"
+            )),
         }
     }
 }
@@ -349,6 +372,10 @@ pub struct GeometryReport {
     /// them (R-matrix poles above the resolved range); empty maps are not serialized.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub resonances_outside_range: BTreeMap<String, usize>,
+    /// With `background: "potential"`, nuclide -> the other nuclides' macroscopic potential scattering
+    /// `Sigma_m` (cm^-1) that divided its z by `1 + y * Sigma_m`; absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background_per_cm: Option<BTreeMap<String, f64>>,
 }
 
 /// Parsed geometry-mode inputs: the target size and the resolved resonances
@@ -362,6 +389,7 @@ pub struct PreparedGeometry {
     /// The geometry's own density; `None` takes the material's at plan time.
     pub(super) density_g_cm3: Option<f64>,
     pub(super) capture_only: bool,
+    pub(super) background: GeometryBackground,
     pub(super) choose: Vec<(String, ChooseEntry)>,
     pub(super) lines: BTreeMap<(i32, i32), Vec<ResonanceLine>>,
     /// Levels dropped per nuclide for lying outside their range's `[EL, EH]`.
@@ -396,6 +424,7 @@ impl PreparedGeometry {
                 ));
             }
         };
+        let background = GeometryBackground::parse(geometry.background.as_deref())?;
         let mut choose = Vec::new();
         for raw in geometry.choose.iter().flatten() {
             let entry = match composition::material_key(raw)
@@ -474,6 +503,7 @@ impl PreparedGeometry {
             effective_length_cm,
             density_g_cm3: geometry.density_g_cm3,
             capture_only,
+            background,
             choose,
             lines,
             outside_range,
@@ -554,6 +584,19 @@ impl PreparedGeometry {
         let mut factors: BTreeMap<String, Vec<GeometryGroupFactor>> = BTreeMap::new();
         let mut densities = BTreeMap::new();
         let mut dropped = BTreeMap::new();
+        // The whole material's macroscopic potential scattering, cm^-1; each nuclide's background leaves its own
+        // share out.
+        let potential_per_cm = |key: (i32, i32), atoms_per_gram: f64| {
+            atoms_per_gram
+                * density_g_cm3
+                * analytic_sigma_p_b(key.0)
+                * crate::power::square_cm_per_barn()
+        };
+        let material_potential_per_cm: f64 = composition_atoms
+            .iter()
+            .map(|(&key, &atoms)| potential_per_cm(key, atoms))
+            .sum();
+        let mut backgrounds = BTreeMap::new();
         for (&key, &atoms_per_gram) in composition_atoms {
             if !self.is_chosen(key) {
                 continue;
@@ -574,13 +617,23 @@ impl PreparedGeometry {
                 ).into());
             };
             let number_density = atoms_per_gram * density_g_cm3;
+            let dilution = match self.background {
+                GeometryBackground::None => 1.0,
+                GeometryBackground::Potential => {
+                    let others = (material_potential_per_cm
+                        - potential_per_cm(key, atoms_per_gram))
+                    .max(0.0);
+                    backgrounds.insert(name.clone(), others);
+                    1.0 + self.effective_length_cm * others
+                }
+            };
             // group -> (sum of w*G, sum of w, resonance count)
             let mut sums: BTreeMap<usize, (f64, f64, usize)> = BTreeMap::new();
             for line in lines {
                 let Some(group) = group_of(boundaries_ev, line.energy_ev) else {
                     continue;
                 };
-                let g = sigmoid_factor(line.z(number_density, self.effective_length_cm));
+                let g = sigmoid_factor(line.z(number_density, self.effective_length_cm) / dilution);
                 let entry = sums.entry(group).or_insert((0.0, 0.0, 0));
                 entry.0 += line.weight * g;
                 entry.1 += line.weight;
@@ -672,6 +725,8 @@ impl PreparedGeometry {
                 factors,
                 resonance_data_unused: unused,
                 resonances_outside_range: dropped,
+                background_per_cm: (self.background == GeometryBackground::Potential)
+                    .then_some(backgrounds),
             }),
         })
     }

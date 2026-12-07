@@ -78,6 +78,12 @@ pub struct SelfShieldingGeometry {
     /// Cu-63 need "endfb8". Absent means "none", and the spec echo is unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    /// What else the material puts in a resonance's way: "none" (absent; the universal curve's pure absorber,
+    /// whose z counts only the nuclide's own density) or "potential", which divides each resonance's z by
+    /// `1 + y * Sigma_m`. `Sigma_m` is the macroscopic potential scattering of the material's other nuclides
+    /// (`4 pi a^2` with the ENDF channel radius) and `y` the effective length. For a pure absorber the two agree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
 }
 
 fn geometry_reactions_all() -> String {
@@ -127,6 +133,7 @@ impl SelfShieldingGeometry {
     pub(super) fn validate(&self, material_density_g_cm3: Option<f64>) -> Result<(), String> {
         let shape = crate::shielding::GeometryShape::parse(&self.shape)?;
         self.normalize_profile()?;
+        crate::shielding::GeometryBackground::parse(self.background.as_deref())?;
         // Dimensions: finite and positive, height only for a cylinder.
         shape.effective_length_cm(self.length_cm, self.height_cm)?;
         self.effective_density(material_density_g_cm3)?;
