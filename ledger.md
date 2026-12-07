@@ -7026,3 +7026,23 @@ stopped the checker at the 6 GB limit with no output, so run 1 has no verdict.
   evaluated and no band was compared.
 - **Noted.** A band run without a response list writes every tracked state's full sensitivity lists, with either
   method: 4.3 GB here. That is a separate engineering item.
+
+## Entry 403 — P201 verdict: P201A-FAIL; auto takes the forward method (2026-12-07)
+
+Run 2 came from `2c369b01` (record `results/p201a_record.json`); `controls/check_p201a.py` read it in 549 MB and
+184 s. G2, G5, G6, G7 and G8 pass. G6's ratio is 5.6 (39.8 s forward, 7.1 s adjoint, medians on A), and G7's memory
+is within 1.05. G3 and G4 fail, so this is P201's one repair round and P201 fails. Verdict:
+`results/p201a_verdict.json`.
+- **G3.** Cross-section, flux and yield sensitivities agree in every problem, to 1.4e-15 in F and G. Decay-constant
+  sensitivities do not. The worst ratio is 5.7e-7 in B, where the first failure is Al-28 at step 0. C and D reach
+  3.2e-9 and 3.4e-9 (Cr-51). A and E pass at 6.4e-10.
+- **G4.** Every band number is within its allowance; the worst excess is 0.012 of it, in C. The integer
+  `covered_parameters` differs in every problem with cross-section channels: 184 against 185 in A's heat.gamma
+  decay channel, and 6801 against 6730 in E's Co-57 cross-section channel. A parameter counted as covered in one
+  method is not in the other, apparently where a sensitivity is exactly zero in one method and roundoff in the
+  other. This is not diagnosed yet.
+- **Consequence.** The adjoint stays available as an explicit `sensitivity_method: "adjoint"`, but `auto` no longer
+  takes it (`AUTO_TAKES_ADJOINT`). `auto` runs equal forward runs' bands, which a unit test pins, and the handbook
+  says where the two differ. No sentence of P201 may be used.
+- **Next.** Diagnose both differences: the decay-constant derivative in the reverse sweep, and the coverage count's
+  zero test. Then a new protocol before `auto` takes the adjoint again.
