@@ -124,7 +124,7 @@ mod tests {
                 assert!((*d - *e).norm() <= 1.0e-9 * scale, "n={n} seed={seed}");
                 assert!((*r - *e).norm() <= 1.0e-9 * scale, "n={n} seed={seed}");
             }
-            let mut residual = rhs.clone();
+            let mut residual = rhs;
             for (column, slot) in residual.iter_mut().enumerate() {
                 for entry in matrix.colptr[column]..matrix.colptr[column + 1] {
                     *slot -= matrix.vals[entry] * refined[matrix.rowidx[entry]];
