@@ -46,11 +46,10 @@ pub(super) fn use_adjoint(
         && auto_prefers_adjoint(runtime.tangents.len(), steps, &options.responses, states)
 }
 
-/// Whether `auto` may take the adjoint. P201 failed on roundoff (ledger 403): a decay-constant sensitivity that is
-/// zero in exact arithmetic differs between the methods in its last bits, and the band counted parameters whose
-/// sensitivity was roundoff. With roundoff-level parameters out of the counts, P202 requalifies the adjoint; this
-/// goes back to `false` if it fails.
-const AUTO_TAKES_ADJOINT: bool = true;
+/// Whether `auto` may take the adjoint. Off since P202-FAIL (ledger 405). The adjoint's sensitivities agreed with the
+/// forward method's to 7e-15 of each response, but P202's band gate compared activity bands below the step's numerical
+/// floor, whose numbers are roundoff in either method. A passing protocol turns it on.
+const AUTO_TAKES_ADJOINT: bool = false;
 
 /// The `auto` rule: the adjoint when `R * (S + 1) < 2 * T`, with `R` the listed responses, or the tracked states
 /// plus five (every activity and the four heat responses, bounded above) when the list is empty or holds

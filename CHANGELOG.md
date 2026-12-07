@@ -25,6 +25,11 @@
   files for later runs. P196A qualified it on 175 problems (57 held out): totals within 9e-7 of the whole library,
   and Chromium results identical to native. The library pack is not hosted yet.
 - The desktop app's help links to the Learn ACTINV course and the handbook.
+- `uncertainty.sensitivity_method`: `"adjoint"` computes a band's sensitivities by one backward sweep per response
+  instead of one forward tangent per parameter, about five times faster on a steel bracket with thousands of
+  parameters. Its sensitivities agree with the forward method's to 7e-15 of each response on P202's problems. `auto`,
+  the default, still uses `"forward"`: P202 failed on the band numbers of activities far below the step's numerical
+  floor, which are roundoff in either method.
 - `uncertainty.sensitivity_lists: "counted"` writes only the sensitivities a band counts (those whose 100% change
   moves the response by more than 1e-12 of its value) and leaves roundoff out of the lists, so results with many
   parameters get much smaller. The band's numbers and reports are unchanged, and the default, `"full"`, keeps every
@@ -49,6 +54,10 @@
 
 **Changed**
 
+- A band counts a parameter only if a 100% change in it would move the response by more than 1e-12 of its value.
+  Smaller sensitivities are roundoff from the solve: they are still reported and propagated, but
+  `covered_parameters`, `total_parameters`, the coverage labels and `require_complete` ignore them, so more bands
+  are complete. The band numbers do not change.
 - Data catalog 1.3.0 (data-v1.3.0): the default MF=33 covariance sidecar takes IRDFF-II covariances for TENDL-2025's
   62 dosimetry reactions, with IRDFF-II's absolute variances (P188). Uncertainty bands of results that use those
   reactions change. The TENDL-2025-only sidecar stays available under its own bundle.

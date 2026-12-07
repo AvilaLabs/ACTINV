@@ -1,0 +1,878 @@
+{
+ "gates": {
+  "G1": {
+   "first_failure": null,
+   "pass": true,
+   "problems": {
+    "A": {
+     "first_failure": null,
+     "pass": true
+    },
+    "B": {
+     "first_failure": null,
+     "pass": true
+    },
+    "C": {
+     "first_failure": null,
+     "pass": true
+    },
+    "D": {
+     "first_failure": null,
+     "pass": true
+    },
+    "E": {
+     "first_failure": null,
+     "pass": true
+    },
+    "F": {
+     "first_failure": null,
+     "pass": true
+    },
+    "G": {
+     "first_failure": null,
+     "pass": true
+    }
+   }
+  },
+  "G10": {
+   "first_failure": null,
+   "missing": [],
+   "nonzero_exit": [],
+   "pass": true,
+   "runs": 34
+  },
+  "G2": {
+   "first_failure": null,
+   "pass": true,
+   "problems": {
+    "A": {
+     "bands": 45,
+     "first_failure": null,
+     "pass": true
+    },
+    "B": {
+     "bands": 1425,
+     "first_failure": null,
+     "pass": true
+    },
+    "C": {
+     "bands": 120,
+     "first_failure": null,
+     "pass": true
+    },
+    "D": {
+     "bands": 60,
+     "first_failure": null,
+     "pass": true
+    },
+    "E": {
+     "bands": 45,
+     "first_failure": null,
+     "pass": true
+    },
+    "F": {
+     "bands": 36,
+     "first_failure": null,
+     "pass": true
+    },
+    "G": {
+     "bands": 45,
+     "first_failure": null,
+     "pass": true
+    }
+   }
+  },
+  "G3": {
+   "first_failure": null,
+   "pass": true,
+   "problems": {
+    "A": {
+     "first_failure": null,
+     "pass": true
+    },
+    "B": {
+     "first_failure": null,
+     "pass": true
+    },
+    "C": {
+     "first_failure": null,
+     "pass": true
+    },
+    "D": {
+     "first_failure": null,
+     "pass": true
+    },
+    "E": {
+     "first_failure": null,
+     "pass": true
+    },
+    "F": {
+     "first_failure": null,
+     "pass": true
+    },
+    "G": {
+     "first_failure": null,
+     "pass": true
+    }
+   }
+  },
+  "G4": {
+   "first_failure": null,
+   "pass": true,
+   "problems": {
+    "A": {
+     "first_failure": null,
+     "pass": true
+    },
+    "B": {
+     "first_failure": null,
+     "pass": true
+    },
+    "C": {
+     "first_failure": null,
+     "pass": true
+    },
+    "D": {
+     "first_failure": null,
+     "pass": true
+    },
+    "E": {
+     "first_failure": null,
+     "pass": true
+    },
+    "F": {
+     "first_failure": null,
+     "pass": true
+    },
+    "G": {
+     "first_failure": null,
+     "pass": true
+    }
+   }
+  },
+  "G5": {
+   "first_failure": null,
+   "pass": true,
+   "problems": {
+    "A": {
+     "bands": 15,
+     "below_floor": [
+      "step 2 activity:Mn56"
+     ],
+     "first_failure": null,
+     "p201_list_ratio_worst": 6.364753648114331e-10,
+     "pass": true,
+     "worst_effect_ratio": 3.621677766851312e-15
+    },
+    "B": {
+     "bands": 475,
+     "below_floor": [
+      "step 0 activity:Al26",
+      "step 0 activity:Al26m1",
+      "step 0 activity:Al29",
+      "step 0 activity:Al30",
+      "step 0 activity:Ar39",
+      "step 0 activity:Ar41",
+      "step 0 activity:B12",
+      "step 0 activity:B13",
+      "step 0 activity:Be11",
+      "step 0 activity:Ca41",
+      "step 0 activity:Ca45",
+      "step 0 activity:Ca47",
+      "step 0 activity:Ca48",
+      "step 0 activity:Cl34",
+      "step 0 activity:Cl34m1",
+      "step 0 activity:Cl36",
+      "step 0 activity:Cl38",
+      "step 0 activity:Co55",
+      "step 0 activity:Co62",
+      "step 0 activity:Co63",
+      "step 0 activity:Co64",
+      "step 0 activity:Co65",
+      "step 0 activity:Cr48",
+      "step 0 activity:Cr56",
+      "step 0 activity:Cu62",
+      "step 0 activity:Cu64",
+      "step 0 activity:Cu66",
+      "step 0 activity:Cu67",
+      "step 0 activity:Fe52",
+      "step 0 activity:Fe61",
+      "step 0 activity:Fe62",
+      "step 0 activity:K43",
+      "step 0 activity:Kr85",
+      "step 0 activity:Kr85m1",
+      "step 0 activity:Li8",
+      "step 0 activity:Mg27",
+      "step 0 activity:Mg28",
+      "step 0 activity:Mn52",
+      "step 0 activity:Mn52m1",
+      "step 0 activity:Mn58",
+      "step 0 activity:Mn58m1",
+      "step 0 activity:Mn59",
+      "step 0 activity:Mo102",
+      "step 0 activity:Mo90",
+      "step 0 activity:Mo91m1",
+      "step 0 activity:Na22",
+      "step 0 activity:Na24",
+      "step 0 activity:Na25",
+      "step 0 activity:Na26",
+      "step 0 activity:Nb100",
+      "step 0 activity:Nb100m1",
+      "step 0 activity:Nb90",
+      "step 0 activity:Nb90m1",
+      "step 0 activity:Nb94m1",
+      "step 0 activity:Nb97m1",
+      "step 0 activity:Nb98",
+      "step 0 activity:Nb99",
+      "step 0 activity:Nb99m1",
+      "step 0 activity:Ne23",
+      "step 0 activity:Ni56",
+      "step 0 activity:Ni66",
+      "step 0 activity:P30",
+      "step 0 activity:P34",
+      "step 0 activity:P35",
+      "step 0 activity:P36",
+      "step 0 activity:Rb84",
+      "step 0 activity:Rb86",
+      "step 0 activity:Rb86m1",
+      "step 0 activity:Rb87",
+      "step 0 activity:Rb88",
+      "step 0 activity:Rh102",
+      "step 0 activity:Rh102m1",
+      "step 0 activity:Rh103m1",
+      "step 0 activity:Ru103",
+      "step 0 activity:Ru97",
+      "step 0 activity:S37",
+      "step 0 activity:Sc44m1",
+      "step 0 activity:Sc45m1",
+      "step 0 activity:Sc46",
+      "step 0 activity:Sc46m1",
+      "step 0 activity:Sc47",
+      "step 0 activity:Sc48",
+      "step 0 activity:Sc49",
+      "step 0 activity:Sc50",
+      "step 0 activity:Sc50m1",
+      "step 0 activity:Si33",
+      "step 0 activity:Sr85",
+      "step 0 activity:Sr85m1",
+      "step 0 activity:Sr87m1",
+      "step 0 activity:Sr89",
+      "step 0 activity:Sr90",
+      "step 0 activity:Sr91",
+      "step 0 activity:Sr92",
+      "step 0 activity:Sr93",
+      "step 0 activity:Tc100",
+      "step 0 activity:Tc102",
+      "step 0 activity:Tc102m1",
+      "step 0 activity:Tc97",
+      "step 0 activity:Tc97m1",
+      "step 0 activity:Tc98",
+      "step 0 activity:Ti45",
+      "step 0 activity:Ti51",
+      "step 0 activity:Ti52",
+      "step 0 activity:V48",
+      "step 0 activity:V54",
+      "step 0 activity:Y87",
+      "step 0 activity:Y87m1",
+      "step 0 activity:Y89m1",
+      "step 0 activity:Y90",
+      "step 0 activity:Y90m1",
+      "step 0 activity:Y91",
+      "step 0 activity:Y91m1",
+      "step 0 activity:Y92",
+      "step 0 activity:Y93",
+      "step 0 activity:Y93m1",
+      "step 0 activity:Y94",
+      "step 0 activity:Y95",
+      "step 0 activity:Zn63",
+      "step 0 activity:Zn65",
+      "step 0 activity:Zr87",
+      "step 0 activity:Zr87m1",
+      "step 0 activity:Zr89m1",
+      "step 0 activity:Zr90m1",
+      "step 0 activity:Zr98",
+      "step 1 activity:Al26",
+      "step 1 activity:Al28",
+      "step 1 activity:Al29",
+      "step 1 activity:Al30",
+      "step 1 activity:Ar39",
+      "step 1 activity:Ar41",
+      "step 1 activity:B12",
+      "step 1 activity:B13",
+      "step 1 activity:Ca41",
+      "step 1 activity:Ca45",
+      "step 1 activity:Ca47",
+      "step 1 activity:Ca48",
+      "step 1 activity:Cl34",
+      "step 1 activity:Cl34m1",
+      "step 1 activity:Cl36",
+      "step 1 activity:Cl38",
+      "step 1 activity:Co55",
+      "step 1 activity:Co60m1",
+      "step 1 activity:Co61",
+      "step 1 activity:Co62",
+      "step 1 activity:Co62m1",
+      "step 1 activity:Co64",
+      "step 1 activity:Co65",
+      "step 1 activity:Cr48",
+      "step 1 activity:Cr49",
+      "step 1 activity:Cr56",
+      "step 1 activity:Cu64",
+      "step 1 activity:Cu66",
+      "step 1 activity:Cu67",
+      "step 1 activity:Fe52",
+      "step 1 activity:Fe61",
+      "step 1 activity:K43",
+      "step 1 activity:Kr85",
+      "step 1 activity:Kr85m1",
+      "step 1 activity:Li8",
+      "step 1 activity:Mg28",
+      "step 1 activity:Mn52",
+      "step 1 activity:Mn52m1",
+      "step 1 activity:Mn57",
+      "step 1 activity:Mn58",
+      "step 1 activity:Mn58m1",
+      "step 1 activity:Mn59",
+      "step 1 activity:Mo102",
+      "step 1 activity:Mo90",
+      "step 1 activity:Mo91m1",
+      "step 1 activity:Mo93m1",
+      "step 1 activity:Na22",
+      "step 1 activity:Na24",
+      "step 1 activity:Na25",
+      "step 1 activity:Na26",
+      "step 1 activity:Nb100",
+      "step 1 activity:Nb100m1",
+      "step 1 activity:Nb90",
+      "step 1 activity:Nb94m1",
+      "step 1 activity:Nb97",
+      "step 1 activity:Nb97m1",
+      "step 1 activity:Nb98",
+      "step 1 activity:Nb98m1",
+      "step 1 activity:Ni56",
+      "step 1 activity:Ni65",
+      "step 1 activity:Ni66",
+      "step 1 activity:Rb84",
+      "step 1 activity:Rb86",
+      "step 1 activity:Rb86m1",
+      "step 1 activity:Rb87",
+      "step 1 activity:Rh102",
+      "step 1 activity:Rh102m1",
+      "step 1 activity:Rh103m1",
+      "step 1 activity:Ru103",
+      "step 1 activity:Ru97",
+      "step 1 activity:S37",
+      "step 1 activity:Sc44m1",
+      "step 1 activity:Sc45m1",
+      "step 1 activity:Sc46",
+      "step 1 activity:Sc47",
+      "step 1 activity:Sc48",
+      "step 1 activity:Sc49",
+      "step 1 activity:Sc50",
+      "step 1 activity:Sc50m1",
+      "step 1 activity:Si31",
+      "step 1 activity:Sr85",
+      "step 1 activity:Sr85m1",
+      "step 1 activity:Sr87m1",
+      "step 1 activity:Sr89",
+      "step 1 activity:Sr90",
+      "step 1 activity:Sr91",
+      "step 1 activity:Sr92",
+      "step 1 activity:Tc102",
+      "step 1 activity:Tc97",
+      "step 1 activity:Tc97m1",
+      "step 1 activity:Tc98",
+      "step 1 activity:Ti45",
+      "step 1 activity:Ti51",
+      "step 1 activity:Ti52",
+      "step 1 activity:V48",
+      "step 1 activity:V53",
+      "step 1 activity:V54",
+      "step 1 activity:Y87",
+      "step 1 activity:Y87m1",
+      "step 1 activity:Y89m1",
+      "step 1 activity:Y90",
+      "step 1 activity:Y90m1",
+      "step 1 activity:Y91",
+      "step 1 activity:Y91m1",
+      "step 1 activity:Y92",
+      "step 1 activity:Y93",
+      "step 1 activity:Y93m1",
+      "step 1 activity:Y94",
+      "step 1 activity:Y95",
+      "step 1 activity:Zn63",
+      "step 1 activity:Zn65",
+      "step 1 activity:Zr87",
+      "step 1 activity:Zr90m1",
+      "step 2 activity:Al26",
+      "step 2 activity:Al30",
+      "step 2 activity:Ar39",
+      "step 2 activity:B12",
+      "step 2 activity:B13",
+      "step 2 activity:Ca41",
+      "step 2 activity:Ca45",
+      "step 2 activity:Ca47",
+      "step 2 activity:Ca48",
+      "step 2 activity:Cl36",
+      "step 2 activity:Co60m1",
+      "step 2 activity:Co62",
+      "step 2 activity:Co63",
+      "step 2 activity:Cr56",
+      "step 2 activity:Cu64",
+      "step 2 activity:Cu67",
+      "step 2 activity:Fe62",
+      "step 2 activity:Kr85",
+      "step 2 activity:Kr85m1",
+      "step 2 activity:Li8",
+      "step 2 activity:Mn52",
+      "step 2 activity:Mn56",
+      "step 2 activity:Mn59",
+      "step 2 activity:Mo91m1",
+      "step 2 activity:Mo99",
+      "step 2 activity:Na22",
+      "step 2 activity:Na24",
+      "step 2 activity:Na26",
+      "step 2 activity:Nb100",
+      "step 2 activity:Nb100m1",
+      "step 2 activity:Nb90",
+      "step 2 activity:Nb92m1",
+      "step 2 activity:Nb94m1",
+      "step 2 activity:Nb95m1",
+      "step 2 activity:Nb96",
+      "step 2 activity:Nb98",
+      "step 2 activity:Nb99m1",
+      "step 2 activity:Ne23",
+      "step 2 activity:Ni56",
+      "step 2 activity:Ni65",
+      "step 2 activity:P34",
+      "step 2 activity:Rb84",
+      "step 2 activity:Rb86",
+      "step 2 activity:Rb86m1",
+      "step 2 activity:Rb87",
+      "step 2 activity:Rh102",
+      "step 2 activity:Rh102m1",
+      "step 2 activity:Rh103m1",
+      "step 2 activity:Ru103",
+      "step 2 activity:Ru97",
+      "step 2 activity:Sc45m1",
+      "step 2 activity:Sc46",
+      "step 2 activity:Sc47",
+      "step 2 activity:Sc48",
+      "step 2 activity:Si31",
+      "step 2 activity:Si33",
+      "step 2 activity:Sr85",
+      "step 2 activity:Sr87m1",
+      "step 2 activity:Sr89",
+      "step 2 activity:Sr90",
+      "step 2 activity:Sr92",
+      "step 2 activity:Tc100",
+      "step 2 activity:Tc97",
+      "step 2 activity:Tc97m1",
+      "step 2 activity:Tc98",
+      "step 2 activity:Tc99m1",
+      "step 2 activity:Ti45",
+      "step 2 activity:Ti51",
+      "step 2 activity:Ti52",
+      "step 2 activity:V48",
+      "step 2 activity:V52",
+      "step 2 activity:V54",
+      "step 2 activity:Y87",
+      "step 2 activity:Y87m1",
+      "step 2 activity:Y89m1",
+      "step 2 activity:Y90",
+      "step 2 activity:Y90m1",
+      "step 2 activity:Y91",
+      "step 2 activity:Y92",
+      "step 2 activity:Y93",
+      "step 2 activity:Y93m1",
+      "step 2 activity:Y95",
+      "step 2 activity:Zn65",
+      "step 2 activity:Zr89",
+      "step 2 activity:Zr90m1",
+      "step 2 activity:Zr98"
+     ],
+     "first_failure": null,
+     "p201_list_ratio_worst": 5.739378276108862e-07,
+     "pass": true,
+     "worst_effect_ratio": 3.621677766851312e-15
+    },
+    "C": {
+     "bands": 40,
+     "below_floor": [
+      "step 6 activity:Mn56",
+      "step 7 activity:Mn56"
+     ],
+     "first_failure": null,
+     "p201_list_ratio_worst": 3.182376860516246e-09,
+     "pass": true,
+     "worst_effect_ratio": 6.528999435191674e-15
+    },
+    "D": {
+     "bands": 20,
+     "below_floor": [
+      "step 3 activity:Mn56"
+     ],
+     "first_failure": null,
+     "p201_list_ratio_worst": 3.3564448447594166e-09,
+     "pass": true,
+     "worst_effect_ratio": 2.4800838807161665e-15
+    },
+    "E": {
+     "bands": 15,
+     "below_floor": [
+      "step 2 activity:Mn56"
+     ],
+     "first_failure": null,
+     "p201_list_ratio_worst": 6.364753648114331e-10,
+     "pass": true,
+     "worst_effect_ratio": 9.485339389893936e-16
+    },
+    "F": {
+     "bands": 12,
+     "below_floor": [],
+     "first_failure": null,
+     "p201_list_ratio_worst": 1.4227190997463484e-15,
+     "pass": true,
+     "worst_effect_ratio": 2.633691028510901e-15
+    },
+    "G": {
+     "bands": 15,
+     "below_floor": [
+      "step 2 activity:Mn56"
+     ],
+     "first_failure": null,
+     "p201_list_ratio_worst": 1.1447009756356429e-15,
+     "pass": true,
+     "worst_effect_ratio": 8.964207548272858e-16
+    }
+   },
+   "worst_effect_ratio": 6.528999435191674e-15
+  },
+  "G6": {
+   "first_failure": "B: step 1 activity:Co62m1: /flux_fully_correlated_bound: 5.606602104455909e-17 and 5.606601957783597e-17",
+   "pass": false,
+   "problems": {
+    "A": {
+     "bands": 15,
+     "count_differences": 0,
+     "first_failure": null,
+     "pass": true,
+     "worst_excess": 0.0034353336427412774
+    },
+    "B": {
+     "bands": 475,
+     "count_differences": 28,
+     "first_failure": "step 1 activity:Co62m1: /flux_fully_correlated_bound: 5.606602104455909e-17 and 5.606601957783597e-17",
+     "pass": false,
+     "worst_excess": 686587296.6026933
+    },
+    "C": {
+     "bands": 40,
+     "count_differences": 0,
+     "first_failure": "step 6 activity:Mn56: /design/top_reactions/8/share_of_total: 3.3042677934649645e-18 and 3.3042267462623957e-18",
+     "pass": false,
+     "worst_excess": 37.018366552425825
+    },
+    "D": {
+     "bands": 20,
+     "count_differences": 0,
+     "first_failure": null,
+     "pass": true,
+     "worst_excess": 0.00839632884130867
+    },
+    "E": {
+     "bands": 15,
+     "count_differences": 0,
+     "first_failure": null,
+     "pass": true,
+     "worst_excess": 0.00011590783642533095
+    },
+    "F": {
+     "bands": 12,
+     "count_differences": 0,
+     "first_failure": null,
+     "pass": true,
+     "worst_excess": 3.241266445563362e-07
+    },
+    "G": {
+     "bands": 15,
+     "count_differences": 0,
+     "first_failure": null,
+     "pass": true,
+     "worst_excess": 0.0034353336427412774
+    }
+   },
+   "worst_excess": 686587296.6026933
+  },
+  "G7": {
+   "first_failure": null,
+   "pass": true,
+   "problems": {
+    "A": {
+     "chosen": "adjoint",
+     "expected": "adjoint",
+     "pass": true,
+     "problem": "A",
+     "responses_listed": 5,
+     "steps": 3,
+     "tangents": 14002,
+     "tracked_states": 283
+    },
+    "B": {
+     "chosen": "adjoint",
+     "expected": "adjoint",
+     "pass": true,
+     "problem": "B",
+     "responses_listed": null,
+     "steps": 3,
+     "tangents": 14002,
+     "tracked_states": 283
+    },
+    "C": {
+     "chosen": "adjoint",
+     "expected": "adjoint",
+     "pass": true,
+     "problem": "C",
+     "responses_listed": 5,
+     "steps": 8,
+     "tangents": 14184,
+     "tracked_states": 286
+    },
+    "D": {
+     "chosen": "adjoint",
+     "expected": "adjoint",
+     "pass": true,
+     "problem": "D",
+     "responses_listed": 5,
+     "steps": 4,
+     "tangents": 14002,
+     "tracked_states": 284
+    },
+    "E": {
+     "chosen": "adjoint",
+     "expected": "adjoint",
+     "pass": true,
+     "problem": "E",
+     "responses_listed": 5,
+     "steps": 3,
+     "tangents": 31706,
+     "tracked_states": 324
+    },
+    "F": {
+     "chosen": "adjoint",
+     "expected": "adjoint",
+     "pass": true,
+     "problem": "F",
+     "responses_listed": 4,
+     "steps": 3,
+     "tangents": 53075,
+     "tracked_states": 1219
+    },
+    "G": {
+     "chosen": "adjoint",
+     "expected": "adjoint",
+     "pass": true,
+     "problem": "G",
+     "responses_listed": 5,
+     "steps": 3,
+     "tangents": 551,
+     "tracked_states": 283
+    }
+   }
+  },
+  "G8": {
+   "first_failure": null,
+   "median_adjoint_s": 7.0199599280022085,
+   "median_forward_s": 38.358580809959676,
+   "pass": true,
+   "ratio": 5.464216491742288,
+   "threshold": 4.0
+  },
+  "G9": {
+   "first_failure": null,
+   "limit_kb": 1268169.0,
+   "max_adjoint_kb": 1176188,
+   "min_forward_kb": 1207780,
+   "pass": true,
+   "ratio": 0.9738429184122936
+  }
+ },
+ "observations": {
+  "A": {
+   "bands": 15,
+   "chosen": "adjoint",
+   "complete_after": 0,
+   "complete_before": 0,
+   "expected": "adjoint",
+   "peak_rss_kb": {
+    "adjoint": 1169296,
+    "auto": 1169224,
+    "base": 1210100,
+    "forward": 1208524
+   },
+   "total_parameters_after": 1875,
+   "total_parameters_before": 95031,
+   "wall_s": {
+    "adjoint": 14.962242475012317,
+    "auto": 14.848555736010894,
+    "base": 75.74177958798828,
+    "forward": 68.81352549500298
+   }
+  },
+  "A_timing": {
+   "adjoint": {
+    "peak_rss_kb": [
+     1176188,
+     1176188,
+     1176188
+    ],
+    "wall_s": [
+     7.0199599280022085,
+     6.972460735007189,
+     7.169651472009718
+    ]
+   },
+   "forward": {
+    "peak_rss_kb": [
+     1207780,
+     1208100,
+     1208252
+    ],
+    "wall_s": [
+     38.27005760400789,
+     38.358580809959676,
+     38.74883742799284
+    ]
+   }
+  },
+  "B": {
+   "bands": 475,
+   "chosen": "adjoint",
+   "complete_after": 22,
+   "complete_before": 0,
+   "expected": "adjoint",
+   "peak_rss_kb": {
+    "adjoint": 2358760,
+    "auto": 2358240,
+    "base": 2381636,
+    "forward": 2380716
+   },
+   "total_parameters_after": 36962,
+   "total_parameters_before": 2715117,
+   "wall_s": {
+    "adjoint": 43.81863183301175,
+    "auto": 46.315470430010464,
+    "base": 494.98686873499537,
+    "forward": 498.56694619200425
+   }
+  },
+  "C": {
+   "bands": 40,
+   "chosen": "adjoint",
+   "complete_after": 1,
+   "complete_before": 1,
+   "expected": "adjoint",
+   "peak_rss_kb": {
+    "adjoint": 1394888,
+    "auto": 1396008,
+    "base": 1425456,
+    "forward": 1425084
+   },
+   "total_parameters_after": 4988,
+   "total_parameters_before": 251718,
+   "wall_s": {
+    "adjoint": 18.391501306032296,
+    "auto": 19.6101026450051,
+    "base": 197.0388951000059,
+    "forward": 188.2942673729849
+   }
+  },
+  "D": {
+   "bands": 20,
+   "chosen": "adjoint",
+   "complete_after": 0,
+   "complete_before": 0,
+   "expected": "adjoint",
+   "peak_rss_kb": {
+    "adjoint": 1177464,
+    "auto": 1177096,
+    "base": 1222916,
+    "forward": 1222504
+   },
+   "total_parameters_after": 2667,
+   "total_parameters_before": 126708,
+   "wall_s": {
+    "adjoint": 12.210487062984612,
+    "auto": 13.861037774011493,
+    "base": 79.4476871379884,
+    "forward": 76.42214386700653
+   }
+  },
+  "E": {
+   "bands": 15,
+   "chosen": "adjoint",
+   "complete_after": 0,
+   "complete_before": 0,
+   "expected": "adjoint",
+   "peak_rss_kb": {
+    "adjoint": 1567068,
+    "auto": 1566516,
+    "base": 1694784,
+    "forward": 1693332
+   },
+   "total_parameters_after": 2196,
+   "total_parameters_before": 235908,
+   "wall_s": {
+    "adjoint": 12.227622508013155,
+    "auto": 12.03037981101079,
+    "base": 369.266111075005,
+    "forward": 256.3523266070406
+   }
+  },
+  "F": {
+   "bands": 12,
+   "chosen": "adjoint",
+   "complete_after": 0,
+   "complete_before": 0,
+   "expected": "adjoint",
+   "peak_rss_kb": {
+    "adjoint": 2332352,
+    "auto": 2331736,
+    "base": 2920836,
+    "forward": 2920164
+   },
+   "total_parameters_after": 1437,
+   "total_parameters_before": 543270,
+   "wall_s": {
+    "adjoint": 12.684231144026853,
+    "auto": 12.789079689013306,
+    "base": 3150.5355823549908,
+    "forward": 3022.5443414720357
+   }
+  },
+  "G": {
+   "bands": 15,
+   "chosen": "adjoint",
+   "complete_after": 15,
+   "complete_before": 15,
+   "expected": "adjoint",
+   "peak_rss_kb": {
+    "adjoint": 1176188,
+    "auto": 1176188,
+    "base": 1176188,
+    "forward": 1176188
+   },
+   "total_parameters_after": 0,
+   "total_parameters_before": 0,
+   "wall_s": {
+    "adjoint": 1.8054412640049122,
+    "auto": 1.755455136008095,
+    "base": 3.060365715995431,
+    "forward": 2.9577383910072967
+   }
+  }
+ },
+ "record_sha256": "60fa387616ac0e94e4fc24414b293467cf51756cc387be55cff2e9a4077ec642",
+ "schema": "actinv-p202-verdict-1",
+ "verdict": "P202-FAIL"
+}

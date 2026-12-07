@@ -15,7 +15,7 @@ a5fdde37c08ded4e5cb97be9c642ae0d170af19f6b1b826792a31f4d5acbcefb  ./.github/work
 97e9bc323f546040e0f2d2bc3a227ae0ef41b845c576e5f71429317a3d3940b3  ./.github/workflows/web.yml
 79e13422a5e89cdf3e37984d7faa609cdd0bd1eaf8972c12dbff9fe175bf720e  ./.gitignore
 8ccd7b7b17eaeef02fa8ebc3bfd8d2e910657af0ebe39fcbf742e1f2bc7ded37  ./AGENTS.md
-9c56d5cfbc9910704b7be0f4548280682446426293d626083e83d432f1983c3a  ./CHANGELOG.md
+2af2977607dae0c94aadf8d0b2d6233ebdf94f2a48542f89a5521631ede8f00d  ./CHANGELOG.md
 fcf4c9f02aef7a3e784a2927d571f78b52e98ddc644748d4b57235e424e8ac89  ./COMPETITIVE_BENCHMARK.md
 fd594656f3c0c0947caee6bac6c6b39b89a200c98fb6037472081cfbcf10ce56  ./CONTRIBUTING.md
 8fa2630b0f5a9a72c6df1902125fa2fc4f29c1698f7fa0af43e0c902c9d81ed6  ./Cargo.lock
@@ -1246,8 +1246,8 @@ d15e2b577a7696e1acfb5e9663f7096158232b2462aa59bccf7b1fe29f5a455c  ./crates/actin
 5e3a451d308c532b276cb0dee7caf02f7015c11438fa2cdcd0dabd213ff94d3c  ./crates/actinv-core/src/reverse.rs
 9f214d70cd1fdb4be1603f203f3107e7b916bc342fe3a678d88158d8cffff760  ./crates/actinv-core/src/run.rs
 d11ec724782edd67d9a1f87aeda320b18108e8618fa376980378a229151cbc6b  ./crates/actinv-core/src/run/activation_library.rs
-b9c457788273d29215092f24e1017997d276febb523d9a26f793ccbf3af46d20  ./crates/actinv-core/src/run/adjoint.rs
-d7e5b9e733d037948053e947461b9fefee2a42eacead106b243fd2785df17486  ./crates/actinv-core/src/run/adjoint_tests.rs
+819c71ac5a8c4bc8f9d6b292bdbabcdc046a1f6c7b087f00392270779fc6d087  ./crates/actinv-core/src/run/adjoint.rs
+3b51549a88608c02b17252f79fdf9ae9bb35b3b0b645f21e446f2d7cafaa7b6f  ./crates/actinv-core/src/run/adjoint_tests.rs
 8d53aeb0f8db1f47cde1024793164b3863a3b03f54a38e2f114ba6264dba347e  ./crates/actinv-core/src/run/cache.rs
 ae79f900f3ed1e8aa84a3485d1d4b4fd960b31cf64e66d9cffbf9a3bc7ecc8d9  ./crates/actinv-core/src/run/certificate_blocks.rs
 7dd8ce455130f06f2cffa6a3b3424bbca806b8e605d48cc0b513599b215b245e  ./crates/actinv-core/src/run/collapse_context.rs
@@ -1697,7 +1697,7 @@ f3dbeb663cfd7ceaab4ce2fd3bf7dad57c2d522c6a46e88abc4c8572dc1d41db  ./docs/guide/p
 6b827c7dfc13e20fc0f2e663472859ce2b9779179b56b4ef49b2df29f2629ae6  ./docs/guide/quick-start.md
 4952d14e4f62e032bd18fdac44120e457c2015a2ebf259afa0eab5f2fcf71e2c  ./docs/guide/releases.md
 df538569c15135d41ea9af2374e80c37103f28fa0f8b3df1f65dc4b29ef66cf7  ./docs/guide/results.md
-2b9b9f9f16f2ffe3225140bdbf4f965c833c86c15eafad99375869de4171e714  ./docs/guide/specification.md
+757bf239ac2bb5d060f4196ebc45662fc65c1e71c8469d324b8dfaf09ccc3ed0  ./docs/guide/specification.md
 4c9d53ead637d2bdc27586ca7cd18e737cee9212ac3c58cc56707679d2daa5da  ./docs/guide/studies.md
 2469eb0f22bf437121f5edcb75a448c3b5553361f8e4cf881e22bdf6f53a4fd5  ./docs/guide/troubleshooting.md
 1512309644e274b297b0c1de1f80be6aef0be8702ff038db1f5add59fd05b833  ./docs/guide/unfold.md
@@ -1840,7 +1840,7 @@ f6723eefeb6f5cacef2e87a83cd53b078dd5ca2777b7400f48f6b49ddc7a07b4  ./examples/was
 cfd86c2c5ac15d76ec2358c6bd196a6362b46bcc889160c06439975dc5ae8f3a  ./interchange/INTERCHANGE.md
 057dd636e1814f93c0869d4839887ff28a361f5c845f24153c4e93cbee1918d1  ./interchange/actinv_core_adapter.py
 4c42c2d68d375681621d6d3828b6daab4e2fdfc37f23cacbfc3b5a1c3fd3beec  ./interchange/run_case.py
-17862da861540022c1fa52cc82972befaab54aa742d3ae63597d809525cd79f3  ./ledger.md
+82d13e79bea60984fe1664349e6adf620065cc29c2c88ea9772eb482f1ccae1e  ./ledger.md
 588e9f4f4ff74df627a1a15306214db678531d7334f2f6e95a1603eabd1f1c55  ./packaging/actinv.ico
 9897482011f194d9495fc80965177f0632ae4166917a7f240d80c0fc3c8fb83e  ./packaging/actinv.png
 be93fd3e3bf295ec7e2bf23765492499f4e45f7aa45766a5143d565c16712adc  ./packaging/conda-forge/SUBMIT.md
@@ -6480,6 +6480,8 @@ ff534099e9c544e69a52774383a0f5eef037e92ff55722bede40ee02bafb3a19  ./results/p19_
 64871736194ecc3a0a405c5a057eed248a6236f7968e0acea0ef623a4ccac624  ./results/p201_record.json
 324ce9f89702d563e41229d49233b28d352ddc96da7cb985a834f9a2dd9a5db6  ./results/p201a_record.json
 2f923af77ff0bc0de860e12020004083df2640642117d9081fb0045847497b45  ./results/p201a_verdict.json
+60fa387616ac0e94e4fc24414b293467cf51756cc387be55cff2e9a4077ec642  ./results/p202_record.json
+f8a71586e6f262e5d3cc79712704bb7b5e6ce58b5c3551f610ebc64cf4cbbd64  ./results/p202_verdict.json
 edba6db1b41d0f0049fc237348cf0d95aea04d6e345ca017f3c0183e94f37b08  ./results/p20_closure_check.json
 09b401d2fd1fdcebb2c76d095c73a16868a3437058315230a22c9979a1da88cb  ./results/p21_closure_check.json
 a243706b0fb7d404acea3537707a5b2dba7f77bedc8374e700789e52042f6f10  ./results/p22_closure_check.json

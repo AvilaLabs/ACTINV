@@ -7075,3 +7075,25 @@ is within 1.05. G3 and G4 fail, so this is P201's one repair round and P201 fail
       paths differ.
   - Twenty-three CI controls that read bands or sensitivities, all exiting 0 on the candidate.
   - None of P202's scored runs.
+
+## Entry 405 — P202 verdict: P202-FAIL on G6; auto takes the forward method again (2026-12-07)
+
+The evidence run came from the registration commit `4f0d948b` (record `results/p202_record.json`, 34 runs, 2.5 h of
+solver time in the bounded scope). `controls/check_p202.py` wrote `results/p202_verdict.json`: G1–G5 and G7–G10
+pass, G6 fails, so **P202-FAIL**. G11 is moot.
+- **The rule holds (G1–G3).** Outside the counts, no number moved. Over the seven problems the bands count 50,125
+  parameters instead of 3,967,752, and 38 bands are complete instead of 16 (B: 22 instead of 0).
+- **The adjoint (G4, G5, G7–G9).** Sensitivity effects agree to 6.5e-15 of each response, the worst in any band.
+  `auto` takes the adjoint wherever the rule says it should, and its results equal the adjoint's. On A the adjoint
+  is 5.46 times faster (38.4 s forward, 7.0 s adjoint, medians of three) and uses 0.97 of the forward run's memory.
+- **G6 fails on roundoff.** The first failure is B, step 1, `activity:Co62m1`: its `flux_fully_correlated_bound`
+  is 5.606602104e-17 in one method and 5.606601958e-17 in the other, 2.6e-8 apart against an allowance of 1e-8. C
+  fails the same way on Mn-56 at step 6, on a `design` table share of 3.3e-18. Co-62m holds 6.8e-12 atoms/g there,
+  against a numerical floor of 1.4e6 atoms/g. P201's band gate (its G4) counted bands below the floor and did not
+  compare them, but P202's G6 calls `compare_band` on every band. The protocol says G6 is P201's G4, so the checker
+  is stricter than the protocol's text. Under the registered checker this is still a fail.
+- **Consequence.** As the protocol requires, `AUTO_TAKES_ADJOINT` is `false` again in this commit, and a unit test
+  pins `auto` to the forward method's bands. The counting rule stays: it is not the adjoint, and G1–G3 qualify it.
+  The handbook and CHANGELOG say so. No sentence of P202 may be used.
+- **Next.** P202's one repair round: an amendment whose G6 counts below-floor activity bands instead of comparing
+  them, as P201's G4 did, followed by a fresh run.
