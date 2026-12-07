@@ -396,6 +396,10 @@ components plus every activity reported at that step. `confidence_level` default
 between zero and one. `require_complete` defaults to `false`; when true, an active activation row without a valid
 MF=33 self-covariance — or a nonzero-sensitivity parameter in any requested channel without uncertainty data —
 fails rather than returning a partial band.
+`sensitivity_method` chooses how the first-order band is propagated: `forward` carries one tangent per parameter through
+every step, `adjoint` runs one backward sweep per requested response, and `auto` (the default) picks whichever needs fewer
+linear solves. The two agree to solver precision. Power-driven steps always use `forward`, and an explicit `adjoint`
+refuses them. Leave it unset unless a run is slow with many parameters and few responses.
 
 `channels` is optional and accepts `"cross_section_mf33"` (the implicit default), `"decay_constants"`,
 `"fission_yields"` and `"flux"`. When omitted, only the MF=33 cross-section channel is evaluated and the channel

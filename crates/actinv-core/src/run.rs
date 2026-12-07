@@ -2,6 +2,7 @@
 //! spec -> result. The CLI, the Python API and the test harness all call this one path.
 use crate::chain::{self, RateLedger};
 use crate::cram::{step as cram_step, step_with_tangents, Cram};
+use crate::cram_adjoint::step_adjoint;
 use crate::damage::{DamageStepOut, PreparedDamageTable, RecoilCumulative};
 use crate::depletion::{DepletionTracker, LossCovariance, Tracked};
 use crate::fission_count::{self, FissionStepOut};
@@ -15,8 +16,8 @@ use crate::sparse::Csc;
 use crate::spec::{
     DamageOptions, DecayRef, FissionYieldOptions, HashedFileRef, KermaOptions, LibraryRef,
     MissingSpectra, PhotonOptions, PhysicalInputs, PhysicalStep, Projectile, RadiologicalOptions,
-    SelfShieldingOptions, Spec, Spectrum, SpontaneousFissionOptions, StepLibrary,
-    UncertaintyOptions,
+    SelfShieldingOptions, SensitivityMethod, Spec, Spectrum, SpontaneousFissionOptions,
+    StepLibrary, UncertaintyOptions,
 };
 use crate::summary::{self, StateAtoms, StepSummary};
 use crate::uncertainty::{
@@ -40,6 +41,7 @@ use std::io::Read;
 use std::sync::{Mutex, OnceLock};
 
 mod activation_library;
+mod adjoint;
 mod cache;
 mod certificate_blocks;
 mod collapse_context;
@@ -94,6 +96,7 @@ pub(crate) use self::run_result::name_of;
 pub use self::run_result::{GasOut, GasSpecies, Heat, NuclideOut, Pathway, RunResult, StepOut};
 
 use self::activation_library::*;
+use self::adjoint::*;
 use self::data_files::*;
 use self::design_report::*;
 use self::prepared_run::*;
@@ -234,6 +237,8 @@ pub fn run(spec: &Spec, entry_point: &str) -> Result<RunResult, String> {
     run_with_cache(spec, entry_point, &mut PreparedCache::new())
 }
 
+#[cfg(test)]
+mod adjoint_tests;
 #[cfg(test)]
 mod depletion_prepared_tests;
 #[cfg(test)]

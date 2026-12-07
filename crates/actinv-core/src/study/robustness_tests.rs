@@ -425,6 +425,7 @@ fn prepared_signature_tracks_compatible_fields() {
         unmodeled_relative: None,
         unmodeled_table: None,
         unmodeled_evalspread: None,
+        sensitivity_method: Default::default(),
         restrict_tangents_to_covered: false,
     });
     assert_ne!(prepared_signature(&spec2), sig0);

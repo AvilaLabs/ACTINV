@@ -163,6 +163,73 @@ pub(super) fn tangent_value(
     value
 }
 
+/// The (subspace index, weight) pairs with `tangent_value(t) == sum(weight * t[index])`.
+/// Rounding differs from `tangent_value` only in the order of the products.
+pub(super) fn response_weights(
+    response: &str,
+    keep: &[usize],
+    positions: &[usize],
+    chain: &chain::Chain,
+    nuclides: &HashMap<(i32, i32), decay::Nuclide>,
+) -> Vec<(usize, f64)> {
+    if let Some(name) = response.strip_prefix("activity:") {
+        return chain
+            .keys
+            .iter()
+            .position(|key| name_of(key.0, key.1) == name)
+            .and_then(|global| {
+                let subspace = positions[global];
+                (subspace != usize::MAX).then_some((global, subspace))
+            })
+            .map(|(global, subspace)| {
+                let lambda = nuclides
+                    .get(&chain.keys[global])
+                    .map(|nu| nu.lambda())
+                    .unwrap_or(chain.lambda[global]);
+                vec![(subspace, lambda)]
+            })
+            .unwrap_or_default();
+    }
+    if response == "activity.total" {
+        let mut weights = Vec::new();
+        for (subspace, &global) in keep.iter().enumerate() {
+            if global == chain.leak || global == chain.unit {
+                continue;
+            }
+            let lambda = nuclides
+                .get(&chain.keys[global])
+                .map(|nu| nu.lambda())
+                .unwrap_or(chain.lambda[global]);
+            weights.push((subspace, lambda));
+        }
+        return weights;
+    }
+    let component = match response {
+        "heat.total" => 0,
+        "heat.alpha" => 1,
+        "heat.beta" => 2,
+        "heat.gamma" => 3,
+        _ => unreachable!("validated response selector"),
+    };
+    let mut weights = Vec::new();
+    for (subspace, &global) in keep.iter().enumerate() {
+        if global == chain.leak || global == chain.unit {
+            continue;
+        }
+        let Some(nuclide) = chain.keys.get(global).and_then(|key| nuclides.get(key)) else {
+            continue;
+        };
+        let energy = match component {
+            1 => nuclide.e_heavy(),
+            2 => nuclide.e_light(),
+            3 => nuclide.e_em(),
+            _ => nuclide.e_heavy() + nuclide.e_light() + nuclide.e_em(),
+        };
+        weights.push((subspace, nuclide.lambda() * energy * EV));
+    }
+    weights
+}
+
 /// P50 value-of-information table (protocol ACTINV-P50): rank each covered
 /// uncertainty parameter by its share of this response's propagated variance.
 /// MF=33 shares use the full collapsed covariance (`s_i·(Σ·s)_i`, negative

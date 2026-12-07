@@ -81,6 +81,10 @@ impl PreparedRun {
                 ledger["uncertainty"]["tangents_integrated"] = runtime.tangents.len().into();
                 ledger["uncertainty"]["per_parameter_sensitivities"] = "covered_rows_only".into();
             }
+            if runtime.adjoint {
+                // Only emitted when the reverse sweep ran — forward ledgers keep their bytes.
+                ledger["uncertainty"]["sensitivity_method"] = "adjoint".into();
+            }
         }
     }
 }

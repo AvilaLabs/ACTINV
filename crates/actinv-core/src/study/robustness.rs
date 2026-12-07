@@ -537,6 +537,7 @@ fn evaluate_robustness_inner(
                 unmodeled_relative: None,
                 unmodeled_table: None,
                 unmodeled_evalspread: None,
+                sensitivity_method: Default::default(),
                 // The comparison consumes only response stds — a covered
                 // contraction — so uncovered tangents never enter; on wide
                 // fission chains this drops the tangent solve ~150x.

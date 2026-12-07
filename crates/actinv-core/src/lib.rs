@@ -32,6 +32,7 @@ pub mod clock;
     reason = "byte-identical to the solver source the fusion-isotope-001 receipt hashes (results/fusion-isotope-001); edit only with a re-seated receipt"
 )]
 pub mod cram;
+pub mod cram_adjoint;
 pub mod cram_coeffs;
 pub mod damage;
 pub mod depletion;
@@ -72,6 +73,7 @@ pub mod source_adapter;
 pub mod sparse;
 #[cfg(test)]
 mod sparse_tests;
+mod sparse_transpose;
 pub mod spec;
 pub mod study;
 pub mod summary;

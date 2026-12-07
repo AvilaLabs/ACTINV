@@ -322,6 +322,9 @@ pub(super) struct UncertaintyRuntime {
     pub(super) excluded_blocks: Vec<covariance::ExcludedBlock>,
     pub(super) normal_multiplier: f64,
     pub(super) alternate_y: Vec<f64>,
+    /// Set by the schedule solve when the band is propagated by the reverse sweep; the tangent
+    /// vectors are then emptied (their count stays in `tangents.len()`).
+    pub(super) adjoint: bool,
 }
 
 impl PreparedRun {

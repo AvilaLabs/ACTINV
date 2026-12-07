@@ -106,6 +106,24 @@ impl PreparedRun {
                 16
             })
         });
+        // Reverse-mode propagation: the forward pass records a tape and defers each step's band;
+        // the sweep after the loop produces the sensitivities. Power-driven steps cannot combine
+        // with uncertainty (spec validation), so no step here is power-driven.
+        let adjoint_mode = match (uncertainty_runtime.as_mut(), &spec.uncertainty) {
+            (Some(runtime), Some(options)) => {
+                let chosen = use_adjoint(options, runtime, sched.len(), m);
+                runtime.adjoint = chosen;
+                if chosen {
+                    for tangent in &mut runtime.tangents {
+                        *tangent = Vec::new();
+                    }
+                }
+                chosen
+            }
+            _ => false,
+        };
+        let mut tapes: Vec<StepTape> = Vec::new();
+        let mut deferred: Vec<DeferredBand> = Vec::new();
         let want_photons = spec
             .options
             .outputs
@@ -195,6 +213,8 @@ impl PreparedRun {
             .collect();
         for (si, schedule_step) in sched.iter().enumerate() {
             let dt = schedule_step.duration();
+            let mut step_partitions: Vec<(Vec<usize>, usize, f64)> = Vec::new();
+            let mut clipped_indices: Vec<usize> = Vec::new();
             let scheduled_fl = schedule_step.multiplier();
             // ---- PARTITION (P124, FISPACT-II section 4.54): an instantaneous split before the
             // step evolves. Each named element keeps the stated fraction of its atoms in every
@@ -219,8 +239,12 @@ impl PreparedRun {
                         }
                     }
                     if let Some(runtime) = uncertainty_runtime.as_mut() {
-                        for tangent in &mut runtime.tangents {
-                            partition_move(tangent, &members, sink_position, kept);
+                        if adjoint_mode {
+                            step_partitions.push((members.clone(), sink_position, kept));
+                        } else {
+                            for tangent in &mut runtime.tangents {
+                                partition_move(tangent, &members, sink_position, kept);
+                            }
                         }
                         partition_move(&mut runtime.alternate_y, &members, sink_position, kept);
                     }
@@ -401,23 +425,41 @@ impl PreparedRun {
                         Some(_) => 0.0,
                     })
                     .collect();
-                if std::env::var_os("ACTINV_TRACE").is_some() {
-                    eprintln!("ACTINV_TRACE step={si} tangent_step_start");
+                if adjoint_mode {
+                    if std::env::var_os("ACTINV_TRACE").is_some() {
+                        eprintln!("ACTINV_TRACE step={si} adjoint_tape_step_start");
+                    }
+                    tapes.push(StepTape {
+                        matrix: a.clone(),
+                        start: y.clone(),
+                        dt: dt.get(),
+                        direction_scales,
+                        partitions: std::mem::take(&mut step_partitions),
+                        clipped: Vec::new(),
+                    });
+                    y = cram_step(&a, &y, dt.get(), c)?.0;
+                    if std::env::var_os("ACTINV_TRACE").is_some() {
+                        eprintln!("ACTINV_TRACE step={si} adjoint_tape_step_done");
+                    }
+                } else {
+                    if std::env::var_os("ACTINV_TRACE").is_some() {
+                        eprintln!("ACTINV_TRACE step={si} tangent_step_start");
+                    }
+                    let tangent_step = step_with_tangents(
+                        &a,
+                        &y,
+                        &runtime.tangents,
+                        &runtime.directions,
+                        &direction_scales,
+                        dt.get(),
+                        c,
+                    )?;
+                    if std::env::var_os("ACTINV_TRACE").is_some() {
+                        eprintln!("ACTINV_TRACE step={si} tangent_step_done");
+                    }
+                    y = tangent_step.state;
+                    runtime.tangents = tangent_step.tangents;
                 }
-                let tangent_step = step_with_tangents(
-                    &a,
-                    &y,
-                    &runtime.tangents,
-                    &runtime.directions,
-                    &direction_scales,
-                    dt.get(),
-                    c,
-                )?;
-                if std::env::var_os("ACTINV_TRACE").is_some() {
-                    eprintln!("ACTINV_TRACE step={si} tangent_step_done");
-                }
-                y = tangent_step.state;
-                runtime.tangents = tangent_step.tangents;
                 runtime.alternate_y = cram_step(
                     &a,
                     &runtime.alternate_y,
@@ -443,11 +485,18 @@ impl PreparedRun {
                     zeroed += -*v;
                     *v = 0.0;
                     if let Some(runtime) = uncertainty_runtime.as_mut() {
-                        for tangent in &mut runtime.tangents {
-                            tangent[k] = 0.0;
+                        if adjoint_mode {
+                            clipped_indices.push(k);
+                        } else {
+                            for tangent in &mut runtime.tangents {
+                                tangent[k] = 0.0;
+                            }
                         }
                     }
                 }
+            }
+            if let Some(tape) = tapes.get_mut(si).filter(|_| adjoint_mode) {
+                tape.clipped = std::mem::take(&mut clipped_indices);
             }
             if let Some(runtime) = uncertainty_runtime.as_mut() {
                 for (k, value) in runtime.alternate_y.iter_mut().enumerate() {
@@ -687,28 +736,40 @@ impl PreparedRun {
                         bulk_heat_split,
                         &bulk_activity,
                     );
-                    if std::env::var_os("ACTINV_TRACE").is_some() {
-                        eprintln!("ACTINV_TRACE step={si} unc_emit_start");
+                    if adjoint_mode {
+                        // the band is built after the backward sweep
+                        deferred.push(DeferredBand {
+                            options: options.clone(),
+                            nominal,
+                            alternate,
+                        });
+                        None
+                    } else {
+                        if std::env::var_os("ACTINV_TRACE").is_some() {
+                            eprintln!("ACTINV_TRACE step={si} unc_emit_start");
+                        }
+                        let context = ResponseContext {
+                            keep,
+                            positions: pos,
+                            chain: ch,
+                            nuclides,
+                        };
+                        let built = Some(
+                            build_step_uncertainty(
+                                runtime,
+                                options,
+                                &nominal,
+                                &alternate,
+                                &context,
+                                &|response| forward_compact(runtime, &context, response),
+                            )
+                            .map_err(|error| profiler.refuse(error))?,
+                        );
+                        if std::env::var_os("ACTINV_TRACE").is_some() {
+                            eprintln!("ACTINV_TRACE step={si} unc_emit_done");
+                        }
+                        built
                     }
-                    let built = Some(
-                        build_step_uncertainty(
-                            runtime,
-                            options,
-                            &nominal,
-                            &alternate,
-                            &ResponseContext {
-                                keep,
-                                positions: pos,
-                                chain: ch,
-                                nuclides,
-                            },
-                        )
-                        .map_err(|error| profiler.refuse(error))?,
-                    );
-                    if std::env::var_os("ACTINV_TRACE").is_some() {
-                        eprintln!("ACTINV_TRACE step={si} unc_emit_done");
-                    }
-                    built
                 }
                 (None, None) => None,
                 _ => return Err("uncertainty runtime state is inconsistent".into()),
@@ -923,6 +984,44 @@ impl PreparedRun {
                 kerma: kerma_out,
                 power: power_out,
             });
+        }
+        if adjoint_mode {
+            let runtime = uncertainty_runtime
+                .as_ref()
+                .ok_or("uncertainty runtime state is inconsistent")?;
+            let context = ResponseContext {
+                keep,
+                positions: pos,
+                chain: ch,
+                nuclides,
+            };
+            if std::env::var_os("ACTINV_TRACE").is_some() {
+                eprintln!("ACTINV_TRACE adjoint_sweep_start");
+            }
+            let mut compact = adjoint_sweep(runtime, &tapes, &deferred, &context, c)?;
+            if std::env::var_os("ACTINV_TRACE").is_some() {
+                eprintln!("ACTINV_TRACE adjoint_sweep_done");
+            }
+            for (si, (band, step)) in deferred.iter().zip(steps.iter_mut()).enumerate() {
+                let vectors = std::mem::take(&mut compact[si]);
+                if std::env::var_os("ACTINV_TRACE").is_some() {
+                    eprintln!("ACTINV_TRACE step={si} unc_emit_start");
+                }
+                step.uncertainty = Some(
+                    build_step_uncertainty(
+                        runtime,
+                        &band.options,
+                        &band.nominal,
+                        &band.alternate,
+                        &context,
+                        &|response| vectors[response].clone(),
+                    )
+                    .map_err(|error| profiler.refuse(error))?,
+                );
+                if std::env::var_os("ACTINV_TRACE").is_some() {
+                    eprintln!("ACTINV_TRACE step={si} unc_emit_done");
+                }
+            }
         }
         Ok(Solved {
             steps,

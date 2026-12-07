@@ -2,31 +2,43 @@
 //! covariance and report blocks.
 use super::*;
 
+/// The forward source of a response's compact sensitivity vector: each propagated tangent
+/// contracted with the response.
+pub(super) fn forward_compact(
+    runtime: &UncertaintyRuntime,
+    context: &ResponseContext<'_>,
+    response: &str,
+) -> Vec<f64> {
+    runtime
+        .tangents
+        .iter()
+        .map(|tangent| {
+            tangent_value(
+                tangent,
+                response,
+                context.keep,
+                context.positions,
+                context.chain,
+                context.nuclides,
+            )
+        })
+        .collect()
+}
+
+/// `compact_of` yields, per selected response, one value per propagated parameter.
 pub(super) fn build_step_uncertainty(
     runtime: &UncertaintyRuntime,
     options: &UncertaintyOptions,
     nominal: &ResponseSnapshot,
     alternate: &ResponseSnapshot,
     context: &ResponseContext<'_>,
+    compact_of: &dyn Fn(&str) -> Vec<f64>,
 ) -> Result<StepUncertainty, RunError> {
     let mut responses = BTreeMap::new();
     for response in selected_responses(options, nominal) {
         // Compact tangents -> dense parameter positions: uncovered
         // parameters (no propagated row) emit zero sensitivity.
-        let compact: Vec<f64> = runtime
-            .tangents
-            .iter()
-            .map(|tangent| {
-                tangent_value(
-                    tangent,
-                    &response,
-                    context.keep,
-                    context.positions,
-                    context.chain,
-                    context.nuclides,
-                )
-            })
-            .collect();
+        let compact: Vec<f64> = compact_of(&response);
         let mut values = vec![
             0.0;
             runtime.parameters.len()

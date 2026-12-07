@@ -68,6 +68,15 @@ pub struct UncertaintyOptions {
     /// `unmodeled_relative` and `unmodeled_table`.
     #[serde(default)]
     pub unmodeled_evalspread: Option<HashedFileRef>,
+    /// How the first-order band is propagated through the schedule. `forward`
+    /// integrates one tangent per parameter through every step; `adjoint`
+    /// sweeps backward once per requested response, which is cheaper when the
+    /// parameters outnumber the responses. Both give the same band to solver
+    /// precision. `auto` (default) picks the cheaper by solve count; power-driven
+    /// steps always use `forward`, and `adjoint` rejects them. Absent is the
+    /// default and is not serialized.
+    #[serde(default, skip_serializing_if = "SensitivityMethod::is_auto")]
+    pub sensitivity_method: SensitivityMethod,
     /// Internal: integrate tangents for covariance-covered cross-section
     /// parameters only. Response standard deviations are unchanged —
     /// uncovered parameters contribute nothing to the covered contraction —
@@ -77,6 +86,22 @@ pub struct UncertaintyOptions {
     /// Never serialized; never valid in a user spec.
     #[serde(skip)]
     pub restrict_tangents_to_covered: bool,
+}
+
+/// How an uncertainty band's sensitivities are computed (see `UncertaintyOptions::sensitivity_method`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SensitivityMethod {
+    #[default]
+    Auto,
+    Forward,
+    Adjoint,
+}
+
+impl SensitivityMethod {
+    fn is_auto(&self) -> bool {
+        *self == Self::Auto
+    }
 }
 
 /// A sha-bound reference to an `actinv-unmodeled-table-1` artifact.

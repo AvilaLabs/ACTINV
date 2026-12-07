@@ -480,6 +480,7 @@ impl PreparedRun {
                         options.confidence_level,
                     ),
                     alternate_y: y.clone(),
+                    adjoint: false,
                 })
             }
             (None, Some(options)) => {
@@ -522,6 +523,7 @@ impl PreparedRun {
                         options.confidence_level,
                     ),
                     alternate_y: y.clone(),
+                    adjoint: false,
                 })
             }
             (None, None) => None,

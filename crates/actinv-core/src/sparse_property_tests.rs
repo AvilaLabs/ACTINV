@@ -69,9 +69,9 @@ proptest! {
         let x = factors.solve_refined(&a, &b).expect("refined solve of a well-conditioned system");
         prop_assert_eq!(x.len(), n);
         let mut residual = b.clone();
-        for j in 0..n {
+        for (j, &xj) in x.iter().enumerate() {
             for p in a.colptr[j]..a.colptr[j + 1] {
-                residual[a.rowidx[p]] -= a.vals[p] * x[j];
+                residual[a.rowidx[p]] -= a.vals[p] * xj;
             }
         }
         let residual_norm = residual.iter().map(|v| v.norm_sqr()).sum::<f64>().sqrt();
