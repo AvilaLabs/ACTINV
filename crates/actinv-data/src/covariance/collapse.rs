@@ -18,12 +18,11 @@ fn state_share(row: f64, total: f64) -> Option<f64> {
 impl CovarianceLibrary {
     /// Per activation group, whether (target, MT)'s self-covariance has a positive variance anywhere over the group:
     /// the diagonal of a square relative or absolute block, or a short-range (LB=8/9) factor, on a covariance bin that
-    /// overlaps it. A rectangular self block's diagonal is not defined and adds nothing.
-    fn variance_reaches(&self, library: &Library, target: usize, mt: i32) -> Vec<bool> {
+    /// overlaps it. A rectangular self block's diagonal is not defined and adds nothing. `components` are the indices
+    /// of the self components of (target, MT), in stored order.
+    fn variance_reaches(&self, library: &Library, components: &[usize]) -> Vec<bool> {
         let mut reaches = vec![false; library.ngroups];
-        for component in self.components.iter().filter(|component| {
-            component.target == target && component.mt == mt && component.mt1 == mt
-        }) {
+        for component in components.iter().map(|&index| &self.components[index]) {
             let grid = &self.grids[component.row_grid];
             let bins = grid.len() - 1;
             let values = self.component_values(component);
@@ -46,14 +45,20 @@ impl CovarianceLibrary {
                     .map(|row| row.iter().map(|value| value * value).sum::<f64>() > 0.0)
                     .collect(),
             };
-            for (group, reached) in reaches.iter_mut().enumerate() {
-                if *reached {
-                    continue;
+            // Both grids are strictly increasing (`validate`), so group [low, high) and bin [lo, hi) overlap with
+            // positive width exactly when high > lo and low < hi: the groups a bin reaches are one contiguous run.
+            let bounds = &library.bounds;
+            for (bin, _) in positive
+                .iter()
+                .enumerate()
+                .filter(|(_, positive)| **positive)
+            {
+                let (lo, hi) = (grid[bin], grid[bin + 1]);
+                let first = bounds[1..].partition_point(|&high| high <= lo);
+                let last = bounds[..library.ngroups].partition_point(|&low| low < hi);
+                for reached in reaches.iter_mut().take(last).skip(first) {
+                    *reached = true;
                 }
-                let low = library.bounds[group];
-                let high = library.bounds[group + 1];
-                *reached = (0..bins)
-                    .any(|bin| positive[bin] && high.min(grid[bin + 1]) - low.max(grid[bin]) > 0.0);
             }
         }
         reaches
@@ -326,6 +331,7 @@ impl CovarianceLibrary {
         row_scale: &dyn Fn(usize, usize) -> f64,
     ) -> Result<SparseCollapsedCovariance, String> {
         self.validate()?;
+
         library.validate()?;
         if phis.is_empty() {
             return Err("covariance collapse requires at least one spectrum".into());
@@ -405,7 +411,18 @@ impl CovarianceLibrary {
                 });
             }
         }
+
         let base_rows = Self::base_rows(library);
+        // Each (target, MT)'s self components, in stored order, gathered in one pass.
+        let mut self_components: HashMap<(usize, i32), Vec<usize>> = HashMap::new();
+        for (index, component) in self.components.iter().enumerate() {
+            if component.mt == component.mt1 {
+                self_components
+                    .entry((component.target, component.mt))
+                    .or_default()
+                    .push(index);
+            }
+        }
         let mut reaches_by_key: HashMap<(usize, i32), Vec<bool>> = HashMap::new();
         let mut uncovered_rate_fraction = Vec::with_capacity(size);
         for (&row, &spectrum) in row_indices.iter().zip(&param_spectrum) {
@@ -413,7 +430,12 @@ impl CovarianceLibrary {
             let reaches = reaches_by_key
                 .entry((descriptor.target, descriptor.mt))
                 .or_insert_with(|| {
-                    self.variance_reaches(library, descriptor.target, descriptor.mt)
+                    self.variance_reaches(
+                        library,
+                        self_components
+                            .get(&(descriptor.target, descriptor.mt))
+                            .map_or(&[][..], Vec::as_slice),
+                    )
                 });
             let sigma = library.sigma(row);
             let base_sigma = base_rows
@@ -436,6 +458,7 @@ impl CovarianceLibrary {
             }
             uncovered_rate_fraction.push(if all > 0.0 { outside / all } else { 0.0 });
         }
+
         if totals.iter().all(|total| *total == 0.0) {
             return Ok(SparseCollapsedCovariance {
                 row_indices,
@@ -480,6 +503,7 @@ impl CovarianceLibrary {
             })
             .collect();
         let mut vector_cache = VectorCache::new();
+
         for component in &self.components {
             let Some(left_parameters) = by_key.get(&(component.target, component.mt)) else {
                 continue;
@@ -538,6 +562,7 @@ impl CovarianceLibrary {
                 }
             }
         }
+
         // Parameters of different targets are never coupled, so every pair across targets is exactly zero and the
         // largest asymmetry is the largest over each target's block.
         let mut maximum_asymmetry_barn2 = 0.0f64;
@@ -575,6 +600,7 @@ impl CovarianceLibrary {
         // contribution. Every block is diagnosed on the unmodified assembled
         // matrix, so a defective self block cascades into any joint block
         // that contains it. Excluded blocks contribute nothing.
+
         let mut by_target: BTreeMap<usize, Vec<i32>> = BTreeMap::new();
         for &(target, mt) in by_key.keys() {
             by_target.entry(target).or_default().push(mt);
@@ -632,6 +658,7 @@ impl CovarianceLibrary {
                 }
             }
         }
+
         // Apply exclusions after every block has been diagnosed on the
         // unmodified assembled matrix. A self-block exclusion zeroes the whole
         // principal submatrix; a cross-block exclusion zeroes only the cross
