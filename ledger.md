@@ -6899,3 +6899,24 @@ all in band fields: `mesh-banded` (Mn-52's band moves by 1e-14 relative; `uncove
 `clearance-mesh` (the same Mn-52 band, 1e-14), and `decide` (one design table's fourth reaction, at a variance share of
 1e-23). No nominal value moved. Reproduced locally with P199's two binaries. The work directories and the baseline
 worktree were deleted after the verdict.
+
+## Entry 395 — P200 registered: TENDL-2025's MF=32 resonance-range capture covariances, processed with NJOY ERRORR, in the default covariance sidecar (2026-12-06)
+
+`protocols/ACTINV-P200_PROTOCOL.md`, `scripts/mf32/errorr.py`, `controls/p200_harness.py` and
+`controls/check_p200.py` are sealed in `protocols/protocol_hash.txt`.
+- **Why.** The MF=33 band has no capture uncertainty in the resonance range: TENDL-2025 puts it in MF=32, which the
+  sidecar never read (P198 reports the gap). A bracket with 0.1 wt% europium has an Eu-152 band of 0.02%.
+- **What.** ERRORR on every evaluation with and without MF=32 (GitHub run 47671249572, 64 shards); the difference of
+  the MT=102 covariances, relative to ERRORR's group cross section, kept as a factor F. The shipped file drops 6
+  nuclides whose difference is not a covariance (negative share above 1e-3), removes groups above 100% relative
+  standard deviation (capture near 1e-7 b with MF=32 standard deviations near 0.1 b) and truncates each factor so every
+  group's standard deviation stays within 0.1%. A new sidecar component (`RelativeFactor`, LB 32) holds F;
+  `build-covariance --mf32-capture` appends the blocks to P188's sidecar, skipping the 13 capture reactions whose
+  covariance IRDFF-II supplies.
+- **Gates.** G2: 14 nuclides rerun locally reproduce the run's F Fᵀ to 1e-8, and ERRORR's group cross sections match
+  the library's within 1% in 98% of groups. G3: the candidate sidecar is P188's, unchanged, plus exactly the expected
+  blocks. G4: on P198's problems and a europium bracket, nominals and sensitivities bit-identical, bands only widen,
+  untouched bands bit-identical. G5: the added variance equals the checker's recomputation within 1e-9. G7 is CI.
+- **Seen.** Development ERRORR runs on five nuclides; the run's statuses and distributions; one catalog build; two
+  development sidecar builds on P184's staging; one development bracket run with and without a three-nuclide block. No
+  run of the protocol's problems or sample.

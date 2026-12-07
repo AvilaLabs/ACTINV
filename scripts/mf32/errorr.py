@@ -13,6 +13,13 @@ eigenvalues above 1e-10 of the largest.
     errorr.py extract --archive TENDL-n.tgz --plan plan.json --shard 7 --out DIR   one shard's evaluations, verified
     errorr.py run --shard DIR --out OUT [--jobs 4]                     ERRORR on a directory of evaluations
     errorr.py merge --parts DIR... --out FILE.npz                  every nuclide's factor, with a report
+    errorr.py catalog --merged FILE.npz --out CATALOG.npz              the file ACTINV ships, by the rules below
+
+`catalog` keeps a nuclide only if its difference is close to positive semi-definite (the negative eigenvalues it
+dropped are at most NEGATIVE_SHARE_LIMIT of the kept ones); removes each group whose relative standard deviation
+exceeds GROUP_SD_LIMIT (where the evaluation's capture cross section is so small that a first-order covariance
+means nothing: ACTINV reports the group's rate as uncovered); and keeps the fewest factor columns, largest first,
+that hold every group's standard deviation within SD_TRUNCATION of the full factor's.
 
 `targets.json` beside this script lists the evaluations (data catalog 1.3.0's covariance index) with their SHA-256.
 """
@@ -41,6 +48,9 @@ ROOT = HERE.parents[1]
 TARGETS = HERE / "targets.json"
 GROUPS = ROOT / "crates" / "actinv-data" / "data" / "fispact_709_groups.json"
 EIGEN_FLOOR = 1e-10
+NEGATIVE_SHARE_LIMIT = 1e-3
+GROUP_SD_LIMIT = 1.0
+SD_TRUNCATION = 1e-3
 TEMPERATURE = 293.6
 
 
@@ -259,7 +269,7 @@ def one(evaluation: Path, target: dict, out: Path, binary: str, timeout: float) 
                 keep = w > EIGEN_FLOOR * w.max()
                 factor = v[:, keep] * np.sqrt(w[keep])
                 dropped_negative = float(-w[w < 0].sum() / w[keep].sum()) if np.any(w < 0) else 0.0
-                np.savez_compressed(out / f"{name}.npz", first_group=np.int64(lo), factor=factor)
+                np.savez_compressed(out / f"{name}.npz", first_group=np.int64(lo), factor=factor, xs=xs[lo:hi])
                 g_thermal = int(np.searchsorted(bounds, 0.0253) - 1)
                 sd = np.sqrt(np.clip(np.diag(rel), 0, None))
                 record.update(status="ok", first_group=lo, groups=hi - lo, rank=int(keep.sum()),
@@ -321,6 +331,56 @@ def merge(parts: list[Path], out: Path) -> None:
         raise SystemExit("some evaluations have no record")
 
 
+def catalog_factor(factor: np.ndarray) -> tuple[np.ndarray, int]:
+    """The shipped factor: groups above GROUP_SD_LIMIT zeroed, then the fewest columns, largest first, that keep
+    every remaining group's standard deviation within SD_TRUNCATION. Returns it with the number of groups removed."""
+    sd = np.sqrt((factor**2).sum(axis=1))
+    removed = sd > GROUP_SD_LIMIT
+    kept = np.where(removed[:, None], 0.0, factor)
+    kept = kept[:, np.argsort(-(kept**2).sum(axis=0), kind="stable")]
+    variance = (kept**2).sum(axis=1)
+    live = variance > 0
+    if not live.any():
+        return kept[:, :0], int(removed.sum())
+    partial = np.cumsum(kept[live] ** 2, axis=1)
+    enough = np.all(np.sqrt(partial / variance[live, None]) >= 1.0 - SD_TRUNCATION, axis=0)
+    columns = int(np.argmax(enough)) + 1
+    return np.ascontiguousarray(kept[:, :columns]), int(removed.sum())
+
+
+def catalog(merged: Path, out: Path) -> None:
+    """The shipped capture file from `merge`'s output, by the rules in the module docstring."""
+    report = json.loads(merged.with_suffix(".json").read_text())
+    if report["npz_sha256"] != sha256(merged):
+        raise SystemExit(f"{merged} does not match its report")
+    records, arrays = [], {}
+    with np.load(merged) as z:
+        arrays["group_bounds"] = z["group_bounds"]
+        for r in report["records"]:
+            r = dict(r)
+            if r["status"] == "ok" and r["negative_eigen_share"] > NEGATIVE_SHARE_LIMIT:
+                r.update(status="excluded_negative", merged_status="ok")
+            elif r["status"] == "ok":
+                key = f"{r['za']}_{r['liso']}"
+                factor, removed = catalog_factor(z[f"{key}/factor"])
+                r.update(groups_removed=removed, merged_rank=r["rank"], rank=int(factor.shape[1]))
+                if factor.shape[1] == 0:
+                    r.update(status="excluded_all_groups", merged_status="ok")
+                else:
+                    arrays[f"{key}/first_group"] = z[f"{key}/first_group"]
+                    arrays[f"{key}/factor"] = factor
+            records.append(r)
+    np.savez_compressed(out, **arrays)
+    counts: dict[str, int] = {}
+    for r in records:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    result = {"nuclides": len(records), "status": counts, "npz_sha256": sha256(out), "merged_npz_sha256":
+              report["npz_sha256"], "rules": {"negative_share_limit": NEGATIVE_SHARE_LIMIT, "group_sd_limit":
+              GROUP_SD_LIMIT, "sd_truncation": SD_TRUNCATION}, "records": records}
+    out.with_suffix(".json").write_text(json.dumps(result, indent=1) + "\n")
+    print(json.dumps({k: result[k] for k in ("nuclides", "status", "npz_sha256")}))
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="action", required=True)
@@ -341,6 +401,9 @@ def main(argv: list[str] | None = None) -> None:
     c = sub.add_parser("merge")
     c.add_argument("--parts", type=Path, nargs="+", required=True)
     c.add_argument("--out", type=Path, required=True)
+    k = sub.add_parser("catalog")
+    k.add_argument("--merged", type=Path, required=True)
+    k.add_argument("--out", type=Path, required=True)
     args = p.parse_args(argv)
     if args.action == "plan":
         plan(args.shards, args.out)
@@ -348,8 +411,10 @@ def main(argv: list[str] | None = None) -> None:
         extract(args.archive, args.plan, args.shard, args.out)
     elif args.action == "run":
         run(args.shard, args.out, args.jobs, args.njoy, args.timeout)
-    else:
+    elif args.action == "merge":
         merge(args.parts, args.out)
+    else:
+        catalog(args.merged, args.out)
 
 
 if __name__ == "__main__":
