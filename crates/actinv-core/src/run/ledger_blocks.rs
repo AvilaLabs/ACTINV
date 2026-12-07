@@ -31,7 +31,7 @@ impl PreparedRun {
                 "selected_cram_order": spec.options.cram_order,
                 "comparison_cram_order": if spec.options.cram_order == 16 { 48 } else { 16 },
                 "excluded_sources": [
-                    "decay data and MF=32 resonance-parameter covariance",
+                    "decay data, and MF=32 resonance-parameter covariance the covariance file does not carry",
                     "MF=40 radionuclide-production and yield covariance",
                     "fission/product-yield covariance",
                     flux_excluded_entry,

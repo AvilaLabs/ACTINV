@@ -39,7 +39,7 @@ const VALUE_FLOOR: f64 = 1e-12;
 /// Class names in the order the frequencies are reported.
 const CLASS_NAMES: [&str; 6] = ["A", "B", "C", "above_class_c", "unknown", "failed"];
 
-const COVERAGE_STATEMENT: &str = "The bands are conditional on the sampled channels listed here. They exclude MF=32 and MF=40 covariance, cross-channel correlation, composition, geometry, model and flux-systematic uncertainty, except where a listed channel samples it, and they assume the activation response is linear in composition for each sample, as the nominal screen does. Measured coverage of these channels on the FNS corpus is below nominal (docs/DATA_LIMITATIONS.md), so a bound can be optimistic.";
+const COVERAGE_STATEMENT: &str = "The bands are conditional on the sampled channels listed here. They exclude MF=32 covariance the covariance file does not carry, MF=40 covariance, cross-channel correlation, composition, geometry, model and flux-systematic uncertainty, except where a listed channel samples it, and they assume the activation response is linear in composition for each sample, as the nominal screen does. Measured coverage of these channels on the FNS corpus is below nominal (docs/DATA_LIMITATIONS.md), so a bound can be optimistic.";
 
 const NOT_CLAIMED: [&str; 5] = [
     "linearity in composition assumed per sample",

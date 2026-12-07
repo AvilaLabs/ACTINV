@@ -241,8 +241,9 @@ read from the pinned MF=8/MT=454 file at the requested yield energy; the directi
 that product edge and shares the reaction-channel trace/coupled remap. Both channels are diagonal — neither
 evaluation carries correlation data — and each parameter without declared uncertainty is named in
 `uncovered_decay_constants` / `uncovered_yield_products`. Channel variances sum as independent terms into
-`combined_standard_uncertainty`; `require_complete` extends to every requested channel. MF=32 resonance-parameter and
-MF=40 production covariance, decay-yield and cross-channel correlation, incident-flux, material-composition,
+`combined_standard_uncertainty`; `require_complete` extends to every requested channel. MF=32 resonance-parameter
+covariance the covariance file does not carry (since data catalog 1.4.0 the default file carries TENDL-2025's capture
+part, P200A) and MF=40 production covariance, decay-yield and cross-channel correlation, incident-flux, material-composition,
 response-coefficient and model uncertainties remain excluded; every response names that remainder under the
 `uncovered_remainder` channel, which is never propagated.
 

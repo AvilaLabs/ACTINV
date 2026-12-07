@@ -39,7 +39,7 @@ const FROM_DECAY_DATA: &str = "from_decay_data";
 const CLASSES: [&str; 5] = ["A", "B", "C", "above_class_c", "unknown"];
 const UNKNOWN: usize = 4;
 
-const COVERAGE_STATEMENT: &str = "The probabilities are conditional on the sampled channels listed here. They exclude MF=32 and MF=40 covariance, cross-channel correlation, composition, geometry, model and flux-systematic uncertainty, except where a listed channel samples it. Measured coverage of these channels on the FNS corpus is below nominal (docs/DATA_LIMITATIONS.md), so the intervals can be overconfident. They are not tolerance limits, a budget at a confidence level, a package class or a disposal acceptance.";
+const COVERAGE_STATEMENT: &str = "The probabilities are conditional on the sampled channels listed here. They exclude MF=32 covariance the covariance file does not carry, MF=40 covariance, cross-channel correlation, composition, geometry, model and flux-systematic uncertainty, except where a listed channel samples it. Measured coverage of these channels on the FNS corpus is below nominal (docs/DATA_LIMITATIONS.md), so the intervals can be overconfident. They are not tolerance limits, a budget at a confidence level, a package class or a disposal acceptance.";
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

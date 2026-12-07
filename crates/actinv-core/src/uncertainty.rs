@@ -667,8 +667,8 @@ fn is_zero_f64(value: &f64) -> bool {
 pub const UNCOVERED_RATE_FRACTION_LIMIT: f64 = 0.01;
 
 const STATE_RESOLVED_NOTE: &str = "state-resolved (MF=10) products take their reaction's MF=33 covariance, fully correlated with the reaction total; their isomer-branching (MF=40) uncertainty is not propagated";
-const UNCOVERED_ENERGIES_NOTE: &str = "some covered parameters take 1% or more of their reaction rate at energies where the MF=33 covariance is zero (in TENDL, the resonance range, whose uncertainty is MF=32 and not propagated); their uncertainty there is missing from the band";
-const BOTH_NOTES: &str = "state-resolved (MF=10) products take their reaction's MF=33 covariance, fully correlated with the reaction total; their isomer-branching (MF=40) uncertainty is not propagated. Some covered parameters take 1% or more of their reaction rate at energies where the MF=33 covariance is zero (in TENDL, the resonance range, whose uncertainty is MF=32 and not propagated); their uncertainty there is missing from the band";
+const UNCOVERED_ENERGIES_NOTE: &str = "some covered parameters take 1% or more of their reaction rate at energies where the covariance file gives no uncertainty (in TENDL-2025, the resonance range wherever the file lacks the resonance-parameter covariance, MF=32); their uncertainty there is missing from the band";
+const BOTH_NOTES: &str = "state-resolved (MF=10) products take their reaction's MF=33 covariance, fully correlated with the reaction total; their isomer-branching (MF=40) uncertainty is not propagated. Some covered parameters take 1% or more of their reaction rate at energies where the covariance file gives no uncertainty (in TENDL-2025, the resonance range wherever the file lacks the resonance-parameter covariance, MF=32); their uncertainty there is missing from the band";
 
 /// MF=10 product rows: the activation library's state-resolved productions.
 const STATE_RESOLVED_LMF: i32 = 10;

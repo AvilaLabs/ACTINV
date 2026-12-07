@@ -160,7 +160,7 @@ impl PreparedRun {
                     "selected_cram_order": spec.options.cram_order,
                     "comparison_cram_order": if spec.options.cram_order == 16 { 48 } else { 16 },
                     "collapse_convention": "uniform flux per unit energy inside activation groups, integrated on the union boundary grid",
-                    "excluded_sources": ["decay/MF=32", "production/MF=40 and yields", flux_excluded_entry, "composition", "response coefficients", "model discrepancy"],
+                    "excluded_sources": ["decay/MF=32 not in the covariance file", "production/MF=40 and yields", flux_excluded_entry, "composition", "response coefficients", "model discrepancy"],
                 }),
             );
             if let Some(prepared) = &self.covariance {
