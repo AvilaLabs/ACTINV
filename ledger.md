@@ -7182,3 +7182,22 @@ verdict is **P203-PASS**, and the outcome is IMPROVES.
   would be its own decision.
 - **Clean-up.** The rehearsal outputs are deleted. The restored ENDF/B-VIII.1 archive, its tapes and the 77-nuclide
   library stay in `~/nuclear-data` for the next self-shielding protocol.
+
+## Entry 410 — P202A evidence: G0–G10 pass on 1ea1acdd; P202A-PASS pending G11 (2026-12-07)
+
+The run used the candidate `1ea1acdd` (`verdict/p202a-candidate`, with `auto` taking the adjoint), from a clean tree, in
+the bounded scope. It is the fresh run Amendment A (ledger 406) requires. Run 2's record is `results/p202a_record.json`;
+run 1's `results/p202_record.json` is unchanged. `controls/check_p202a.py` passes G0–G10, and the verdict is in
+`results/p202a_verdict.json`.
+- **G5.** Every counted parameter's effect agrees with the forward method's within 6.5e-15 of its response.
+- **G6.** Bands above the numerical floor agree; the worst excess is 0.0116 of the allowance. Below-floor bands are
+  counted, not compared, as the amendment says.
+- **G8.** On problem A's steel bracket, the median of three timed runs is 16.6 s with the adjoint against 96.8 s with the
+  forward method: 5.8×, against a threshold of 4.
+- **G9.** The adjoint's peak memory is 0.97 of the forward method's.
+- **`auto`.** It chose the adjoint on all seven problems, as `auto_prefers_adjoint` predicts.
+- **Wall time.** The adjoint was 1.7× to 154× faster across the problems.
+- **The counting rule.** It removes 3,917,627 of 3,967,752 counted parameters, and 22 more bands become complete.
+
+This commit lands the candidate's change on master: `AUTO_TAKES_ADJOINT = true`, and the pinning test for forward `auto`
+is removed. G11 is CI green on this commit.

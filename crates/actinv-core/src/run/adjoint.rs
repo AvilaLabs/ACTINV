@@ -46,10 +46,9 @@ pub(super) fn use_adjoint(
         && auto_prefers_adjoint(runtime.tangents.len(), steps, &options.responses, states)
 }
 
-/// Whether `auto` may take the adjoint. Off since P202-FAIL (ledger 405). The adjoint's sensitivities agreed with the
-/// forward method's to 7e-15 of each response, but P202's band gate compared activity bands below the step's numerical
-/// floor, whose numbers are roundoff in either method. A passing protocol turns it on.
-const AUTO_TAKES_ADJOINT: bool = false;
+/// Whether `auto` may take the adjoint. P202 failed only on activity bands below the numerical floor (ledger 405);
+/// P202 Amendment A, which counts those bands instead of comparing them, passed on a fresh run (ledger 410).
+const AUTO_TAKES_ADJOINT: bool = true;
 
 /// The `auto` rule: the adjoint when `R * (S + 1) < 2 * T`, with `R` the listed responses, or the tracked states
 /// plus five (every activity and the four heat responses, bounded above) when the list is empty or holds

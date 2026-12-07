@@ -343,24 +343,6 @@ fn counted_lists_hold_the_full_lists_counted_entries() {
 }
 
 #[test]
-fn auto_takes_the_forward_method_while_the_adjoint_is_unqualified() {
-    let schedule = serde_json::json!([{"dt": "1 d", "flux": 1.0}, {"dt": "2 d", "flux": 0.0}]);
-    let auto = run_method("auto", &schedule);
-    let forward = run_method("forward", &schedule);
-    assert!(auto.ledger["uncertainty"]
-        .get("sensitivity_method")
-        .is_none());
-    let bands = |result: &RunResult| {
-        result
-            .steps
-            .iter()
-            .map(|step| serde_json::to_value(&step.uncertainty).expect("band serializes"))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(bands(&auto), bands(&forward));
-}
-
-#[test]
 fn sensitivity_method_is_omitted_when_default_and_serialized_otherwise() {
     let spec = spec_with("auto", serde_json::json!([{"dt": "1 s", "flux": 1.0}]));
     let options = spec.uncertainty.expect("uncertainty block");
