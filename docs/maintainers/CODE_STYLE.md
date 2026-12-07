@@ -28,6 +28,20 @@ a refactor: commit it on its own, say in the message what moved and why, and rec
 Why: these are scientific results. "Looks equivalent" lets a reordered sum or a dropped branch through; the
 comparison does not.
 
+### No slower, no larger
+
+`scripts/perf_gate.py` runs a few fixed problems (a small run, a full-library run, an uncertainty-band run and a
+mesh) with two builds on one machine, alternating between them, and fails when the head takes more than 15% and
+more than 1 s longer than the base, or peaks more than 5% and more than 32 MiB higher. The golden-output workflow
+runs it on every `quality/` branch against the merge base, next to the byte comparison.
+
+```sh
+bounded python3 scripts/perf_gate.py compare --base OLD/actinv --head target/release/actinv
+```
+
+Why: the golden comparison passes a change that undoes a speedup or doubles a peak. Speed and memory gains stay
+only if something checks them.
+
 ## 2. The same input gives the same output
 
 - Never let the iteration order of a `HashMap` or `HashSet` reach a result: a floating-point sum, the order of

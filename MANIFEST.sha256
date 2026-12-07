@@ -1,9 +1,9 @@
-a9c2f81362895b5d2988e1c9a0a15ea79c9d1184ba88eff48dd2cc92029a526f  ./.github/workflows/ci.yml
+71c17b4853954e4db6b23078bae8fd0c0af33914425e020bf8a8222dab753586  ./.github/workflows/ci.yml
 74da6c9fde3024ffbe951a643cbb5ef7dfcf2aa4fb162f15376d3659ee1f5b5d  ./.github/workflows/desktop.yml
 8ba8e292fd0afb868e23358bf6a2405c0e396bd0d78fbe4b7bee36ca582f8725  ./.github/workflows/docs.yml
 f05f89bed6f52d32a271c939a34d3711781324fe788f4663f538b5b16191bf60  ./.github/workflows/fns-iron.yml
 4371ef11aaaaaa05e78f67ac065b6ada016dc74b129debec9374af2f6bc62015  ./.github/workflows/fusion-isotope.yml
-12e28720292fe35ecb8e57abb8b43c24231075ba4164bb8f1b069a2ebc7cc77f  ./.github/workflows/golden.yml
+ce2e541f7c7cf6945eaa8d84019cbc23853e1c3ad0e6e588d3db36b6ba4755b5  ./.github/workflows/golden.yml
 821e965e85b24c6b53d0aa61e35fbf3bdb8295f19de6dee2be264fc57255035d  ./.github/workflows/mf32.yml
 e92c97fc43f625538a6df0e655c623f925644c6405a159f1fcf981ec04b37978  ./.github/workflows/mutants.yml
 faa1fa28b34846674c968fd05ddf79634cf3dc0f16ce7a517c368db2b01e590b  ./.github/workflows/openmc.yml
@@ -1718,7 +1718,7 @@ d0a980eaa3928f2d3c65f1410ae0a0781c59aafce9adf3695d212f27bc475b6b  ./docs/images/
 36f6c78abb28afab9e9adda801f5a2901755c52e42206e55bf4d6ef39ae25e10  ./docs/maintainers/BROWSER_DATA.md
 8521498862326e55426f442d7805f58c76630eb05f2b96c8a318590ac1db5557  ./docs/maintainers/CI_DATA_CACHE_NOTICE.md
 ee09626af6c747dccb4630c53851469ba9fead0aea5414b3409e995bd0221eda  ./docs/maintainers/CI_DATA_RECOVERY.md
-8c0056b0d559251126100ae07f00bbd8ee898a5ec2585b507a690e42aa2bad35  ./docs/maintainers/CODE_STYLE.md
+713b46bbefb63c44dd86491c05cab0330f1667926411535f5942f30878f55b4f  ./docs/maintainers/CODE_STYLE.md
 0b283f9b568abbc1371aa836bd4934411097fcd3dd9eee6472f3745415139a03  ./docs/maintainers/CORRECTNESS_AUDIT.md
 ea83f46c2f23d8ad2550ccfbf2ab7ab5d5e3160afd3874b7830bea512f9213ff  ./docs/maintainers/DOCUMENTATION.md
 57508903af7b17826b47a27a59ee9fb5f78bb035ab2f710933c4d52ae9f3aaba  ./docs/maintainers/E2_AUDIT_PLAN.md
@@ -6980,6 +6980,9 @@ da1bd651ac1fc8b85ea279be7a7dae33a4fdc0ed5029b4df3180d9c9ceb05e85  ./scripts/inst
 8897af2e435668c1f74c2d0144ffd991e7a93910b74cef6853b7e1e18360170b  ./scripts/openmc_ci_decay.py
 9298e13e22a11ab25fecd01e6bbdde78a5d83ce3e46c53e7112aad7b2cce7968  ./scripts/openmc_r2s_smoke.py
 36833eb3ea968e8574852d00e06c1bd857f56ae1dd4a827336ca7c7590646cc4  ./scripts/package_desktop.py
+71a8e530ce42aad5faa7ac49639378354b91242e16fb73724e4f7bbcf134e731  ./scripts/perf/bracket.json
+8c9109e6400a5bba03387e8f505ba117fd268bb41a2c083fbb1de7c4dd209375  ./scripts/perf/bracket_bands.json
+f2bfb9ceb00e73ced2c1cacf746ca605d36916e28f453bd24d6728d55968fe37  ./scripts/perf_gate.py
 3918ad6145cfd5bc13520182c8664f9d076bff6584b2642bed3708d0c725dfa6  ./scripts/preflight.py
 5b7d1712ad214ca4b174c7c171ca9e3bbe408a78b541392ec222c0e022b07d3f  ./scripts/prepare_data_release.py
 4329478905b56bce67af6d3a8730c3f224ce8151133280f43e8cfa58954faee0  ./scripts/prepare_tendl_2025.py
@@ -7005,6 +7008,7 @@ e6623f6e87e25466ed7ce09306d325bb891d673e4f3ccc42644a4cf34ebb82b9  ./scripts/smok
 30ae894d33d552ed16a9470a31a755f9c2578b50abd5bd2946bda5a6020bf52f  ./scripts/test_fetch_ci_seed.py
 be2cb281d0cc198f07c5f3727e0e3ed30aad48901084b1a340fe0726116903dd  ./scripts/test_golden_outputs.py
 9e05e011e7d3a1504b78bb7fd300e79b44bb9a8438e03f7683ad6a993eeba541  ./scripts/test_package_desktop.py
+7ed98e458c12f0c57ece1986199d18d49f7708f30f3adf847c8189475d48ef0a  ./scripts/test_perf_gate.py
 16e412fe8990ead31b6f251a5b0394c617f7fd111cfc4dd21ccc6a21e67154c9  ./scripts/test_preflight.py
 4d1f5ba5a5224af2a63db294252a3ccf8cb7e8a1e04d9997d11c8f29db93d122  ./scripts/test_prepare_web.py
 b95accb7448ea0a437671f371dc8ec54cefe42c89240719a3554c6dd9f437c26  ./scripts/test_python_objects.py

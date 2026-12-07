@@ -3,6 +3,7 @@ name: golden outputs
 # Shows that a refactor branch leaves every example's output byte-identical
 # (scripts/golden_outputs.py, docs/maintainers/CODE_STYLE.md section 1): builds the
 # branch and its merge base on one runner, runs the corpus with each, and compares.
+# Then checks that the branch is no slower and uses no more memory (scripts/perf_gate.py).
 on:
   push:
     branches: ["quality/**"]
@@ -49,11 +50,13 @@ jobs:
           echo "comparing $(git rev-parse HEAD) against $base"
 
       - name: Build the branch
+        id: head
         run: |
           cargo build --release --locked -p actinv-cli
           cp target/release/actinv "$RUNNER_TEMP/actinv-head"
 
       - name: Build the base
+        id: base_build
         run: |
           # rust-cache restores ../golden-base/target before the checkout exists; set it aside so
           # the worktree can be created, then put the cached build back.
@@ -87,3 +90,8 @@ jobs:
         env:
           ACTINV_BIN: ${{ runner.temp }}/actinv-head
         run: python3 scripts/golden_outputs.py check --name base
+
+      # Runs even when the byte comparison fails: a change meant to move results is still checked for speed.
+      - name: Compare speed and memory
+        if: ${{ !cancelled() && steps.head.outcome == 'success' && steps.base_build.outcome == 'success' }}
+        run: python3 scripts/perf_gate.py compare --base "$RUNNER_TEMP/actinv-base" --head "$RUNNER_TEMP/actinv-head"
