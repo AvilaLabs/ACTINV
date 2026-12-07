@@ -7046,3 +7046,32 @@ is within 1.05. G3 and G4 fail, so this is P201's one repair round and P201 fail
   says where the two differ. No sentence of P201 may be used.
 - **Next.** Diagnose both differences: the decay-constant derivative in the reverse sweep, and the coverage count's
   zero test. Then a new protocol before `auto` takes the adjoint again.
+
+## Entry 404 — P202 registered: roundoff-level sensitivities leave the band's counts; the adjoint requalified (2026-12-07)
+
+`protocols/ACTINV-P202_PROTOCOL.md`, `controls/p202_harness.py` and `controls/check_p202.py` are sealed in
+`protocols/protocol_hash.txt`. The code under test is `119385ef`.
+- **Why.** Both of P201's failures (ledger 403) are about roundoff.
+  - The bands counted every parameter whose sensitivity was not exactly 0.0. On the bracket, Al-28's band counted
+    6,903 parameters, and 40 of them can move its activity by more than 1e-12.
+  - A decay sensitivity that is zero in exact arithmetic differed between the methods in its leftover rounding.
+- **What.** A parameter counts when the effect of a 100% change, its sensitivity times its own value, exceeds 1e-12
+  of the response. That rule decides the counts, the coverage labels and `require_complete`; the band numbers are
+  unchanged. `auto` takes the adjoint again.
+- **Gates.**
+  - G1–G3, baseline `0fa4a80a` against the candidate, forward: only the counts change, they follow the rule, and they
+    never grow.
+  - G4–G7, forward against adjoint: P201's gates, with sensitivities compared by effect within 1e-10 of the response,
+    and counts allowed to differ only for parameters within ten times the threshold.
+  - G8: at least 4× faster. G9: memory within 1.05×. G10: every run exits 0.
+- **Seen.**
+  - All of P201, and a development run of Al-28, Cr-51 and heat.gamma on the bracket.
+  - Unit tests, and the workspace tests on the candidate.
+  - Golden examples against `0fa4a80a`: 18 of 28 identical. The other ten differ in four ways:
+    - rounding at the adjoint's level, at most 6e-15 relative where it is reported;
+    - the counts, for example mesh-banded's activity.total from 2,508 of 2,951 to 25 of 27;
+    - the R2S nuclide at 4e-32 photons/s that P201 found;
+    - spec fingerprints and problem hashes, because the baseline was recorded in another worktree, so its absolute
+      paths differ.
+  - Twenty-three CI controls that read bands or sensitivities, all exiting 0 on the candidate.
+  - None of P202's scored runs.
