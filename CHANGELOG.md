@@ -28,7 +28,9 @@
 - `self_shielding.geometry.background: "potential"` lets the rest of the material dilute a resonance in geometry
   self-shielding: each resonance's optical thickness is divided by `1 + y * Sigma_m`, with `Sigma_m` the other
   nuclides' macroscopic potential scattering. A pure absorber is unchanged, and the default, `"none"`, keeps the
-  published curve. The ledger records each nuclide's `Sigma_m`. P203 tests it against OpenMC on P178's four models.
+  published curve. The ledger records each nuclide's `Sigma_m`. On P178's four held-out models it cut the largest
+  resonance-capture difference from OpenMC from 32.3% to 19.8% (P203); mixture self-shielding remains the qualified
+  method.
 - `uncertainty.sensitivity_method`: `"adjoint"` computes a band's sensitivities by one backward sweep per response
   instead of one forward tangent per parameter, about five times faster on a steel bracket with thousands of
   parameters. Its sensitivities agree with the forward method's to 7e-15 of each response on P202's problems. `auto`,

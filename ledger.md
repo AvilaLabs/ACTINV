@@ -7170,3 +7170,15 @@ exited 0, and G0–G2 pass. The files are `results/p203/`, `results/p203_record.
   A larger, data-driven background is the obvious next candidate, such as the other nuclides' smooth elastic
   scattering instead of the analytic potential term. That would need a new protocol, because these four models are
   now seen.
+
+## Entry 409 — P203 verdict: P203-PASS, outcome IMPROVES (2026-12-07)
+
+G3: CI is green on the evidence commit `2b93c21f` (controls, fns-iron, fusion-isotope). With G0–G2 (ledger 408), the
+verdict is **P203-PASS**, and the outcome is IMPROVES.
+- **Allowed sentences.** The verdict's (`results/p203_verdict.json`), quoted verbatim in the handbook's `background`
+  entry. The handbook also says which rows remain over-shielded and that mixture self-shielding is the qualified
+  method. The CHANGELOG states the result.
+- **Default.** The default stays `"none"`, as the protocol says. Changing it would move every geometry result; that
+  would be its own decision.
+- **Clean-up.** The rehearsal outputs are deleted. The restored ENDF/B-VIII.1 archive, its tapes and the 77-nuclide
+  library stay in `~/nuclear-data` for the next self-shielding protocol.

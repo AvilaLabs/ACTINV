@@ -1067,8 +1067,12 @@ A fragment that takes the density from the material (the geometry omits `density
   a resonance. With `"potential"`, each resonance's `z` is divided by `1 + y * Sigma_m`, where `Sigma_m` is the
   macroscopic potential scattering of the material's other nuclides (`4 pi a^2 ((A+1)/A)^2` per atom, with the
   channel radius `a = 0.123 A^(1/3) + 0.08`) and `y` is the effective length. The ledger then records each nuclide's
-  `Sigma_m` in `shielding.geometry.background_per_cm`. A pure absorber gets the same factors either way. This option
-  is not yet qualified against transport.
+  `Sigma_m` in `shielding.geometry.background_per_cm`. A pure absorber gets the same factors either way.
+  P203: "On four fusion materials held out from its development, ACTINV's geometry self-shielding with the potential-scattering background cut the largest resonance-capture
+  difference from OpenMC's continuous-energy rates on the same ENDF/B-VIII.1 data from 32.3% to 19.8%." 7 of 73
+  listed capture rows were not scored or did not reach a 0.5% standard error and are not covered by that sentence.
+  Eleven capture rows remain over-shielded by more than 5%: tungsten and tantalum in Eurofer, and niobium and
+  molybdenum in Inconel. Mixture self-shielding (below) is the method qualified within 3.4% on those models.
 
 For each resolved resonance `i` of a shielded nuclide, `z_i = N * sigma_peak,i * y * sqrt(Gamma_gamma/Gamma)`, with
 `N` the nuclide number density, `sigma_peak,i = 4 pi/k^2 * g * Gamma_n/Gamma` the Breit-Wigner peak cross section
