@@ -1534,6 +1534,25 @@ mod tests {
             let band = response_band(input).expect("valid band");
             assert_eq!(band.combined_standard_uncertainty, Some(2.0));
             assert_eq!(band.modeled_variance, None);
+            // any one extra channel alone makes the combined uncertainty reported
+            let mut input = band_input(10.0, 10.0, 4.0);
+            input.fission_yield_channel = Some(yield_channel(0.0, 1, 1));
+            assert_eq!(
+                response_band(input).unwrap().combined_standard_uncertainty,
+                Some(2.0)
+            );
+            let mut input = band_input(10.0, 10.0, 4.0);
+            input.decay_channel = Some(decay_channel(0.0, 1, 1));
+            assert_eq!(
+                response_band(input).unwrap().combined_standard_uncertainty,
+                Some(2.0)
+            );
+            assert_eq!(
+                response_band(band_input(10.0, 10.0, 4.0))
+                    .unwrap()
+                    .combined_standard_uncertainty,
+                None
+            );
         }
 
         #[test]
