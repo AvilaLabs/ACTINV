@@ -83,6 +83,7 @@ mod run_result;
 mod screening;
 mod sensitivity_reports;
 mod solve;
+mod step_outputs;
 mod step_spectra;
 mod step_uncertainty;
 mod uncertainty_setup;
@@ -102,6 +103,7 @@ use self::design_report::*;
 use self::prepared_run::*;
 use self::run_result::*;
 use self::sensitivity_reports::*;
+use self::step_outputs::*;
 use self::step_uncertainty::*;
 
 /// Joules per electronvolt.

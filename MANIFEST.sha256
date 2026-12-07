@@ -1244,7 +1244,7 @@ ee7aa5b68bbedc53c6f393c330f722d15248a05053392eb1ba52a6f372ab3d07  ./crates/actin
 9d11962a0bb9a3c99d5ff33d5b0fb04150188b319fa28fe7aaa0d1c007ad2ee5  ./crates/actinv-core/src/report/tests.rs
 64606b8190491f4fb795a1efd5cc33a6d10942f9d23d616fa1b32523da191477  ./crates/actinv-core/src/report_page.rs
 3f6e11ab9b727e516a115c6d85b68a5e856b33422cd616be0dfab138a28ce1d2  ./crates/actinv-core/src/reverse.rs
-08b6b15c53cf0d5d2c57f83d06875ec191659148ef4526ebc9e94fcf3949acb5  ./crates/actinv-core/src/run.rs
+ca320ba1a81304b95dcea1d73437b08ac6a5bb011e9f538391a441635be682e4  ./crates/actinv-core/src/run.rs
 d11ec724782edd67d9a1f87aeda320b18108e8618fa376980378a229151cbc6b  ./crates/actinv-core/src/run/activation_library.rs
 b9c457788273d29215092f24e1017997d276febb523d9a26f793ccbf3af46d20  ./crates/actinv-core/src/run/adjoint.rs
 243a33653633becf61a5932366d50da417a1a6b16bf663545679461b3330772a  ./crates/actinv-core/src/run/adjoint_tests.rs
@@ -1295,8 +1295,9 @@ e9bcdefdb93162f36b214fa4721ba20acd55b3de48209338d57582fa06cded9f  ./crates/actin
 efe2385f7f672e9be7703fdc76fa517330220065f60d78b9e5859d91529f4888  ./crates/actinv-core/src/run/run_result.rs
 3a0024eb137c6041804994e31de9b5b204a9dc8ed978f757fd78447b1e0d27b5  ./crates/actinv-core/src/run/screening.rs
 4fedbb6035598981e5e35b18987a6d01de26b170a3fc8ff94a63e501269cf271  ./crates/actinv-core/src/run/sensitivity_reports.rs
-29c8e51f141ee06060a0667b1b0610e88455e9098889ded0812db48a865b0601  ./crates/actinv-core/src/run/solve.rs
+80447b1c7a786370b1463773ad29de5bc353a4d250a228734d889c99d3132c45  ./crates/actinv-core/src/run/solve.rs
 e23f59f81bf1205280481a69209a44b0b852ad5db20575656b2b458660eb55a7  ./crates/actinv-core/src/run/step_library_tests.rs
+e0b59253536f247d741898d36b5a7467dd9826a69841bcaa2b657df8b7c391b3  ./crates/actinv-core/src/run/step_outputs.rs
 892364ec19318e534817dcf8711491032bd644b659b8d7767a6b377b55e935e9  ./crates/actinv-core/src/run/step_spectra.rs
 51edce17bb91acc378c4217d1d7e832c4bf9fdd4facb17ee78632560b8cf53a4  ./crates/actinv-core/src/run/step_uncertainty.rs
 677691555bab78f630fffdf7ee235d134162140eb8ad10ab82325aa1431c662b  ./crates/actinv-core/src/run/uncertainty_setup.rs
