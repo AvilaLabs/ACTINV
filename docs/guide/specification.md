@@ -447,10 +447,14 @@ naming each channel's coverage. Coverage is `complete` only when every parameter
 requested channel, has evaluated uncertainty data. A parameter counts only if changing it by 100% would move the
 response by more than 1e-12 of its value. The sensitivity is multiplied by the parameter's own value: its collapsed
 cross section, decay constant or yield, or 1 for a relative flux group. Smaller sensitivities are roundoff from the
-solve. They are still reported and propagated, but `covered_parameters`, `total_parameters`, the coverage labels and
-`require_complete` ignore them. Missing evaluated cross-reaction terms contribute zero and are
-counted; they are not invented. A state-resolved (MF=10) product row takes its reaction's MF=33 covariance, fully
-correlated with the reaction total, so a product such as Co-58 from Ni-58(n,p) is in the band. Its isomer-branching
+solve. They are propagated, but `covered_parameters`, `total_parameters`, the coverage labels and `require_complete`
+ignore them. Set `sensitivity_lists` to `"counted"` to leave them out of the sensitivity lists as well, which can make
+a result with many parameters much smaller; the default, `"full"`, lists every parameter. Either way the band's numbers
+and its VOI, isomer and design reports are the same. `actinv reverse` and `actinv unfold` read the full lists whatever
+the spec asks for, and an R2S covariance export made from counted mesh results differs from one made from full results
+only in roundoff-level terms. Missing evaluated cross-reaction terms contribute zero and are counted; they are not
+invented. A state-resolved (MF=10) product row takes its reaction's MF=33 covariance, fully correlated with the reaction
+total, so a product such as Co-58 from Ni-58(n,p) is in the band. Its isomer-branching
 uncertainty (MF=40) is not. Such a response counts these rows in `parameters_from_reaction_total`, its
 `cross_section_mf33` channel says so in `note`, and its coverage is `partial`.
 

@@ -25,6 +25,10 @@
   files for later runs. P196A qualified it on 175 problems (57 held out): totals within 9e-7 of the whole library,
   and Chromium results identical to native. The library pack is not hosted yet.
 - The desktop app's help links to the Learn ACTINV course and the handbook.
+- `uncertainty.sensitivity_lists: "counted"` writes only the sensitivities a band counts (those whose 100% change
+  moves the response by more than 1e-12 of its value) and leaves roundoff out of the lists, so results with many
+  parameters get much smaller. The band's numbers and reports are unchanged, and the default, `"full"`, keeps every
+  list as before.
 - `actinv build-covariance --mf33-from DIR` reads an input's MF=33 covariances from the file of the same name in
   `DIR`, so a sidecar can carry another evaluation's covariances for some reactions while the input still binds each
   target to the activation library by its SHA-256. The index records the file's SHA-256 as `mf33_source_sha256`; a

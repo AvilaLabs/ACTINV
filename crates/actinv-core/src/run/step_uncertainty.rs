@@ -324,6 +324,9 @@ pub(super) fn build_step_uncertainty(
                 "uncertainty response '{response}' has partial coverage in a requested channel"
             )));
         }
+        if options.sensitivity_lists == SensitivityLists::Counted {
+            report.retain_counted();
+        }
         responses.insert(response, report);
     }
     Ok(StepUncertainty {

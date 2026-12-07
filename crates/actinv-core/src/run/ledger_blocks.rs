@@ -85,6 +85,10 @@ impl PreparedRun {
                 // Only emitted when the reverse sweep ran — forward ledgers keep their bytes.
                 ledger["uncertainty"]["sensitivity_method"] = "adjoint".into();
             }
+            if options.sensitivity_lists == SensitivityLists::Counted {
+                // Only emitted when the lists hold just the counted parameters — `full` ledgers keep their bytes.
+                ledger["uncertainty"]["sensitivity_lists"] = "counted".into();
+            }
         }
     }
 }

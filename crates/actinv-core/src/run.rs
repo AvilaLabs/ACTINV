@@ -16,8 +16,8 @@ use crate::sparse::Csc;
 use crate::spec::{
     DamageOptions, DecayRef, FissionYieldOptions, HashedFileRef, KermaOptions, LibraryRef,
     MissingSpectra, PhotonOptions, PhysicalInputs, PhysicalStep, Projectile, RadiologicalOptions,
-    SelfShieldingOptions, SensitivityMethod, Spec, Spectrum, SpontaneousFissionOptions,
-    StepLibrary, UncertaintyOptions,
+    SelfShieldingOptions, SensitivityLists, SensitivityMethod, Spec, Spectrum,
+    SpontaneousFissionOptions, StepLibrary, UncertaintyOptions,
 };
 use crate::summary::{self, StateAtoms, StepSummary};
 use crate::uncertainty::{

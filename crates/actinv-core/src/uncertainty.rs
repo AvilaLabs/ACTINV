@@ -674,6 +674,27 @@ pub fn counts_for_band(effect: f64, nominal: f64) -> bool {
     effect != 0.0 && effect.abs() > NEGLIGIBLE_RELATIVE_EFFECT * nominal.abs()
 }
 
+impl ResponseUncertainty {
+    /// Drops from every per-parameter list the sensitivities the band does not count (`counts_for_band`):
+    /// roundoff, whose effect on the response is at most `NEGLIGIBLE_RELATIVE_EFFECT` of its value. Every
+    /// other field, counts and reports included, was computed from the full lists and stays as it is.
+    pub fn retain_counted(&mut self) {
+        let nominal = self.nominal;
+        self.sensitivities.retain(|record| {
+            counts_for_band(
+                record.value * record.parameter.collapsed_cross_section_b,
+                nominal,
+            )
+        });
+        self.decay_sensitivities
+            .retain(|record| counts_for_band(record.value * record.parameter.lambda_s, nominal));
+        self.yield_sensitivities
+            .retain(|record| counts_for_band(record.value * record.parameter.yield_value, nominal));
+        self.flux_sensitivities
+            .retain(|record| counts_for_band(record.value, nominal));
+    }
+}
+
 /// A covered parameter with at least this share of its reaction rate outside the covariance's reach leaves its
 /// band `partial`.
 pub const UNCOVERED_RATE_FRACTION_LIMIT: f64 = 0.01;
@@ -1138,6 +1159,16 @@ mod tests {
         assert_eq!((noise.covered_parameters, noise.total_parameters), (1, 1));
         assert_eq!(noise.parameters_with_uncovered_energies, 0);
         assert_eq!(noise.sensitivities.len(), 3);
+        let mut kept = noise;
+        kept.retain_counted();
+        assert_eq!(
+            kept.sensitivities.len(),
+            1,
+            "only the counted parameter is written"
+        );
+        assert_eq!(kept.sensitivities[0].parameter.library_row, 0);
+        assert_eq!(kept.coverage, "complete");
+        assert_eq!((kept.covered_parameters, kept.total_parameters), (1, 1));
         // The same parameters at 1e-6 of the nominal count, and the band is partial.
         let real = band(vec![
             sensitivity(0, 50.0, true, 0.0),

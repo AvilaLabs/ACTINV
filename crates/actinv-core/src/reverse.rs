@@ -376,6 +376,10 @@ pub fn solve(
     // multiplier; every other step is fixed at zero.
     let sensitivity_run = |active: Option<usize>| -> Result<run::RunResult, String> {
         let mut unit = spec.clone();
+        // The inverse reads the full sensitivity lists, whatever the spec asks for.
+        if let Some(options) = unit.uncertainty.as_mut() {
+            options.sensitivity_lists = crate::spec::SensitivityLists::Full;
+        }
         for (i, step) in unit.schedule.iter_mut().enumerate() {
             step.flux = if step.flux > 0.0 && active.is_none_or(|only| only == i) {
                 1.0
@@ -739,6 +743,10 @@ pub fn solve_qualified(
     let mut mode_seen = String::new();
     for (column_index, &step_index) in irradiation.iter().enumerate() {
         let mut unit = spec.clone();
+        // The inverse reads the full sensitivity lists, whatever the spec asks for.
+        if let Some(options) = unit.uncertainty.as_mut() {
+            options.sensitivity_lists = crate::spec::SensitivityLists::Full;
+        }
         for (i, step) in unit.schedule.iter_mut().enumerate() {
             step.flux = if step.flux > 0.0 && i == step_index {
                 1.0

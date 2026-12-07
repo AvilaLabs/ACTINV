@@ -147,13 +147,16 @@ fn spec_with(method: &str, schedule: serde_json::Value) -> Spec {
 }
 
 fn run_method(method: &str, schedule: &serde_json::Value) -> RunResult {
-    let spec = spec_with(method, schedule.clone());
-    let prepared = synthetic_prepared(&spec);
+    run_spec(&spec_with(method, schedule.clone()))
+}
+
+fn run_spec(spec: &Spec) -> RunResult {
+    let prepared = synthetic_prepared(spec);
     let physical = spec.physical_inputs().expect("physical inputs resolve");
     let mut profiler = RunProfiler::disabled();
     prepared
         .run_started_profiled(
-            &spec,
+            spec,
             &physical,
             "test",
             std::time::Instant::now(),
@@ -289,6 +292,54 @@ fn response_weights_reproduce_tangent_value() {
             "{response}: {expected} vs {weighted}"
         );
     }
+}
+
+#[test]
+fn counted_lists_hold_the_full_lists_counted_entries() {
+    let schedule = serde_json::json!([{"dt": "1 d", "flux": 1.0}, {"dt": "2 d", "flux": 0.0}]);
+    let mut counted_spec = spec_with("forward", schedule.clone());
+    counted_spec
+        .uncertainty
+        .as_mut()
+        .expect("uncertainty block")
+        .sensitivity_lists = SensitivityLists::Counted;
+    let counted = run_spec(&counted_spec);
+    let full = run_method("forward", &schedule);
+    for (f_step, c_step) in full.steps.iter().zip(&counted.steps) {
+        let (Some(f_unc), Some(c_unc)) = (&f_step.uncertainty, &c_step.uncertainty) else {
+            continue;
+        };
+        for (name, f_band) in &f_unc.responses {
+            let c_band = &c_unc.responses[name];
+            let expected: Vec<f64> = f_band
+                .flux_sensitivities
+                .iter()
+                .filter(|record| crate::uncertainty::counts_for_band(record.value, f_band.nominal))
+                .map(|record| record.value)
+                .collect();
+            let written: Vec<f64> = c_band.flux_sensitivities.iter().map(|r| r.value).collect();
+            assert_eq!(written, expected, "{name}");
+            assert_eq!(c_band.total_parameters, f_band.total_parameters);
+            assert_eq!(c_band.coverage, f_band.coverage);
+            assert_eq!(
+                c_band.combined_standard_uncertainty,
+                f_band.combined_standard_uncertainty
+            );
+        }
+    }
+    assert_eq!(
+        counted.ledger["uncertainty"]["sensitivity_lists"],
+        "counted"
+    );
+    assert!(full.ledger["uncertainty"]
+        .get("sensitivity_lists")
+        .is_none());
+    let serialized = serde_json::to_value(counted_spec.uncertainty.as_ref().expect("block"))
+        .expect("options serialize");
+    assert_eq!(serialized["sensitivity_lists"], "counted");
+    let default = serde_json::to_value(spec_with("forward", schedule).uncertainty.expect("block"))
+        .expect("options serialize");
+    assert!(default.get("sensitivity_lists").is_none());
 }
 
 #[test]

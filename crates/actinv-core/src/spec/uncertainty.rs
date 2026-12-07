@@ -77,6 +77,13 @@ pub struct UncertaintyOptions {
     /// default and is not serialized.
     #[serde(default, skip_serializing_if = "SensitivityMethod::is_auto")]
     pub sensitivity_method: SensitivityMethod,
+    /// Which per-parameter sensitivities each band writes. `full` (default) writes every parameter, roundoff
+    /// included. `counted` writes only the parameters the band counts: those whose 100% change moves the response
+    /// by more than `uncertainty::NEGLIGIBLE_RELATIVE_EFFECT` of its value, which makes results with many
+    /// parameters much smaller. Counts, coverage, variances and the VOI, isomer and design reports are computed
+    /// from every parameter either way. Absent is the default and is not serialized.
+    #[serde(default, skip_serializing_if = "SensitivityLists::is_full")]
+    pub sensitivity_lists: SensitivityLists,
     /// Internal: integrate tangents for covariance-covered cross-section
     /// parameters only. Response standard deviations are unchanged —
     /// uncovered parameters contribute nothing to the covered contraction —
@@ -101,6 +108,21 @@ pub enum SensitivityMethod {
 impl SensitivityMethod {
     fn is_auto(&self) -> bool {
         *self == Self::Auto
+    }
+}
+
+/// Which per-parameter sensitivities a band writes (see `UncertaintyOptions::sensitivity_lists`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SensitivityLists {
+    #[default]
+    Full,
+    Counted,
+}
+
+impl SensitivityLists {
+    fn is_full(&self) -> bool {
+        *self == Self::Full
     }
 }
 
