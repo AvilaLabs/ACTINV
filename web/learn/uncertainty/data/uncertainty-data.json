@@ -2,7 +2,7 @@
  "about": "Learn ACTINV chapter 6; written by web/learn/build/make_uncertainty.py",
  "actinv_version": "actinv 1.7.2",
  "files_sha256": {
-  "bracket-band.json": "42055e88ce9284c6885bbe247993d46d5ae1b17d06b0bf88b3620b3809b94d44"
+  "bracket-band.json": "eb46bfeeda288a5961371ce088648f7538d30cdf412b728130868ac657268ca2"
  },
  "mass_g": 20000.0,
  "crew_day": 136,
@@ -16,83 +16,83 @@
    "gamma": {
     "nominal": 1.8892553229456216e-06,
     "unit": "W g^-1",
-    "relative": 0.030679062115832507,
-    "cross_sections": 0.03031187168722255,
+    "relative": 0.03068019853455236,
+    "cross_sections": 0.030313021871715192,
     "half_lives": 4.006842906593748e-06,
     "flux_per_percent": 0.004732364215661675,
     "flux_correlated_per_percent": 0.009999603595638128,
     "interval": [
-     1.7756546708682004e-06,
-     2.0028559750230427e-06
+     1.7756504628546987e-06,
+     2.002860183036545e-06
     ],
     "coverage": "partial",
-    "parameters_outside": 768,
-    "made_outside": 0.015340542682700086
+    "parameters_outside": 265,
+    "made_outside": 3.741064958616402e-05
    },
    "nuclides": {
     "Co60": {
      "nominal": 251018.07819565473,
      "unit": "Bq g^-1",
-     "relative": 0.014163010872445531,
-     "cross_sections": 0.0140568856933617,
+     "relative": 0.014163010872445949,
+     "cross_sections": 0.01405688569336212,
      "half_lives": 6.357322058379116e-05,
      "flux_per_percent": 0.0017293929635563237,
      "flux_correlated_per_percent": 0.009999973019730162,
      "interval": [
-      244050.06956629697,
-      257986.0868250125
+      244050.06956629676,
+      257986.0868250127
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 1.5488534198357418e-07
+     "parameters_outside": 98,
+     "made_outside": 1.836382982677891e-12
     },
     "Mn54": {
      "nominal": 449208.5603651124,
      "unit": "Bq g^-1",
-     "relative": 0.017613322973326448,
-     "cross_sections": 0.014499229220605548,
+     "relative": 0.017613322987248974,
+     "cross_sections": 0.01449922923751831,
      "half_lives": 5.1149983387578285e-05,
      "flux_per_percent": 0.00999994409235606,
      "flux_correlated_per_percent": 0.010000042964970467,
      "interval": [
-      433701.21662748506,
-      464715.9041027397
+      433701.21661522717,
+      464715.9041149976
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 8.657517568228945e-06
+     "parameters_outside": 98,
+     "made_outside": 3.02894098483873e-07
     },
     "Co58": {
      "nominal": 755049.096175308,
      "unit": "Bq g^-1",
-     "relative": 0.0227565906149061,
-     "cross_sections": 0.020441929443596116,
+     "relative": 0.02275659065627148,
+     "cross_sections": 0.020441929489645343,
      "half_lives": 5.301472538910745e-06,
      "flux_per_percent": 0.009999495433863623,
      "flux_correlated_per_percent": 0.010006331221124966,
      "interval": [
-      721372.3223807004,
-      788725.8699699156
+      721372.322319485,
+      788725.870031131
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 0.000646887061542327
+     "parameters_outside": 98,
+     "made_outside": 0.0005977734298635387
     },
     "Fe55": {
      "nominal": 2991286.6176377297,
      "unit": "Bq g^-1",
-     "relative": 0.12887804651387463,
-     "cross_sections": 0.1286339728737209,
+     "relative": 0.12911145844687993,
+     "cross_sections": 0.1288678268860197,
      "half_lives": 0.0025208370480422197,
      "flux_per_percent": 0.007516467024638958,
      "flux_correlated_per_percent": 0.009999988884992792,
      "interval": [
-      2235698.59734532,
-      3746874.6379301394
+      2234330.146587858,
+      3748243.0886876015
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 0.24884320594585516
+     "parameters_outside": 98,
+     "made_outside": 6.558574408232503e-06
     }
    }
   },
@@ -102,83 +102,83 @@
    "gamma": {
     "nominal": 3.5106149260344404e-07,
     "unit": "W g^-1",
-    "relative": 0.0115435943587257,
-    "cross_sections": 0.009469864864380518,
+    "relative": 0.011602906327271522,
+    "cross_sections": 0.009542075511662147,
     "half_lives": 3.09411363711529e-05,
     "flux_per_percent": 0.0066011569300581845,
     "flux_correlated_per_percent": 0.009997889359797006,
     "interval": [
-     3.4311871608396587e-07,
-     3.590042691229222e-07
+     3.4307790542339947e-07,
+     3.590450797834886e-07
     ],
     "coverage": "partial",
-    "parameters_outside": 768,
-    "made_outside": 0.0517412712736773
+    "parameters_outside": 265,
+    "made_outside": 0.00019911824083062205
    },
    "nuclides": {
     "Co60": {
      "nominal": 250928.93183682152,
      "unit": "Bq g^-1",
-     "relative": 0.01416300336606562,
-     "cross_sections": 0.014056877922318228,
+     "relative": 0.014163003366066039,
+     "cross_sections": 0.014056877922318651,
      "half_lives": 6.354708488097099e-05,
      "flux_per_percent": 0.0017293956147254358,
      "flux_correlated_per_percent": 0.00999997301966372,
      "interval": [
-      243963.4015121814,
-      257894.46216146165
+      243963.40151218118,
+      257894.46216146185
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 1.54884946355597e-07
+     "parameters_outside": 98,
+     "made_outside": 1.8363960487308495e-12
     },
     "Mn54": {
      "nominal": 448211.8544293236,
      "unit": "Bq g^-1",
-     "relative": 0.017613322148750186,
-     "cross_sections": 0.014499229220605545,
+     "relative": 0.017613322162672713,
+     "cross_sections": 0.014499229237518304,
      "half_lives": 5.0865250863179495e-05,
      "flux_per_percent": 0.009999944092356059,
      "flux_correlated_per_percent": 0.010000042964970467,
      "interval": [
-      432738.9191787776,
-      463684.78967986954
+      432738.91916654696,
+      463684.7896921002
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 8.657517568228942e-06
+     "parameters_outside": 98,
+     "made_outside": 3.0289409848387294e-07
     },
     "Co58": {
      "nominal": 749365.4581651802,
      "unit": "Bq g^-1",
-     "relative": 0.022756295768858736,
-     "cross_sections": 0.02044159660138788,
+     "relative": 0.022756295810049756,
+     "cross_sections": 0.020441596647243154,
      "half_lives": 1.4261377370204954e-05,
      "flux_per_percent": 0.009999496093254949,
      "flux_correlated_per_percent": 0.01000631741867131,
      "interval": [
-      715942.61959922,
-      782788.2967311403
+      715942.6195387215,
+      782788.2967916388
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 0.000645497075982564
+     "parameters_outside": 98,
+     "made_outside": 0.0005964514334577168
     },
     "Fe55": {
      "nominal": 2989218.577276589,
      "unit": "Bq g^-1",
-     "relative": 0.12887800216526218,
-     "cross_sections": 0.128633972873721,
+     "relative": 0.1291114141784424,
+     "cross_sections": 0.1288678268860198,
      "half_lives": 0.0025185687006007915,
      "flux_per_percent": 0.007516467024638959,
      "flux_correlated_per_percent": 0.00999998888499279,
      "interval": [
-      2234153.1962167057,
-      3744283.958336472
+      2232785.691074518,
+      3745651.4634786597
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 0.24884320594585535
+     "parameters_outside": 98,
+     "made_outside": 6.558574408232504e-06
     }
    }
   },
@@ -188,123 +188,123 @@
    "gamma": {
     "nominal": 1.893174854458128e-07,
     "unit": "W g^-1",
-    "relative": 0.010688612155855978,
-    "cross_sections": 0.009203292113693874,
+    "relative": 0.010688900501352488,
+    "cross_sections": 0.00920362699371727,
     "half_lives": 0.0001875329968554787,
     "flux_per_percent": 0.005432372912772348,
     "flux_correlated_per_percent": 0.009998949133440337,
     "interval": [
-     1.8535141761912466e-07,
-     1.9328355327250095e-07
+     1.853513106269558e-07,
+     1.932836602646698e-07
     ],
     "coverage": "partial",
-    "parameters_outside": 768,
-    "made_outside": 0.0036849288440538434
+    "parameters_outside": 265,
+    "made_outside": 9.858145017486693e-05
    },
    "nuclides": {
     "Co60": {
      "nominal": 239024.60802899368,
      "unit": "Bq g^-1",
-     "relative": 0.014162987949349224,
-     "cross_sections": 0.014056877922317475,
+     "relative": 0.014162987949349644,
+     "cross_sections": 0.014056877922317896,
      "half_lives": 6.001281731901411e-05,
      "flux_per_percent": 0.0017293956147256798,
      "flux_correlated_per_percent": 0.009999973019663736,
      "interval": [
-      232389.53677172482,
-      245659.67928626254
+      232389.5367717246,
+      245659.67928626275
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 1.5488494802727845e-07,
+     "parameters_outside": 98,
+     "made_outside": 1.8363960490424935e-12,
      "voi": [
       {
        "reaction": "Co-59 (n,\u03b3) Co-60",
-       "share": 0.7352112877201755
+       "share": 0.7352112877201314
       },
       {
        "reaction": "Co-59 (n,\u03b3) Co-60m",
-       "share": 0.2571578928225486
+       "share": 0.25715789282253315
       },
       {
        "reaction": "Ni-60 (n,p) Co-60m",
-       "share": 0.0041771181851967785
+       "share": 0.004177118185196528
       }
      ],
      "largest_outside": [
       {
-       "reaction": "Co-60 (n,\u03b3)",
-       "share_of_response": 1.3458347246355604e-07
+       "reaction": "Ni-59 (n,p) Co-59",
+       "share_of_response": 1.8078943184342777e-12
       },
       {
-       "reaction": "Ni-60 (n,\u03b3)",
-       "share_of_response": 1.703225492439634e-08
+       "reaction": "Co-58 (n,p)",
+       "share_of_response": 2.6323434199899018e-14
       }
      ]
     },
     "Mn54": {
      "nominal": 332086.2130860116,
      "unit": "Bq g^-1",
-     "relative": 0.017613253085569772,
-     "cross_sections": 0.014499229220605543,
+     "relative": 0.017613253099492354,
+     "cross_sections": 0.0144992292375183,
      "half_lives": 1.2426360072467527e-05,
      "flux_per_percent": 0.00999994409235606,
      "flux_correlated_per_percent": 0.010000042964970467,
      "interval": [
-      320622.151450773,
-      343550.27472125017
+      320622.1514417111,
+      343550.27473031206
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 8.657517568228944e-06,
+     "parameters_outside": 98,
+     "made_outside": 3.0289409848387305e-07,
      "voi": [
       {
        "reaction": "Fe-54 (n,p) Mn-54",
-       "share": 0.8989209147915271
+       "share": 0.8989209126944194
       },
       {
        "reaction": "Mn-55 (n,2n) Mn-54",
-       "share": 0.1010159300156872
+       "share": 0.10101592978002545
       },
       {
        "reaction": "Ni-58 (MT112) Mn-54",
-       "share": 6.24292977149077e-05
+       "share": 6.242929756926535e-05
       }
      ],
      "largest_outside": [
       {
-       "reaction": "Mn-53 (n,\u03b3) Mn-54",
-       "share_of_response": 6.367812849046226e-06
+       "reaction": "Mn-54 (n,p)",
+       "share_of_response": 2.9866613323498045e-07
       },
       {
-       "reaction": "Mn-54 (n,\u03b3)",
-       "share_of_response": 1.7892636571514075e-06
+       "reaction": "Mn-53 (n,\u03b3) Mn-54",
+       "share_of_response": 4.225278828587679e-09
       }
      ]
     },
     "Co58": {
      "nominal": 200156.12013179268,
      "unit": "Bq g^-1",
-     "relative": 0.022783740121784694,
-     "cross_sections": 0.0204415322853795,
+     "relative": 0.022783740162892387,
+     "cross_sections": 0.02044153233119735,
      "half_lives": 0.0011192171798141306,
      "flux_per_percent": 0.00999949622067122,
      "flux_correlated_per_percent": 0.010006314751580191,
      "interval": [
-      191218.08652453538,
-      209094.15373904997
+      191218.0865084089,
+      209094.15375517646
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 0.0006452284847424338,
+     "parameters_outside": 98,
+     "made_outside": 0.0005961959799736187,
      "voi": [
       {
        "reaction": "Ni-58 (n,p) Co-58",
-       "share": 0.5069358698800204
+       "share": 0.5069358676143106
       },
       {
        "reaction": "Ni-58 (n,p) Co-58m",
-       "share": 0.4899641931743272
+       "share": 0.489964190984471
       }
      ],
      "largest_outside": [
@@ -313,44 +313,48 @@
        "share_of_response": 0.0005938986337700658
       },
       {
-       "reaction": "Co-58 (n,\u03b3)",
-       "share_of_response": 3.5451322256453066e-05
+       "reaction": "Co-58m (n,p)",
+       "share_of_response": 1.5876146807237273e-06
       }
      ]
     },
     "Fe55": {
      "nominal": 2722762.06979972,
      "unit": "Bq g^-1",
-     "relative": 0.12887238148661656,
-     "cross_sections": 0.128633972873721,
+     "relative": 0.12910580366149313,
+     "cross_sections": 0.12886782688601978,
      "half_lives": 0.0022123417960079944,
      "flux_per_percent": 0.007516467024638961,
      "flux_correlated_per_percent": 0.009999988884992792,
      "interval": [
-      2035032.5961956223,
-      3410491.5434038173
+      2033786.9351191097,
+      3411737.20448033
      ],
      "coverage": "partial",
-     "parameters_outside": 273,
-     "made_outside": 0.2488432059458552,
+     "parameters_outside": 98,
+     "made_outside": 6.558574408232506e-06,
      "voi": [
       {
        "reaction": "Fe-56 (n,2n) Fe-55",
-       "share": 0.9918064294311276
+       "share": 0.988211130335067
       },
       {
        "reaction": "Ni-58 (n,\u03b1) Fe-55",
-       "share": 0.007897639973038526
+       "share": 0.007869011021850577
+      },
+      {
+       "reaction": "Fe-54 (n,\u03b3) Fe-55",
+       "share": 0.0036252437768355215
       }
      ],
      "largest_outside": [
       {
-       "reaction": "Fe-54 (n,\u03b3) Fe-55",
-       "share_of_response": 0.2488356402312325
-      },
-      {
        "reaction": "Ni-58 (n,\u03b1) Fe-55",
        "share_of_response": 6.556134965906323e-06
+      },
+      {
+       "reaction": "Fe-55 (n,\u03b1)",
+       "share_of_response": 1.5250239384357282e-09
       }
      ]
     }
@@ -360,94 +364,94 @@
  "voi": [
   {
    "reaction": "Co-59 (n,\u03b3) Co-60",
-   "share": 0.4398151699038175
+   "share": 0.4397831778399516
   },
   {
    "reaction": "Co-59 (n,\u03b3) Co-60m",
-   "share": 0.15383597098267696
+   "share": 0.15382478098618452
   },
   {
    "reaction": "Fe-54 (n,p) Mn-54",
-   "share": 0.12310625622314918
+   "share": 0.12309730149970877
   },
   {
    "reaction": "Ni-58 (n,np) Co-57",
-   "share": 0.12060038559175644
+   "share": 0.12059161314482389
   },
   {
    "reaction": "Ni-58 (n,p) Co-58",
-   "share": 0.06836738993234576
+   "share": 0.06836241690263979
   },
   {
    "reaction": "Ni-58 (n,p) Co-58m",
-   "share": 0.06607852200800589
+   "share": 0.06607371547007608
   },
   {
    "reaction": "Mn-55 (n,2n) Mn-54",
-   "share": 0.013834023395308266
+   "share": 0.013833017111327471
   },
   {
    "reaction": "Ni-58 (n,d) Co-57",
-   "share": 0.004597531639794516
+   "share": 0.004597197216300488
   }
  ],
  "design": [
   {
    "target": "Co-59",
    "reactions": 11,
-   "removed": 0.5936643490770415
+   "removed": 0.5936211660559221
   },
   {
    "target": "Ni-58",
    "reactions": 12,
-   "removed": 0.2597035824805907
+   "removed": 0.2596846916960986
   },
   {
    "target": "Fe-54",
    "reactions": 11,
-   "removed": 0.12310628204734254
+   "removed": 0.12310749419050665
   },
   {
    "target": "Mn-55",
    "reactions": 11,
-   "removed": 0.013834022381213524
+   "removed": 0.013833016097306493
   },
   {
    "target": "Ni-60",
    "reactions": 10,
-   "removed": 0.004320156123850394
+   "removed": 0.004319841876594344
   },
   {
    "target": "Fe-56",
    "reactions": 10,
-   "removed": 0.002771945971591668
+   "removed": 0.0027717443408189603
   },
   {
    "target": "Fe-58",
    "reactions": 10,
-   "removed": 0.0013354005262556142
+   "removed": 0.0013353033894994357
   },
   {
    "target": "Cr-52",
    "reactions": 10,
-   "removed": 0.0005194227443876392
+   "removed": 0.0005193849616853841
   }
  ],
  "outside": {
-  "parameters": 768,
-  "share_of_response": 0.0036849288440538434,
+  "parameters": 265,
+  "share_of_response": 9.858145017486693e-05,
   "largest": [
-   {
-    "reaction": "Cr-50 (n,\u03b3) Cr-51",
-    "share_of_response": 0.0026343836258361686
-   },
-   {
-    "reaction": "Fe-54 (n,\u03b3) Fe-55",
-    "share_of_response": 0.0009412499243190351
-   },
    {
     "reaction": "Co-58 (n,p)",
     "share_of_response": 9.806865678591153e-05
+   },
+   {
+    "reaction": "Co-58m (n,p)",
+    "share_of_response": 2.6215793813410945e-07
+   },
+   {
+    "reaction": "Co-58 (n,\u03b1)",
+    "share_of_response": 7.619424927216491e-08
    }
   ]
  },
@@ -457,7 +461,7 @@
   "relative_change": 0.09087299585657038
  },
  "recorded": {
-  "run": "3 steps, 283 of 3873 states, 60665.1 ms -> bracket-band-result.json",
+  "run": "3 steps, 283 of 3873 states, 47009.9 ms -> bracket-band-result.json",
   "jq_band": {
    "cmd": ".steps[2].uncertainty.responses[\"heat.gamma\"] | \"\\(.nominal * 2e7 | . * 1000 | round / 1000) mW \u00b1 \\(.relative_standard_uncertainty * 100 | . * 100 | round / 100)%, coverage \\(.coverage)\"",
    "out": [

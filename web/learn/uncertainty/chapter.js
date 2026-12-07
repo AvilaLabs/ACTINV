@@ -111,15 +111,16 @@ function fund(target, quiet) {
 if (funded) fund(funded, true);
 
 const outRows = [["Gamma power", G.made_outside, data.outside.largest[0]?.reaction], ...nuclides.map(([n, v]) => [NAMES[n], v.made_outside, v.largest_outside[0]?.reaction])];
-const outTop = Math.max(...outRows.map((r) => r[1]));
+const outTop = Math.max(0.01, ...outRows.map((r) => r[1])); // bars are scaled to at least 1%, the share at which a parameter's gap is flagged
 $("#out-bars").innerHTML = outRows.map(([n, v, r]) => `<span>${n}</span><div class="track"><i class="fill out" style="width:${(100 * v / outTop).toFixed(1)}%"></i></div><span class="n">${v < 1e-5 ? "<0.001%" : pct(v, v < 0.001 ? 3 : 2)}</span>${v >= 0.001 ? `<span class="why">mostly ${esc(r)}</span>` : ""}`).join("");
-const fe = crew.nuclides.Fe55;
+const outWorst = outRows.reduce((a, b) => (b[1] > a[1] ? b : a));
+const outShare = (v) => (v < 1e-5 ? "under 0.001%" : pct(v, v < 0.001 ? 3 : 2));
 quiz($("#partial"), [{
-  q: `Iron-55's band is ±${pct(fe.cross_sections)} with coverage partial, and ${pct(fe.made_outside, 0)} of the iron-55 is made where the covariance does not reach. What should you take from it?`,
-  a: [[`Its uncertainty is at least ±${pct(fe.cross_sections)} and may be more: the band leaves out the uncertainty of ${pct(fe.made_outside, 0)} of it.`, true],
-    ["The band is wrong, so ignore it.", false],
-    [`Iron-55 is known to ±${pct(fe.cross_sections)}, no more and no less.`, false]],
-  why: `A partial band is a lower bound on the data's uncertainty, with the gap measured. For the gamma power, the gap is ${pct(G.made_outside)} of the answer, so its band is as good as complete; for iron-55 it is a quarter, from ${esc(fe.largest_outside[0].reaction)} at resonance energies.`,
+  q: `Every band here says coverage partial, yet no answer has more than ${outShare(outWorst[1])} of it made where the covariance does not reach. What should you take from it?`,
+  a: [["Some data have gaps, but here they barely touch the answers: the bands are as good as complete.", true],
+    ["The bands are wrong, so ignore them.", false],
+    ["Partial means the true uncertainty could be far larger than the band.", false]],
+  why: `Partial is a flag; the share is the measure. Read both. Here the largest share is ${outShare(outWorst[1])} (${esc(outWorst[0])}), so the gaps don't matter. With data catalog 1.3.0, which had no capture uncertainty in the resonance range, a quarter of the iron-55 was made in that gap, from iron-54 capture, and its band was only a lower bound.`,
 }], "c6-partial");
 
 /* ---------- The whole error budget ---------- */

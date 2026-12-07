@@ -7084,7 +7084,7 @@ b93c8937a94b581b42b9d4b98ddda3f800bcc90c8be0a878f491244556463f61  ./web/download
 fd5016da6964afb5da58520f4362c50b71be13ea1516fd09fd521c0fbd0562d0  ./web/examples/impurities-result.json
 cf2d2b00e3c04ca677b6dd9f81adc645b72245011d13a43d008cfc32479f4318  ./web/examples/iron-result.json
 99e589dc32ec01200c1b505759b6126d091a2100efd0059d28b948c801fabab2  ./web/examples/manifest.json
-188ca82d30e38dc382c3d8f7043a7d1211f08753c4eb2ae5c8258f6c9d3515eb  ./web/learn/build/README.md
+8d943dcfe9400d9756b1baed5d5a77439019b56379fd0a23f14ce41b8ede32de  ./web/learn/build/README.md
 36968df116bc9adbb5467a8e1fab1e9dcde959065833ea4033937f0d45862636  ./web/learn/build/first.py
 36ee8ab8df156465627c8599357e3681829376b45ffee33aa5f840de78c24d9f  ./web/learn/build/impurities.py
 42e3f65c11be9ccb7de6b862eecc4088d6b79fc36ebcc82600df0ea59964e40c  ./web/learn/build/maintenance.py
@@ -7092,7 +7092,7 @@ cf2d2b00e3c04ca677b6dd9f81adc645b72245011d13a43d008cfc32479f4318  ./web/examples
 28ed26dbe5afeb8d2e5273a658cf163357c327e47c889ef577f333d05fc73883  ./web/learn/build/make_impurities.py
 40571368c606216c608c8ec65014c6bce9e160a634edd6a50e4003162bd70e7c  ./web/learn/build/make_maintenance.py
 9434597226c07bb472fce1fbc6c3ca4530eab737598678d0291c36bfbeb6d96a  ./web/learn/build/make_routes.py
-17b9fc8cd0694992610bf79b54b9e648d054a8ace84407553a96500176e3c8ff  ./web/learn/build/make_uncertainty.py
+685cf9a01e56d9dbd344572d2eab88a01dc6f978df014452ece2808737715bf5  ./web/learn/build/make_uncertainty.py
 26452242f05f95c90cff86c14e58cf7ac505859d8cc4f3ad6839826c9648d43d  ./web/learn/build/make_waste.py
 47af0214a8653ad1ce404a7e3cb85fd6b8d9f8d409bc9dae007f7d10f01bcd4b  ./web/learn/build/routes.py
 e90e1d751d0eb41fc88d4376a4f64eee31890e87b7e8f663d8e2ca93e40697d1  ./web/learn/build/study.py
@@ -7127,10 +7127,10 @@ e0cab01f87afd87e77d3784c1e147440046dbbf76b9ac3ae14760825630ebc3c  ./web/learn/ma
 9c54e5d0090582393e14e3d03d3d1a7ebf254473049b6779e0fe74cb36839d3c  ./web/learn/maintenance/files/plan.json
 b3538952636565bc72e55ecd3dc28ae6f0a150b2ace8879e9d581a9fa0959499  ./web/learn/maintenance/index.html
 581e04d2d15fab715a5bd978cb1339febeab75112c9f150f97db8638c86ed51b  ./web/learn/maintenance/plan-model.js
-76766642a0241d3923c19a493c04246d54d584563f1c7f1cb184ae722f0ce63f  ./web/learn/uncertainty/chapter.js
-e467c3d9b4be2dc62f47454db6b103e0bd2b2b347f8451809d7c32d6828761aa  ./web/learn/uncertainty/data/uncertainty-data.json
-42055e88ce9284c6885bbe247993d46d5ae1b17d06b0bf88b3620b3809b94d44  ./web/learn/uncertainty/files/bracket-band.json
-d5f62e08ba13465c5541475c30abbe33944e3999f8c8f4dec28ead27a1433058  ./web/learn/uncertainty/index.html
+b748549190eba39080398cd556a88913026f7fd913a7b58cc5fb7fae56fad12f  ./web/learn/uncertainty/chapter.js
+a6b65fdf7f647be31c0b940b0799e6a317f8568978f6d853be3c15024223fa5c  ./web/learn/uncertainty/data/uncertainty-data.json
+eb46bfeeda288a5961371ce088648f7538d30cdf412b728130868ac657268ca2  ./web/learn/uncertainty/files/bracket-band.json
+21bacd8c9b8774eabdbb550a04ab1949a33a51bbda878862a99ee2f9aa95cabc  ./web/learn/uncertainty/index.html
 094e9f4320fbe2ae6b91d47ee461b1feeaf70e1e75c914d023299fb3a7898365  ./web/learn/waste/chapter.js
 761450df7176b9fc550046b67262394a06f14b2a4d9ede65e764a12093f474a4  ./web/learn/waste/data/waste-data.json
 292c35c75f029a91ef39e2a39ffc18bba62d15e0cad74200db1e1c17446a5338  ./web/learn/waste/files/base.json

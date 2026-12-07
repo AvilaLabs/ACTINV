@@ -3,7 +3,8 @@
 
 Chapter 1's bracket (20 kg SS316 with 0.1 wt% cobalt, two years in its moderated D-T field) asks ACTINV for
 uncertainty bands at shutdown, one day later and on day 136, the day chapter 4's crew goes in. The band covers three
-channels: the MF=33 cross-section covariance (data catalog 1.3.0's default, TENDL-2025 with IRDFF-II), the half-lives'
+channels: the MF=33 cross-section covariance (data catalog 1.4.0's default: TENDL-2025 with IRDFF-II, and
+TENDL-2025's resonance-range capture covariances), the half-lives'
 uncertainties, and a statistical error of 1% on every group of the neutron flux. Because the flux channel is linear in
 that error, and the gamma power linear in the cobalt content, the page scales both exactly. A second run with
 0.12 wt% cobalt gives the cobalt gradient.
@@ -31,8 +32,8 @@ CHAPTER = ROOT / "web/learn/uncertainty"
 DAY = 86400.0
 YEAR = 365.25 * DAY
 CREW_DAY = 136  # chapter 4's first allowed day for the cobalt bracket
-COVARIANCE = {"path": "catalog:tendl-2025-irdff-ii-neutron-709g-covariance",
-              "sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859"}
+COVARIANCE = {"path": "catalog:tendl-2025-irdff-ii-mf32-neutron-709g-covariance",
+              "sha256": "1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318"}
 NUCLIDES = ["Co60", "Mn54", "Co58", "Fe55"]
 TALLY = 0.01
 COBALT, COBALT_UP = 0.1, 0.12

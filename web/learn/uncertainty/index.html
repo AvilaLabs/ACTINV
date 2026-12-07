@@ -152,7 +152,7 @@
         <div class="task" data-task="c6-fund"><span>Fund the experiment that shrinks the band most.</span></div>
 
         <h3>“Coverage: partial”</h3>
-        <p>Every band in this run says its coverage is <em>partial</em>. The evaluation gives no covariance at some energies: for capture, often the <span data-term="resonance">resonance range</span>, whose uncertainty comes in a different form that ACTINV does not yet carry. ACTINV reports how much of each answer is made by reactions at those energies, instead of quietly treating it as certain.</p>
+        <p>Every band in this run says its coverage is <em>partial</em>. Some reactions in the bracket have energies where the evaluation gives no covariance, so ACTINV flags the band and reports how much of each answer is made by reactions at those energies, instead of quietly treating it as certain. For capture the gap used to be the whole <span data-term="resonance">resonance range</span>, whose uncertainty the evaluation gives in a different form; since data catalog 1.4.0 ACTINV carries that too. The flag says a gap exists; the share says how much it matters.</p>
         <div class="frame">
           <h4>Share of each answer made where the covariance does not reach</h4>
           <div class="bars" id="out-bars"></div>

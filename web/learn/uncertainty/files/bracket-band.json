@@ -1486,8 +1486,8 @@
  },
  "uncertainty": {
   "covariance": {
-   "path": "catalog:tendl-2025-irdff-ii-neutron-709g-covariance",
-   "sha256": "622a62054973ffbf8e08059c5aeefaa15b8534a4ac1f6c5d31c5672ffdf4e859"
+   "path": "catalog:tendl-2025-irdff-ii-mf32-neutron-709g-covariance",
+   "sha256": "1c107043f147eacf983bf56db1494b77af2181d37b2ce61cb3aa66d1fb38a318"
   },
   "channels": [
    "cross_section_mf33",

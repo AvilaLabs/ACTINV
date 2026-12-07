@@ -61,10 +61,10 @@ curves the way `actinv maintenance` does; at the tabulated waits it agrees with 
 
 ## Chapter 6
 
-`make_uncertainty.py` runs the bracket with uncertainty bands (data catalog 1.3.0's default covariance, the
+`make_uncertainty.py` runs the bracket with uncertainty bands (data catalog 1.4.0's default covariance, the
 half-lives and a 1% tally error on every flux group) and again with 0.12 wt% cobalt. The page scales the flux and
 cobalt lines of its error budget exactly: the flux channel is linear in the tally error, and activation is linear
 in the starting atoms. The practice terminal's output (`actinv run` and two `jq` reads) is recorded by the script
-into `uncertainty-data.json`, from a build of master after P199, ahead of 1.8. The extra days in the budget read
+into `uncertainty-data.json`, from a build of master after P200 and data catalog 1.4.0, ahead of 1.8. The extra days in the budget read
 chapter 4's dose curve (`maintenance/data/maintenance-data.json`) and take the dose rate's uncertainty as the gamma
 power's; the page says so.
