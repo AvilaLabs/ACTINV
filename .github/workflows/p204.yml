@@ -1,0 +1,241 @@
+# P204: ACTINV's 709-group rates against OpenMC 0.15.3 continuous-energy tallies on four held-out models, on
+# TENDL-2025 data (controls/p204_ce_rates.py, protocols/ACTINV-P204_PROTOCOL.md). The models run for hours, so they run
+# here, by hand.
+#
+#   build     the release `actinv` binary (one binary for every job; its SHA-256, P204_BIN_SHA256, is the run's pin)
+#   xs        OpenMC's HDF5 library from the official TENDL-2025 neutron archive, with NJOY (one job, every model's nuclides)
+#   model     per model (V, L, Z, T): OpenMC ladder, ACTINV infinite-dilution arm, mixture arm with the catalog's
+#             pointwise tables
+#   assemble  the collapse check and results/p204_ce_rates.json
+#
+# The pointwise tables live only as assets of a draft release (see pointwise.yml). Workflow artifacts of a public
+# repository can be downloaded by any signed-in GitHub user, so the tables never pass through them: each model job
+# reads them from the draft with the job's token, and the artifacts here carry only the binary, the HDF5 files derived
+# from the public TENDL archive, and result JSON (rates, no tape or table content).
+name: P204 continuous-energy rates (TENDL-2025)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: "Draft release holding the pointwise tables"
+        default: "474343920"
+      models:
+        description: "Models to run (JSON list; assemble needs all four)"
+        default: '["V","L","Z","T"]'
+      rehearsal:
+        description: "Plumbing rehearsal: 1000 particles per batch, at most 8 batches, nothing scored"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  ARCHIVE_URL: https://tendl.imperial.ac.uk/tendl_2025/tar_files/TENDL-n.tgz
+  ARCHIVE_SHA256: e547527688506cbe09813364dcefa2aed11f474139bfa129d7cd4ca24fae21fa
+  P204_REHEARSAL: ${{ inputs.rehearsal && '1' || '0' }}
+  OUTDIR: ${{ inputs.rehearsal && 'target/p204-rehearsal' || 'results/p204' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.sha.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: cargo build --release --locked -p actinv-cli
+      - id: sha
+        run: |
+          sha=$(sha256sum target/release/actinv | cut -d' ' -f1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "actinv binary SHA-256 (P204_BIN_SHA256, every job's pin): \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+      # The binary is the repository's own open-source build: a public artifact is fine.
+      - uses: actions/upload-artifact@v7
+        with: { name: actinv-bin, path: target/release/actinv, retention-days: 3 }
+
+  xs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      # conda-forge's OpenMC 0.15.3 (nompi, as openmc.yml) beside conda-forge's NJOY2016 2016.78 (as mf32.yml):
+      # `from_njoy` needs both in one environment, and the versions are the ones P173/P178 and the covariance runs used.
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-name: p204
+          create-args: python=3.12 openmc=0.15.3=*nompi* njoy2016=2016.78 h5py numpy
+          condarc: |
+            channels: [conda-forge]
+      # One download from the TENDL site, kept in the Actions cache (the same key as mf32.yml's).
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: TENDL-n.tgz
+          key: tendl-2025-n-${{ env.ARCHIVE_SHA256 }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 5 -o TENDL-n.tgz "$ARCHIVE_URL"
+          echo "$ARCHIVE_SHA256  TENDL-n.tgz" | sha256sum -c -
+      - name: Build the HDF5 library
+        run: |
+          python -c "import openmc; assert openmc.__version__ == '0.15.3', openmc.__version__"
+          command -v njoy
+          python controls/p204_ce_rates.py xs --archive TENDL-n.tgz --out p204-xs --jobs "$(nproc)"
+          cat p204-xs/xs_manifest.json | python -c "import json,sys; m=json.load(sys.stdin); print(len(m['nuclides']), 'nuclides; missing tapes:', m['tapes_missing'], '; NJOY:', m['njoy_version'])" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Derived from the public TENDL archive, and what the model jobs need.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: p204-xs
+          path: p204-xs
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: p204-xs-manifest
+          path: p204-xs/xs_manifest.json
+          if-no-files-found: error
+
+  model:
+    needs: [build, xs]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: write # a draft release is visible only with push access
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    env:
+      MODEL: ${{ matrix.model }}
+      RELEASE_ID: ${{ inputs.release_id }}
+      P204_BIN_SHA256: ${{ needs.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-name: p204
+          create-args: python=3.12 openmc=0.15.3=*nompi* njoy2016=2016.78 h5py numpy
+          condarc: |
+            channels: [conda-forge]
+      - uses: actions/download-artifact@v7
+        with: { name: actinv-bin, path: bin }
+      - uses: actions/download-artifact@v7
+        with: { name: p204-xs, path: p204-xs }
+      - name: Environment and the catalog's default data
+        run: |
+          set -euo pipefail
+          chmod +x bin/actinv
+          ./bin/actinv data fetch --output data > /dev/null
+          {
+            echo "ACTINV_BIN=$PWD/bin/actinv"
+            echo "P204_DATA=$(ls -d "$PWD"/data/v* | tail -1)"
+            echo "P204_XS_XML=$PWD/p204-xs/cross_sections.xml"
+            echo "P204_TABLES=$PWD/tables"
+            echo "P204_TABLES_RELEASE=$RELEASE_ID"
+          } >> "$GITHUB_ENV"
+          python -c "import openmc; assert openmc.__version__ == '0.15.3', openmc.__version__"
+      # Fail before the long run if any pin does not hold (the binary included: it must be this run's build).
+      - name: Pins
+        run: python controls/p204_ce_rates.py check-pins
+      - name: Pointwise tables from the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python controls/p204_ce_rates.py table-names --model "$MODEL" > tables.txt
+          mkdir -p tables shards
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            --jq '.assets[] | select(.name | test("^pointwise-shard-[0-9]+[.]tar$")) | "\(.id) \(.name)"' > assets.txt
+          test -s assets.txt
+          # One shard at a time (they are large): keep only this model's tables, delete the rest.
+          while read -r id name <&3; do
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "shards/$name" </dev/null
+            rm -rf x && mkdir x && tar -C x -xf "shards/$name" </dev/null
+            while read -r f <&4; do
+              if [ -f "x/$f" ]; then mv "x/$f" tables/; fi
+            done 4< tables.txt
+            rm -rf x "shards/$name"
+          done 3< assets.txt
+          echo "wanted $(wc -l < tables.txt) tables, found $(ls tables | wc -l)"
+          comm -23 <(sort tables.txt) <(ls tables | sort) | sed 's/^/no table: /'
+      - name: OpenMC (the 4 .. 256 batch ladder of 100,000 particles)
+        run: python controls/p204_ce_rates.py openmc --model "$MODEL"
+      - name: ACTINV, infinite dilution
+        run: python controls/p204_ce_rates.py actinv --model "$MODEL"
+      - name: ACTINV, mixture with pointwise tables
+        run: python controls/p204_ce_rates.py actinv-mixture --model "$MODEL"
+      - name: Wall times
+        if: always()
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          path = os.path.join(os.environ["OUTDIR"], f"openmc_{os.environ['MODEL']}.json")
+          if os.path.isfile(path):
+              d = json.load(open(path))
+              print(f"model {os.environ['MODEL']}: OpenMC {d['wall_s'] / 60:.0f} min, " +
+                    ", ".join(f"{i['batches']} batches {i['wall_s'] / 60:.0f} min" for i in d['iterations']))
+          EOF
+      # Result JSON only: rates and records, no tape or table content.
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: p204-model-${{ matrix.model }}
+          path: |
+            ${{ env.OUTDIR }}/openmc_${{ matrix.model }}.json
+            ${{ env.OUTDIR }}/actinv_${{ matrix.model }}.json
+            ${{ env.OUTDIR }}/actinv_mixture_${{ matrix.model }}.json
+          if-no-files-found: warn
+
+  assemble:
+    needs: [build, model]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      P204_BIN_SHA256: ${{ needs.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v7
+        with: { name: actinv-bin, path: bin }
+      - uses: actions/download-artifact@v7
+        with: { pattern: p204-model-*, path: "${{ env.OUTDIR }}", merge-multiple: true }
+      - uses: actions/download-artifact@v7
+        with: { name: p204-xs-manifest, path: "${{ env.OUTDIR }}" }
+      - name: Environment and the catalog's default data
+        run: |
+          set -euo pipefail
+          chmod +x bin/actinv
+          ./bin/actinv data fetch --output data > /dev/null
+          {
+            echo "ACTINV_BIN=$PWD/bin/actinv"
+            echo "P204_DATA=$(ls -d "$PWD"/data/v* | tail -1)"
+          } >> "$GITHUB_ENV"
+      - name: Pins
+        run: python controls/p204_ce_rates.py check-pins
+      - name: Collapse check against `actinv inspect xs`
+        run: python controls/p204_ce_rates.py g1-check
+      - name: Assemble
+        run: python controls/p204_ce_rates.py assemble
+      - uses: actions/upload-artifact@v7
+        with:
+          name: p204-ce-rates
+          path: |
+            ${{ env.OUTDIR }}
+            results/p204_ce_rates.json
+          if-no-files-found: warn

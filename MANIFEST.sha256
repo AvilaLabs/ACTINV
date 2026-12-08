@@ -7,6 +7,7 @@ f05f89bed6f52d32a271c939a34d3711781324fe788f4663f538b5b16191bf60  ./.github/work
 821e965e85b24c6b53d0aa61e35fbf3bdb8295f19de6dee2be264fc57255035d  ./.github/workflows/mf32.yml
 e92c97fc43f625538a6df0e655c623f925644c6405a159f1fcf981ec04b37978  ./.github/workflows/mutants.yml
 faa1fa28b34846674c968fd05ddf79634cf3dc0f16ce7a517c368db2b01e590b  ./.github/workflows/openmc.yml
+a6b678f79b3b2b6318044f561cd4f42eeb9688f3776c0919d9af5bd36bdf9640  ./.github/workflows/p204.yml
 8f303e0e7668ccdfe192309023b7813f1ddfc70ae13aedec5edf3c2166b961ea  ./.github/workflows/pointwise.yml
 35f32079ded01135a8956b457daaaf1de373be5c652e4d5701db47af21127df5  ./.github/workflows/publish-crates.yml
 a5fdde37c08ded4e5cb97be9c642ae0d170af19f6b1b826792a31f4d5acbcefb  ./.github/workflows/publish-pypi.yml
@@ -332,6 +333,7 @@ d0f793767dd5d6c33db72211577f3d2afa319f0b671988dcb2eb4b2148fb9f62  ./controls/che
 9d7be46fe58e6c4080bf5865f6076ecdb942e3718bd2e2f006bb2a6f09db9227  ./controls/check_p202.py
 2520517736ad0bd13fd19bbff073bff771c5cce299d62914492c55a662dc04ea  ./controls/check_p202a.py
 825fb8a3792ba845e493317deebf65c5b09e8592f995efa8176bc66ddbdfdc5b  ./controls/check_p203.py
+7a4f4a4dfdd169189d8db71bf6d4dd84f4d3e187a49d17ebf50bec0e82f32cc3  ./controls/check_p204.py
 4efa71d1edcf7bba64f7147d8e57245268aa65ed60a9087733c0b6011794c5ff  ./controls/check_p21.py
 cbfcae9896775a8eb10ded9be59e138bb4c7ebee9ae453e5eac5d73297995300  ./controls/check_p22.py
 cd82885036f46445b1b50d15d45f45b94bfa07cb523760af661459f6eac54768  ./controls/check_p23.py
@@ -915,6 +917,7 @@ d1c7cc7554c73b898857c7dcd3997297a35b0ae1b2218331446940148aef2b54  ./controls/p19
 a37c1a5d534bad080c8dec4e95044edad70448d2acb7232a0ff1dc0a65444407  ./controls/p201_harness.py
 5c41e0dc0a29b573a97c13c7bbd8646b7cf4dd1f8fd5a56099db5f34c2ced28e  ./controls/p202_harness.py
 a22555b7caed5d74e57beb77e1d352679b0f6748bf9f5edbe5b3c475a5d9a8cf  ./controls/p203_geometry.py
+82acbf564d9b6d565efde0fbb6e670e30a6a51fe54e3c10f63c2414c086e8799  ./controls/p204_ce_rates.py
 9472ece4ff2746b08ea272c61c263c2a6d5e6d7977e14c24cf14b9c6a953574a  ./controls/p23_damage.py
 94ca6cc1f054a93b35eeb64a8138e48e8ecb912a4130b803c63df6f7044bcdb4  ./controls/p23_feed_removal.py
 a5b67549c1d0973fe2c225d1e5c496dc91249b7d83d363e57216c6cc5ef64d20  ./controls/p23_reverse.py
