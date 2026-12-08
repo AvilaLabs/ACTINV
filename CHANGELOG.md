@@ -3,6 +3,10 @@
 ## Unreleased
 
 **Added**
+- Protocol P204 (P204-PASS, QUALIFIED): with pointwise tables built from the TENDL-2025 evaluations of the default
+  library, mixture self-shielding brought every listed resonance-capture rate on four held-out materials (V-4Cr-4Ti,
+  Pb-16Li, Zircaloy-4, tantalum) within 1.8% of OpenMC's continuous-energy rates, where the unshielded rates differed
+  by up to 21.9%. The comparison ran on GitHub runners.
 - Pointwise self-shielding tables through the data catalog. A bundle may list a `pointwise-index` artifact;
   `actinv data fetch --pointwise LIST` (`all`, or element symbols and nuclide names such as `Fe,Cr,Ni,Mn`) installs
   the index and the listed tables, each checked against the size and SHA-256 the index gives. A problem can set

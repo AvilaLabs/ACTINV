@@ -1194,6 +1194,19 @@ the mixture total as `background_estimated`. A string that does not start with `
 pointwise index, a problem without `material.composition`, or an index that cannot be fetched is an error. No bundle of the
 current data catalog carries a pointwise index yet.
 
+Protocol P204 compared this mode, with tables `actinv build-pointwise` made from the TENDL-2025 evaluations of the
+catalog's default library, against OpenMC's continuous-energy rates:
+
+On four materials held out from its development and from P178's (V-4Cr-4Ti, Pb-16Li, Zircaloy-4 and tantalum),
+ACTINV's mixture self-shielding with pointwise tables brought every listed resonance-capture rate within 1.8% of
+OpenMC's continuous-energy rate on the same TENDL-2025 data, where the unshielded rates differed by up to 21.9%.
+Evidence: [record](https://github.com/AvilaLabs/ACTINV/blob/master/results/p204_ce_rates.json) and
+[verdict](https://github.com/AvilaLabs/ACTINV/blob/master/results/p204_verdict.json).
+
+`actinv run` still applies no self-shielding unless the problem asks for it. A problem's material has a composition
+and a density but no shape, so a run cannot tell a structural component, where the mixture applies, from a thin
+dosimetry foil, which it would over-shield.
+
 The ledger `shielding.mixture` block records the profile, temperature, evaluation files with their hashes, the
 covered and `background_estimated` nuclides, per covered nuclide the number of groups and the smallest applied
 scale for each channel, and in `zero_k_clips` every reaction whose negative 0 K values were set to zero (points,

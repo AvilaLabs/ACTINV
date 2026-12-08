@@ -7246,3 +7246,13 @@ writes `results/p204_verdict.json`.
   unshielded rates differed by up to 21.9%."
 
 G4 is CI green on this commit.
+
+## Entry 414 — P204 verdict: P204-PASS, outcome QUALIFIED (2026-12-08)
+
+G4: CI is green on the evidence commit `e6acbdcd` (controls, fusion-isotope, fns-iron). With G0–G3 (ledger 413), the
+verdict is **P204-PASS**, outcome **QUALIFIED**.
+- **Handbook.** The mixture section quotes the allowed sentence with the record and verdict, and says why
+  `actinv run`'s default stays unshielded. The CHANGELOG states the result.
+- **Consequence still to land.** `actinv new --material` and the browser app's new-problem flow write a mixture
+  section with the catalog's pointwise tables once a data release carries the tables and their index
+  (`scripts/pointwise_index.py`); the tables stay on the draft release until then.
