@@ -7211,3 +7211,21 @@ G11: CI is green on the evidence commit `05d12bef` (controls, fusion-isotope). W
   says `auto` takes the adjoint.
 - **Clean-up.** `verdict/p202a-candidate` stays on the remote as the commit the record names. The run's work directory
   is deleted.
+
+## Entry 412 — P204 registered: mixture self-shielding with the catalog's TENDL-2025 pointwise tables, on four new held-out models, against OpenMC on GitHub runners (2026-12-08)
+
+`protocols/ACTINV-P204_PROTOCOL.md`, with the harness `controls/p204_ce_rates.py`, the checker `controls/check_p204.py`
+and the workflow `.github/workflows/p204.yml`, sealed in `protocols/protocol_hash.txt`.
+- **Question.** On V-4Cr-4Ti, Pb-16Li, Zircaloy-4 and tantalum, none used by P173 or P178, with TENDL-2025 in both
+  codes, does `self_shielding.mixture` with the pointwise tables built by `pointwise.yml` (run 48164293777: 285
+  tables, none failed) bring ACTINV's 709-group resonance-capture rates closer to OpenMC 0.15.3's continuous-energy
+  rates than the unshielded default does, without moving the threshold rates? P178's row rules, unchanged.
+- **Where it runs.** On GitHub-hosted runners, not the workstation: one workflow run builds the binary, processes the
+  TENDL-2025 archive to HDF5 with NJOY, runs each model in its own job and assembles the record. The binary pin is the
+  run's own build; G1 requires every mode to come from one run, one commit and one binary.
+- **Seen before registration.** The rehearsal (run 48168997004) and nothing else of P204: job states, the HDF5
+  manifest (40 nuclides, none missing), table counts and wall times. No rate was read; the rehearsal's assembled record was
+  not downloaded.
+- **Consequences.** QUALIFIED or IMPROVES: `actinv new --material` and the browser app's new-problem flow write a
+  mixture section with the catalog's tables for library materials; `actinv run`'s default stays unshielded, since a
+  run's material has no geometry and a thin foil would be over-shielded. NOT IMPROVED: the handbook says so.
