@@ -5,6 +5,8 @@
 **Added**
 - `actinv build-pointwise LIBRARY.npz OUT_DIR TAPE...` writes `actinv-pointwise-1` tables for
   `self_shielding.mixture.pointwise_files` from ENDF-6 evaluations, with the reconstruction `evaluation_files` uses.
+  The tables are deflated NPZ files by default, about a third of the size of the JSON form (`--format json`); a
+  pointwise table may be either, told apart by content, with identical values and the same validation.
   A table now records the evaluation's resolved ranges (`resolved_ranges_eV`) and its zero-clipped reactions, so a
   run from the tables gives the same shielding factors and results as the run from the evaluations, in seconds instead
   of minutes (an iron-chromium-tungsten-tantalum mixture on TENDL-2025: 2.7 s instead of 125 s). Tables without the

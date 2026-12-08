@@ -39,6 +39,7 @@ pub mod groups;
 pub mod kerma;
 pub mod library;
 pub mod normalize;
+pub mod pointwise;
 pub mod prepared;
 pub mod processing;
 pub mod resonance;

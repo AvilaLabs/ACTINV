@@ -420,16 +420,15 @@ impl PreparedRun {
                         let kind = mixture.data_kind();
                         let mut files = Vec::with_capacity(mixture.data_files().len());
                         for reference in mixture.data_files() {
-                            let (text, sha) =
-                                read_verified_text(&reference.path, Some(&reference.sha256))
-                                    .map_err(|error| {
-                                        format!("self-shielding {kind} file: {error}")
-                                    })?;
+                            let (bytes, sha) =
+                                read_verified(&reference.path, Some(&reference.sha256)).map_err(
+                                    |error| format!("self-shielding {kind} file: {error}"),
+                                )?;
                             evaluation_sha256.push(sha);
-                            files.push((reference.path.clone(), text));
+                            files.push((reference.path.clone(), bytes));
                         }
-                        Some(crate::shielding::PreparedMixture::from_files(
-                            mixture, &files,
+                        Some(crate::shielding::PreparedMixture::from_file_bytes(
+                            mixture, files,
                         )?)
                     }
                     None => None,

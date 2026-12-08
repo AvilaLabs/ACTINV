@@ -21,7 +21,8 @@ mod tests;
 
 pub use self::geometry::{GeometryBackground, GeometryReport, GeometryShape, PreparedGeometry};
 pub use self::mixture::{
-    build_pointwise_tables, MixtureReport, PointwiseTableFile, PreparedMixture,
+    build_pointwise_tables, MixtureReport, PointwiseBuild, PointwiseFormat, PointwiseTableFile,
+    PreparedMixture,
 };
 pub use self::table::PreparedShieldTable;
 

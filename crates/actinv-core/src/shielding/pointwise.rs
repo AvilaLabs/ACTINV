@@ -56,7 +56,7 @@ const POINTWISE_FORMAT: &str = "actinv-pointwise-1";
 pub(super) const POINTWISE_TEMPERATURE_TOLERANCE_K: f64 = 1.0;
 
 /// One reaction's clipped negative 0 K values, as a table carries them (`ZeroKClipRecord` on the wire).
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ClipWire {
     mt: i32,
@@ -120,7 +120,87 @@ pub(super) struct PointwiseWire {
     zero_k_clips: Option<Vec<ClipWire>>,
 }
 
+/// The `meta.json` of an `.npz` table: the table's scalar and structured fields; the arrays are members.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(non_snake_case)]
+struct PointwiseMeta {
+    format: String,
+    nuclide: String,
+    temperature_K: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    source: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    zero_k_clips: Option<Vec<ClipWire>>,
+}
+
 impl PointwiseWire {
+    /// A table from a file's bytes: an `.npz` when they start with the ZIP magic, else JSON text. The file's
+    /// extension plays no part.
+    pub(super) fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
+        if actinv_data::pointwise::is_npz(bytes) {
+            Self::from_npz(bytes)
+        } else {
+            Self::from_json(
+                std::str::from_utf8(bytes)
+                    .map_err(|_| "not an .npz archive and not UTF-8 JSON text".to_owned())?,
+            )
+        }
+    }
+
+    pub(super) fn from_json(text: &str) -> Result<Self, String> {
+        serde_json::from_str(text).map_err(|error| error.to_string())
+    }
+
+    /// The table of an `.npz` (see `actinv_data::pointwise`); `into_table` validates it as it does a JSON table.
+    pub(super) fn from_npz(bytes: &[u8]) -> Result<Self, String> {
+        let (meta, arrays) = actinv_data::pointwise::read_pointwise_npz(bytes)?;
+        let meta: PointwiseMeta =
+            serde_json::from_value(meta).map_err(|error| format!("meta.json: {error}"))?;
+        Ok(Self {
+            format: meta.format,
+            nuclide: meta.nuclide,
+            temperature_K: meta.temperature_K,
+            energy_eV: arrays.energy_ev,
+            total_b: arrays.total_b,
+            elastic_b: arrays.elastic_b,
+            fission_b: arrays.fission_b,
+            capture_b: arrays.capture_b,
+            source: meta.source,
+            resolved_ranges_eV: arrays.resolved_ranges_ev,
+            zero_k_clips: meta.zero_k_clips,
+        })
+    }
+
+    /// The bytes of this table as an `.npz`, deterministic. A fission array that is all (positive) zeros is
+    /// left out, since a missing one reads as zeros.
+    pub(super) fn to_npz_bytes(&self) -> Result<Vec<u8>, String> {
+        let meta = serde_json::to_value(PointwiseMeta {
+            format: self.format.clone(),
+            nuclide: self.nuclide.clone(),
+            temperature_K: self.temperature_K,
+            source: self.source.clone(),
+            zero_k_clips: self.zero_k_clips.clone(),
+        })
+        .map_err(|error| error.to_string())?;
+        let fission_b = self
+            .fission_b
+            .as_ref()
+            .filter(|values| values.iter().any(|value| value.to_bits() != 0))
+            .cloned();
+        actinv_data::pointwise::pointwise_npz_bytes(
+            &meta,
+            &actinv_data::pointwise::PointwiseArrays {
+                energy_ev: self.energy_eV.clone(),
+                total_b: self.total_b.clone(),
+                elastic_b: self.elastic_b.clone(),
+                capture_b: self.capture_b.clone(),
+                fission_b,
+                resolved_ranges_ev: self.resolved_ranges_eV.clone(),
+            },
+        )
+    }
+
     pub(super) fn into_table(self) -> Result<((i32, i32), PointwiseTable), String> {
         if self.format != POINTWISE_FORMAT {
             return Err(format!(

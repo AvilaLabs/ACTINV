@@ -259,16 +259,16 @@ pub(super) fn build_sampling_plan(
                                     reference.sha256
                                 ));
                             }
-                            let text = fs::read_to_string(&path).map_err(|error| {
+                            let bytes = fs::read(&path).map_err(|error| {
                                 format!(
                                     "cannot read self-shielding {kind} file {}: {error}",
                                     path.display()
                                 )
                             })?;
-                            files.push((reference.path.clone(), text));
+                            files.push((reference.path.clone(), bytes));
                         }
-                        Some(crate::shielding::PreparedMixture::from_files(
-                            mixture, &files,
+                        Some(crate::shielding::PreparedMixture::from_file_bytes(
+                            mixture, files,
                         )?)
                     }
                     None => None,

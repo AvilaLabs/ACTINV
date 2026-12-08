@@ -360,9 +360,11 @@ match the activation library's evaluations and groups.\n\n\
   actinv build-covariance tendl/ library.npz library.cov.npz\n\n\
 Exit: 0 built, 1 the build failed, 2 bad usage.",
         "build-pointwise" => "actinv build-pointwise: build pointwise cross-section tables\n\n\
-usage: actinv build-pointwise LIBRARY.npz OUT_DIR TAPE [TAPE ...] [--profile none|endfb8|tendl] [--temperature-K K]\n\n\
+usage: actinv build-pointwise LIBRARY.npz OUT_DIR TAPE [TAPE ...] [--profile none|endfb8|tendl] [--temperature-K K]\n\
+  [--format npz|json]\n\n\
 Writes one actinv-pointwise-1 table per nuclide on the TAPEs (raw 0 K ENDF-6\n\
-neutron evaluations) to OUT_DIR/NUCLIDE.json, for the problem's\n\
+neutron evaluations) to OUT_DIR/NUCLIDE.npz (--format json: NUCLIDE.json; the\n\
+npz is a third of the size), for the problem's\n\
 `self_shielding.mixture.pointwise_files`. The tables are what\n\
 `evaluation_files` reconstructs at run time, on LIBRARY.npz's group\n\
 boundaries at --temperature-K (default 293.6), so a run from them gives the\n\

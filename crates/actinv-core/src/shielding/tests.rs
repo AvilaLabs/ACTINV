@@ -1844,6 +1844,42 @@ fn wire_table(text: &str) -> Result<PointwiseXs, String> {
     Ok(Arc::try_unwrap(xs).expect("a fresh table has one owner"))
 }
 
+/// A table file's bytes (`.npz` or JSON, by content) read as `PointwiseXs`.
+fn file_table(bytes: &[u8]) -> Result<PointwiseXs, String> {
+    let (_, (_, xs)) = super::pointwise::PointwiseWire::from_bytes(bytes)?.into_table()?;
+    Ok(Arc::try_unwrap(xs).expect("a fresh table has one owner"))
+}
+
+fn assert_same_table(read: &PointwiseXs, expected: &PointwiseXs) {
+    assert_eq!(bits(&read.energy), bits(&expected.energy));
+    for channel in 0..4 {
+        assert_eq!(bits(&read.sigma[channel]), bits(&expected.sigma[channel]));
+    }
+    assert_eq!(
+        read.ranges
+            .iter()
+            .map(|&(low, high)| (low.to_bits(), high.to_bits()))
+            .collect::<Vec<_>>(),
+        expected
+            .ranges
+            .iter()
+            .map(|&(low, high)| (low.to_bits(), high.to_bits()))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(read.clips.len(), expected.clips.len());
+    for (a, b) in read.clips.iter().zip(&expected.clips) {
+        assert_eq!((a.mt, a.points), (b.mt, b.points));
+        for (x, y) in [
+            (a.min_barn, b.min_barn),
+            (a.min_energy_ev, b.min_energy_ev),
+            (a.low_ev, b.low_ev),
+            (a.high_ev, b.high_ev),
+        ] {
+            assert_eq!(x.to_bits(), y.to_bits());
+        }
+    }
+}
+
 #[test]
 fn built_pointwise_table_reads_back_as_the_evaluation_reconstruction() {
     let boundaries = [1.0, 5.0, 20.0, 100.0];
@@ -1858,17 +1894,21 @@ fn built_pointwise_table_reads_back_as_the_evaluation_reconstruction() {
         "evaluation tape",
         "w186.endf",
         &p140_w186_tape(),
-        NormalizeProfile::None,
-        &boundaries,
-        293.6,
-        &source,
+        &PointwiseBuild {
+            profile: NormalizeProfile::None,
+            boundaries_ev: &boundaries,
+            temperature_K: 293.6,
+            source: &source,
+            format: PointwiseFormat::Json,
+        },
     )
     .unwrap();
     assert_eq!(tables.len(), 1);
     assert_eq!(tables[0].nuclide, "W186");
     assert_eq!(tables[0].points, expected.energy.len());
-    assert!(tables[0].json.ends_with('\n'));
-    let read = wire_table(&tables[0].json).unwrap();
+    assert!(tables[0].bytes.ends_with(b"\n"));
+    let json = String::from_utf8(tables[0].bytes.clone()).unwrap();
+    let read = wire_table(&json).unwrap();
     assert_eq!(bits(&read.energy), bits(&expected.energy));
     for channel in 0..4 {
         assert_eq!(bits(&read.sigma[channel]), bits(&expected.sigma[channel]));
@@ -1876,7 +1916,7 @@ fn built_pointwise_table_reads_back_as_the_evaluation_reconstruction() {
     assert_eq!(read.ranges, expected.ranges);
     assert_eq!(read.ranges, vec![(1e-5, 1e4)]);
     assert_eq!(read.clips, expected.clips);
-    let written: serde_json::Value = serde_json::from_str(&tables[0].json).unwrap();
+    let written: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert_eq!(written["source"], source);
     assert_eq!(written["nuclide"], "W186");
 
@@ -1885,9 +1925,7 @@ fn built_pointwise_table_reads_back_as_the_evaluation_reconstruction() {
         "pointwise_files": [{"path": "W186.json", "sha256": "0".repeat(64)}],
     }))
     .unwrap();
-    let pointwise =
-        PreparedMixture::from_files(&spec, &[("W186.json".into(), tables[0].json.clone())])
-            .unwrap();
+    let pointwise = PreparedMixture::from_files(&spec, &[("W186.json".into(), json)]).unwrap();
     for diluent in [0.0, 10.0, 1e4] {
         let mut composition = BTreeMap::from([((74186, 0), 1.0)]);
         if diluent > 0.0 {
@@ -1925,10 +1963,13 @@ fn built_pointwise_table_refuses_what_the_evaluation_path_refuses() {
             "evaluation tape",
             "bad.endf",
             text,
-            NormalizeProfile::None,
-            boundaries,
-            temperature,
-            &source,
+            &PointwiseBuild {
+                profile: NormalizeProfile::None,
+                boundaries_ev: boundaries,
+                temperature_K: temperature,
+                source: &source,
+                format: PointwiseFormat::Npz,
+            },
         )
         .err()
         .expect("refused")
@@ -2004,4 +2045,227 @@ fn pointwise_table_resolved_ranges_default_to_the_whole_range_and_are_validated(
     }
     assert!(wire_table(&table(Some(serde_json::json!("all")))).is_err());
     assert!(wire_table(&table(Some(serde_json::json!([[1.0]])))).is_err());
+}
+
+/// The table of the pointwise-table tests: two ranges, a clip and a fission channel of zeros.
+fn npz_test_xs() -> PointwiseXs {
+    PointwiseXs {
+        energy: vec![1.0, 0.1 + 0.2 + 9.7, 100.0, 1e4],
+        sigma: [
+            vec![3.0, 2.0, 1.0, 0.5],
+            vec![1.0, 1.0, 1.0, 0.25],
+            vec![0.0; 4],
+            vec![0.5, 0.25, 0.125, 1.0 / 3.0],
+        ],
+        ranges: vec![(2.0, 3.0), (5.0, 50.0)],
+        clips: vec![actinv_data::processing::ZeroKClipRecord {
+            mt: 102,
+            points: 4,
+            min_barn: -0.1 / 3.0,
+            min_energy_ev: 7.5,
+            low_ev: 6.0,
+            high_ev: 9.0,
+        }],
+    }
+}
+
+#[test]
+fn pointwise_json_and_npz_tables_read_identically() {
+    let source = serde_json::json!({"tape": "w186.endf"});
+    let mut xs = npz_test_xs();
+    for fission in [vec![0.0; 4], vec![0.0, 1e-3, 0.0, 2.0 / 3.0]] {
+        xs.sigma[2] = fission;
+        let wire = xs.to_wire("W186".into(), 293.6, Some(source.clone()));
+        let json = serde_json::to_string(&wire).unwrap();
+        let npz = wire.to_npz_bytes().unwrap();
+        assert!(npz.starts_with(b"PK\x03\x04"));
+        let from_json = file_table(json.as_bytes()).unwrap();
+        let from_npz = file_table(&npz).unwrap();
+        assert_same_table(&from_json, &xs);
+        assert_same_table(&from_npz, &xs);
+        assert_same_table(&from_npz, &from_json);
+        // The same through the mixture's reader, whichever way the file is named.
+        let spec: crate::spec::SelfShieldingMixture = serde_json::from_value(serde_json::json!({
+            "pointwise_files": [{"path": "W186.dat", "sha256": "0".repeat(64)}],
+        }))
+        .unwrap();
+        PreparedMixture::from_file_bytes(&spec, vec![("W186.dat".into(), npz)]).unwrap();
+        PreparedMixture::from_file_bytes(&spec, vec![("W186.dat".into(), json.into_bytes())])
+            .unwrap();
+    }
+    // No ranges and no clips: absent in both forms, and the whole energy range applies.
+    let mut bare = npz_test_xs();
+    bare.clips.clear();
+    let wire = bare.to_wire("W186".into(), 293.6, None);
+    let mut value = serde_json::to_value(&wire).unwrap();
+    value.as_object_mut().unwrap().remove("resolved_ranges_eV");
+    let bare_wire: super::pointwise::PointwiseWire = serde_json::from_value(value).unwrap();
+    let from_npz = file_table(&bare_wire.to_npz_bytes().unwrap()).unwrap();
+    assert_eq!(from_npz.ranges, vec![(1.0, 1e4)]);
+    assert!(from_npz.clips.is_empty());
+    let json = serde_json::to_string(&bare_wire).unwrap();
+    assert_same_table(&from_npz, &file_table(json.as_bytes()).unwrap());
+    // An empty range list stays empty.
+    bare.ranges.clear();
+    let wire = bare.to_wire("W186".into(), 293.6, None);
+    assert!(file_table(&wire.to_npz_bytes().unwrap())
+        .unwrap()
+        .ranges
+        .is_empty());
+}
+
+#[test]
+fn pointwise_npz_bytes_are_deterministic() {
+    let xs = npz_test_xs();
+    let source = serde_json::json!({"tape": "w186.endf", "profile": "none"});
+    let first = xs
+        .to_wire("W186".into(), 293.6, Some(source.clone()))
+        .to_npz_bytes()
+        .unwrap();
+    let second = xs
+        .to_wire("W186".into(), 293.6, Some(source))
+        .to_npz_bytes()
+        .unwrap();
+    assert_eq!(first, second);
+}
+
+#[test]
+fn malformed_pointwise_npz_tables_are_refused() {
+    // Archive-level problems (missing member, wrong dtype or shape, trailing bytes) are `actinv-data`'s tests;
+    // here the table's own validation runs on what an archive carries.
+    let json_table = |edit: &dyn Fn(&mut serde_json::Value)| {
+        let mut value = serde_json::json!({
+            "format": "actinv-pointwise-1", "nuclide": "W186", "temperature_K": 293.6,
+            "energy_eV": [1.0, 10.0, 100.0], "total_b": [1.0, 1.0, 1.0],
+            "elastic_b": [1.0, 1.0, 1.0], "capture_b": [0.0, 0.0, 0.0],
+        });
+        edit(&mut value);
+        let wire: super::pointwise::PointwiseWire = serde_json::from_value(value).unwrap();
+        (
+            wire.to_npz_bytes().unwrap(),
+            serde_json::to_string(&wire).unwrap(),
+        )
+    };
+    let (baseline, _) = json_table(&|_| {});
+    file_table(&baseline).expect("the baseline table is valid");
+    let refused = |edit: &dyn Fn(&mut serde_json::Value), expected: &str| {
+        let (npz, json) = json_table(edit);
+        let from_npz = file_table(&npz).unwrap_err();
+        assert!(from_npz.contains(expected), "{from_npz}");
+        // The JSON table of the same content is refused with the same error.
+        assert_eq!(file_table(json.as_bytes()).unwrap_err(), from_npz);
+    };
+    refused(
+        &|value| value["elastic_b"] = serde_json::json!([1.0, 1.0]),
+        "elastic has 2 values for 3 energies",
+    );
+    refused(
+        &|value| value["energy_eV"] = serde_json::json!([10.0, 1.0, 100.0]),
+        "energy_eV must hold",
+    );
+    refused(
+        &|value| value["resolved_ranges_eV"] = serde_json::json!([[3.0, 2.0]]),
+        "resolved_ranges_eV",
+    );
+    refused(
+        &|value| value["temperature_K"] = serde_json::json!(-1.0),
+        "temperature_K",
+    );
+    refused(
+        &|value| value["nuclide"] = serde_json::json!("W"),
+        "element",
+    );
+
+    let arrays = actinv_data::pointwise::PointwiseArrays {
+        energy_ev: vec![1.0, 10.0],
+        total_b: vec![1.0, 1.0],
+        elastic_b: vec![1.0, 1.0],
+        capture_b: vec![0.0, 0.0],
+        fission_b: None,
+        resolved_ranges_ev: None,
+    };
+    let from_meta = |meta: serde_json::Value| {
+        let bytes = actinv_data::pointwise::pointwise_npz_bytes(&meta, &arrays).unwrap();
+        file_table(&bytes)
+    };
+    let meta = serde_json::json!({
+        "format": "actinv-pointwise-1", "nuclide": "W186", "temperature_K": 293.6,
+    });
+    from_meta(meta.clone()).expect("a minimal table is valid");
+    let mut wrong_format = meta.clone();
+    wrong_format["format"] = serde_json::json!("actinv-pointwise-2");
+    assert!(from_meta(wrong_format).unwrap_err().contains("format"));
+    let mut unknown = meta;
+    unknown["colour"] = serde_json::json!("red");
+    assert!(from_meta(unknown).unwrap_err().contains("meta.json"));
+    assert!(
+        from_meta(serde_json::json!({"format": "actinv-pointwise-1"}))
+            .unwrap_err()
+            .contains("meta.json")
+    );
+    assert!(file_table(b"PK\x03\x04 truncated").is_err());
+    assert!(file_table(&[0xff, 0xfe, 0x00])
+        .unwrap_err()
+        .contains("UTF-8"));
+}
+
+#[test]
+fn mixture_factors_from_an_npz_table_match_the_tape_and_the_json_table() {
+    let boundaries = [1.0, 5.0, 20.0, 100.0];
+    let evaluated = p140_w186_mixture(&p140_mixture_spec()).unwrap();
+    let build = |format| {
+        build_pointwise_tables(
+            "evaluation tape",
+            "w186.endf",
+            &p140_w186_tape(),
+            &PointwiseBuild {
+                profile: NormalizeProfile::None,
+                boundaries_ev: &boundaries,
+                temperature_K: 293.6,
+                source: &serde_json::json!({"tape": "w186.endf"}),
+                format,
+            },
+        )
+        .unwrap()
+        .remove(0)
+    };
+    let (json, npz) = (build(PointwiseFormat::Json), build(PointwiseFormat::Npz));
+    assert_eq!(npz.points, json.points);
+    assert!(npz.bytes.starts_with(b"PK\x03\x04"));
+    assert_same_table(
+        &file_table(&npz.bytes).unwrap(),
+        &file_table(&json.bytes).unwrap(),
+    );
+    let spec: crate::spec::SelfShieldingMixture = serde_json::from_value(serde_json::json!({
+        "pointwise_files": [{"path": "W186.npz", "sha256": "0".repeat(64)}],
+    }))
+    .unwrap();
+    let from_npz =
+        PreparedMixture::from_file_bytes(&spec, vec![("W186.npz".into(), npz.bytes)]).unwrap();
+    for diluent in [0.0, 10.0, 1e4] {
+        let mut composition = BTreeMap::from([((74186, 0), 1.0)]);
+        if diluent > 0.0 {
+            composition.insert((26056, 0), diluent);
+        }
+        let from_tape = evaluated
+            .plan(&composition, &boundaries, 293.6, false)
+            .unwrap();
+        let from_table = from_npz
+            .plan(&composition, &boundaries, 293.6, false)
+            .unwrap();
+        assert_eq!(from_table.applied, from_tape.applied);
+        let (tape_report, table_report) = (
+            from_tape.mixture.as_ref().unwrap(),
+            from_table.mixture.as_ref().unwrap(),
+        );
+        let report_json = |report: &MixtureReport| {
+            (
+                serde_json::to_value(&report.scales).unwrap(),
+                serde_json::to_value(&report.zero_k_clips).unwrap(),
+                report.covered.clone(),
+                report.background_estimated.clone(),
+            )
+        };
+        assert_eq!(report_json(table_report), report_json(tape_report));
+    }
 }

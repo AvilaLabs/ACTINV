@@ -1166,7 +1166,12 @@ be within 1 K of the run's `temperature_K`; ACTINV does not re-broaden it. A tab
 `resolved_ranges_eV`, a list of `[low, high]` energies (eV, positive, ascending, non-overlapping): only library groups
 overlapping those ranges are shielded, and an empty list shields none (the nuclide still enters the mixture total).
 Without it every group within the table's energy range is shielded. A table may carry `zero_k_clips` as well, the
-ledger's record of negative 0 K values set to zero. `actinv build-pointwise` writes both from ENDF-6 evaluations;
+ledger's record of negative 0 K values set to zero. The same table can be an `.npz` instead of JSON: a ZIP of
+`meta.json` (`format`, `nuclide`, `temperature_K`, and optionally `source` and `zero_k_clips`) and `float64` arrays
+`energy_eV.npy`, `total_b.npy`, `elastic_b.npy`, `capture_b.npy`, optionally `fission_b.npy` (absent means zero) and
+`resolved_ranges_eV.npy` (shape `(n, 2)`); it is about a third of the size, and the values are identical. ACTINV tells
+the two apart by the file's content, not its extension, and `sha256` is the file's hash either way.
+`actinv build-pointwise` writes either form from ENDF-6 evaluations (the NPZ by default);
 its tables give the same shielding factors as the same run with `evaluation_files`, in seconds. `actinv.openmc.export_pointwise` writes
 these tables from an OpenMC HDF5 library at one of its stored temperatures (OpenMC's 294 K set serves ACTINV's
 293.6 K default), and `ActinvR2SManager` uses it for every material by default. A run then takes seconds rather

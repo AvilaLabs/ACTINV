@@ -390,9 +390,14 @@ pub(super) fn build_pointwise(args: &[String]) {
         die("build-pointwise needs at least one TAPE after OUT_DIR", 2);
     }
     let options = valued_options(rest);
-    reject_unknown(&options, &["--profile", "--temperature-K"]);
+    reject_unknown(&options, &["--profile", "--temperature-K", "--format"]);
     let profile = NormalizeProfile::parse(options.get("--profile").copied().unwrap_or("none"))
         .unwrap_or_else(|error| die(error, 2));
+    let format = match options.get("--format").copied().unwrap_or("npz") {
+        "npz" => actinv_core::pointwise_build::PointwiseFormat::Npz,
+        "json" => actinv_core::pointwise_build::PointwiseFormat::Json,
+        other => die(format!("--format must be npz or json, got {other:?}"), 2),
+    };
     let temperature_k: f64 = parsed_option(&options, "--temperature-K").unwrap_or(293.6);
     if !temperature_k.is_finite() || temperature_k <= 0.0 {
         die("--temperature-K must be positive", 2);
@@ -407,7 +412,7 @@ pub(super) fn build_pointwise(args: &[String]) {
             |name| name.to_string_lossy().into_owned(),
         )
     };
-    let mut built: Vec<(String, String)> = Vec::new();
+    let mut built: Vec<(String, Vec<u8>)> = Vec::new();
     for tape in tapes {
         let started = std::time::Instant::now();
         let sha =
@@ -426,10 +431,13 @@ pub(super) fn build_pointwise(args: &[String]) {
             "tape",
             tape,
             &text,
-            profile,
-            &structure.bounds,
-            temperature_k,
-            &source,
+            &actinv_core::pointwise_build::PointwiseBuild {
+                profile,
+                boundaries_ev: &structure.bounds,
+                temperature_K: temperature_k,
+                source: &source,
+                format,
+            },
         )
         .unwrap_or_else(|error| die(error, 1));
         let seconds = started.elapsed().as_secs_f64();
@@ -447,14 +455,14 @@ pub(super) fn build_pointwise(args: &[String]) {
                     1,
                 );
             }
-            built.push((table.nuclide, table.json));
+            built.push((table.nuclide, table.bytes));
         }
     }
     std::fs::create_dir_all(out_dir)
         .unwrap_or_else(|error| die(format!("cannot create {out_dir}: {}", io_reason(&error)), 1));
-    for (nuclide, json) in &built {
-        let path = std::path::Path::new(out_dir).join(format!("{nuclide}.json"));
-        std::fs::write(&path, json).unwrap_or_else(|error| {
+    for (nuclide, bytes) in &built {
+        let path = std::path::Path::new(out_dir).join(format!("{nuclide}.{}", format.extension()));
+        std::fs::write(&path, bytes).unwrap_or_else(|error| {
             die(
                 format!("cannot write {}: {}", path.display(), io_reason(&error)),
                 1,
@@ -487,7 +495,7 @@ mod tests {
 
     #[test]
     fn a_mistyped_option_is_suggested() {
-        let allowed = ["--profile", "--temperature-K"];
+        let allowed = ["--profile", "--temperature-K", "--format"];
         assert_eq!(
             crate::flags::unknown_option("--profil", &allowed),
             "unknown option --profil; did you mean --profile?"

@@ -304,29 +304,69 @@ fn read_tape(
     Ok(checked)
 }
 
+/// How `actinv build-pointwise` writes a table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PointwiseFormat {
+    /// A deflated `.npz` of the arrays and a `meta.json`, about a third of the JSON's size.
+    Npz,
+    /// Compact JSON with a trailing newline.
+    Json,
+}
+
+impl PointwiseFormat {
+    /// The file extension, without the dot.
+    #[must_use]
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Npz => "npz",
+            Self::Json => "json",
+        }
+    }
+}
+
 /// One `actinv-pointwise-1` table written by [`build_pointwise_tables`].
 pub struct PointwiseTableFile {
     pub nuclide: String,
     /// Energy points of the table.
     pub points: usize,
-    /// The table as compact JSON with a trailing newline.
-    pub json: String,
+    /// The table file's bytes, in the requested format.
+    pub bytes: Vec<u8>,
+}
+
+/// How `build_pointwise_tables` builds and writes its tables.
+#[derive(Clone, Copy)]
+#[allow(non_snake_case)]
+pub struct PointwiseBuild<'a> {
+    /// The `build-library --profile` tape normalization.
+    pub profile: NormalizeProfile,
+    /// The library's group boundaries (eV), the groups the run would use.
+    pub boundaries_ev: &'a [f64],
+    /// The reconstruction temperature.
+    pub temperature_K: f64,
+    /// The provenance each table records.
+    pub source: &'a serde_json::Value,
+    /// The form of each table's bytes.
+    pub format: PointwiseFormat,
 }
 
 /// The `actinv-pointwise-1` table of every evaluation on one tape, at `temperature_K` on the group structure
 /// `boundaries_ev`: exactly what `self_shielding.mixture.evaluation_files` reconstructs at run time, so a run
 /// from the tables shields as the run from the tape does. A nuclide with only unresolved ranges gets a table
-/// with no resolved ranges. `scope` + `label` name the tape in errors; `source` is the provenance each table
-/// records.
+/// with no resolved ranges. `scope` + `label` name the tape in errors; `settings` say how to build and write
+/// the tables.
 pub fn build_pointwise_tables(
     scope: &str,
     label: &str,
     text: &str,
-    profile: NormalizeProfile,
-    boundaries_ev: &[f64],
-    temperature_K: f64,
-    source: &serde_json::Value,
+    settings: &PointwiseBuild<'_>,
 ) -> Result<Vec<PointwiseTableFile>, String> {
+    let PointwiseBuild {
+        profile,
+        boundaries_ev,
+        temperature_K,
+        source,
+        format,
+    } = *settings;
     if boundaries_ev.len() < 2
         || boundaries_ev
             .iter()
@@ -353,13 +393,20 @@ pub fn build_pointwise_tables(
         let xs = PointwiseXs::from_evaluation(&evaluation, resonance, &groups, temperature_K)
             .map_err(|error| format!("{context}: {error}"))?;
         let wire = xs.to_wire(name.clone(), temperature_K, Some(source.clone()));
-        let mut json =
-            serde_json::to_string(&wire).map_err(|error| format!("{context}: {error}"))?;
-        json.push('\n');
+        let bytes = match format {
+            PointwiseFormat::Npz => wire.to_npz_bytes(),
+            PointwiseFormat::Json => serde_json::to_string(&wire)
+                .map(|mut json| {
+                    json.push('\n');
+                    json.into_bytes()
+                })
+                .map_err(|error| error.to_string()),
+        }
+        .map_err(|error| format!("{context}: {error}"))?;
         tables.push(PointwiseTableFile {
             nuclide: name,
             points: xs.energy.len(),
-            json,
+            bytes,
         });
     }
     Ok(tables)
@@ -414,6 +461,31 @@ impl PreparedMixture {
         }
     }
 
+    /// The mixture's data from the bytes of each declared file (the caller has verified their hashes): the
+    /// evaluations (UTF-8 ENDF-6 text), else the pointwise tables (each `.npz` or JSON, by content).
+    pub fn from_file_bytes(
+        mixture: &crate::spec::SelfShieldingMixture,
+        files: Vec<(String, Vec<u8>)>,
+    ) -> Result<Self, String> {
+        if mixture.pointwise_files.is_empty() {
+            let mut texts = Vec::with_capacity(files.len());
+            for (label, bytes) in files {
+                let text = String::from_utf8(bytes).map_err(|_| {
+                    format!("self-shielding evaluation file: {label} is not UTF-8 text")
+                })?;
+                texts.push((label, text));
+            }
+            Self::from_evaluations(mixture, &texts)
+        } else {
+            Self::from_pointwise_wires(
+                mixture,
+                files
+                    .into_iter()
+                    .map(|(label, bytes)| (label, PointwiseWire::from_bytes(&bytes))),
+            )
+        }
+    }
+
     /// `files` holds (label, `actinv-pointwise-1` JSON) per declared table; the caller has already verified
     /// each file's hash. A table is used as given, over its whole energy range: it is already at its
     /// temperature, and where its cross sections are smooth the narrow-resonance factor is 1.
@@ -421,13 +493,23 @@ impl PreparedMixture {
         mixture: &crate::spec::SelfShieldingMixture,
         files: &[(String, String)],
     ) -> Result<Self, String> {
+        Self::from_pointwise_wires(
+            mixture,
+            files
+                .iter()
+                .map(|(label, text)| (label.clone(), PointwiseWire::from_json(text))),
+        )
+    }
+
+    fn from_pointwise_wires(
+        mixture: &crate::spec::SelfShieldingMixture,
+        wires: impl Iterator<Item = (String, Result<PointwiseWire, String>)>,
+    ) -> Result<Self, String> {
         let mut pointwise_tables = BTreeMap::new();
-        for (label, text) in files {
+        for (label, wire) in wires {
             let context = format!("self_shielding.mixture pointwise file {label}");
-            let wire: PointwiseWire =
-                serde_json::from_str(text).map_err(|error| format!("{context}: {error}"))?;
             let (key, table) = wire
-                .into_table()
+                .and_then(PointwiseWire::into_table)
                 .map_err(|error| format!("{context}: {error}"))?;
             if pointwise_tables.insert(key, table).is_some() {
                 return Err(format!(
