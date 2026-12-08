@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 const CATALOG_JSON: &str = include_str!("../data/actinv-data-catalog-v1.4.0.json");
-const MAX_ARTIFACT_BYTES: u64 = 2_000_000_000;
+pub(crate) const MAX_ARTIFACT_BYTES: u64 = 2_000_000_000;
 
 /// What a catalog artifact is for, serialized in kebab-case.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -27,6 +27,8 @@ pub enum ArtifactRole {
     Notice,
     /// A damage-energy table.
     DamageTable,
+    /// The index of per-nuclide pointwise self-shielding tables.
+    PointwiseIndex,
 }
 
 impl ArtifactRole {
@@ -41,6 +43,7 @@ impl ArtifactRole {
             Self::DecayFallback => "decay-fallback",
             Self::Notice => "notice",
             Self::DamageTable => "damage-table",
+            Self::PointwiseIndex => "pointwise-index",
         }
     }
 }
@@ -116,7 +119,7 @@ fn valid_version(value: &str) -> bool {
         })
 }
 
-fn valid_sha256(value: &str) -> bool {
+pub(crate) fn valid_sha256(value: &str) -> bool {
     value.len() == 64
         && value
             .bytes()
@@ -315,6 +318,12 @@ impl DataCatalog {
             if crate::builder::index_path(&library.path)? != Path::new(&index.path) {
                 return Err(format!(
                     "bundle '{}' activation library/index filenames are not adjacent",
+                    bundle.id
+                ));
+            }
+            if roles.contains_key(&ArtifactRole::PointwiseIndex) && bundle.projectile != "neutron" {
+                return Err(format!(
+                    "bundle '{}' lists pointwise tables but is not a neutron bundle",
                     bundle.id
                 ));
             }

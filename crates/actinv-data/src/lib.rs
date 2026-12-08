@@ -40,6 +40,7 @@ pub mod kerma;
 pub mod library;
 pub mod normalize;
 pub mod pointwise;
+pub mod pointwise_index;
 pub mod prepared;
 pub mod processing;
 pub mod resonance;

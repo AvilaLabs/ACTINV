@@ -1184,6 +1184,16 @@ resonance-capture rate within 3.4% of OpenMC's continuous-energy rate on the sam
 sentence above. Evidence: [record](https://github.com/AvilaLabs/ACTINV/blob/master/results/p190_record.json) and
 [verdict](https://github.com/AvilaLabs/ACTINV/blob/master/results/p190_verdict.json).
 
+Instead of listing files, `pointwise_files` may be the string `"catalog:<id>"`, where `<id>` is the pointwise-index
+artifact of an installed data bundle. ACTINV expands it, before the problem is read, to one `{path, sha256}` entry for
+each nuclide of the problem's `material.composition` (a natural element stands for its naturally occurring nuclides)
+that the index has a table for, sorted by nuclide name. Tables the data directory lacks are downloaded and checked
+against the size and SHA-256 the index gives, one line on standard error per table; `actinv data fetch --pointwise`
+installs them ahead of time. Material nuclides with no table (hydrogen and helium, for example) are left out and enter
+the mixture total as `background_estimated`. A string that does not start with `catalog:`, an artifact that is not a
+pointwise index, a problem without `material.composition`, or an index that cannot be fetched is an error. No bundle of the
+current data catalog carries a pointwise index yet.
+
 The ledger `shielding.mixture` block records the profile, temperature, evaluation files with their hashes, the
 covered and `background_estimated` nuclides, per covered nuclide the number of groups and the smallest applied
 scale for each channel, and in `zero_k_clips` every reaction whose negative 0 K values were set to zero (points,

@@ -3,6 +3,11 @@
 ## Unreleased
 
 **Added**
+- Pointwise self-shielding tables through the data catalog. A bundle may list a `pointwise-index` artifact;
+  `actinv data fetch --pointwise LIST` (`all`, or element symbols and nuclide names such as `Fe,Cr,Ni,Mn`) installs
+  the index and the listed tables, each checked against the size and SHA-256 the index gives. A problem can set
+  `self_shielding.mixture.pointwise_files` to `"catalog:<id>"`: the run expands it to the tables of its material's
+  nuclides, fetching those it lacks, and nuclides without a table enter `background_estimated` as before.
 - `actinv build-pointwise LIBRARY.npz OUT_DIR TAPE...` writes `actinv-pointwise-1` tables for
   `self_shielding.mixture.pointwise_files` from ENDF-6 evaluations, with the reconstruction `evaluation_files` uses.
   The tables are deflated NPZ files by default, about a third of the size of the JSON form (`--format json`); a

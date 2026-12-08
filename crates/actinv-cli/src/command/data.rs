@@ -3,6 +3,7 @@ use super::*;
 
 pub(super) const DATA_USAGE: &str = "usage: actinv data list\n\
                               actinv data fetch [BUNDLE] [--output DIR] [--force]\n\
+                              actinv data fetch [BUNDLE] --pointwise LIST [--output DIR] [--force]\n\
                               actinv data verify [BUNDLE] [--output DIR]\n\
                               actinv data manifest";
 
@@ -47,11 +48,12 @@ pub(super) fn data_command(args: &[String]) {
             };
             let mut output_seen = false;
             let mut force = false;
+            let mut pointwise: Option<String> = None;
             let args = {
                 let mut expanded = vec![args[0].clone()];
                 expanded.extend(crate::flags::expand_assignments(
                     &args[1..],
-                    &["--output", "--out"],
+                    &["--output", "--out", "--pointwise"],
                 ));
                 expanded
             };
@@ -70,6 +72,16 @@ pub(super) fn data_command(args: &[String]) {
                         output_seen = true;
                         index += 2;
                     }
+                    "--pointwise" if operation == "fetch" => {
+                        if pointwise.is_some() {
+                            die(crate::flags::repeated_flag("--pointwise"), 2);
+                        }
+                        let Some(list) = args.get(index + 1) else {
+                            die(crate::flags::missing_value("--pointwise"), 2);
+                        };
+                        pointwise = Some(list.clone());
+                        index += 2;
+                    }
                     "--force" if operation == "fetch" => {
                         if force {
                             die(crate::flags::repeated_flag("--force"), 2);
@@ -79,7 +91,7 @@ pub(super) fn data_command(args: &[String]) {
                     }
                     value if value.starts_with('-') => {
                         let known: &[&str] = if operation == "fetch" {
-                            &["--output", "--force"]
+                            &["--output", "--force", "--pointwise"]
                         } else {
                             &["--output"]
                         };
@@ -101,6 +113,21 @@ pub(super) fn data_command(args: &[String]) {
             }
             let catalog = embedded_catalog().unwrap_or_else(|error| die(error, 1));
             let chosen = catalog.bundle(bundle).unwrap_or_else(|error| die(error, 2));
+            if let Some(list) = &pointwise {
+                let summary = crate::pointwise::fetch_pointwise(bundle, &output, list, force)
+                    .unwrap_or_else(|error| die(error, 1));
+                eprintln!(
+                    "Installed and verified {} pointwise tables in {}.",
+                    summary.files.len(),
+                    summary.root
+                );
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&summary)
+                        .expect("serialise pointwise-fetch summary")
+                );
+                return;
+            }
             if operation == "fetch" {
                 let installed: u64 = chosen
                     .artifacts

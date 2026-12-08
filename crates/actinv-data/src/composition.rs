@@ -171,6 +171,40 @@ fn checked_keys(elements: &BTreeMap<String, f64>) -> Result<Vec<(MaterialKey, f6
     Ok(parsed)
 }
 
+/// The result-style name of a nuclide: `Fe56`, or `Ta180m1` for an isomeric state.
+fn nuclide_name(symbol: &str, mass: i32, liso: i32) -> String {
+    if liso == 0 {
+        format!("{symbol}{mass}")
+    } else {
+        format!("{symbol}{mass}m{liso}")
+    }
+}
+
+/// Names (`Fe56`, `Ta180m1`) of the naturally occurring nuclides of an element symbol, in table order.
+pub fn natural_nuclide_names(symbol: &str) -> Vec<String> {
+    isotopes(symbol)
+        .iter()
+        .map(|(_, mass, liso, ..)| nuclide_name(symbol, *mass, *liso))
+        .collect()
+}
+
+/// Names of the nuclides a material composition expands to: natural elements over their naturally
+/// occurring nuclides, explicit nuclides as written. The keys are checked exactly as a run checks them.
+pub fn material_nuclide_names(
+    composition: &BTreeMap<String, f64>,
+) -> Result<BTreeSet<String>, String> {
+    let mut names = BTreeSet::new();
+    for (key, _) in checked_keys(composition)? {
+        match key {
+            MaterialKey::Element(symbol) => names.extend(natural_nuclide_names(&symbol)),
+            MaterialKey::Nuclide { canonical, .. } => {
+                names.insert(canonical);
+            }
+        }
+    }
+    Ok(names)
+}
+
 /// Checks that every key of a material's element map is a valid element or nuclide key.
 pub fn validate_material_keys(elements: &BTreeMap<String, f64>) -> Result<(), String> {
     checked_keys(elements).map(|_| ())
@@ -487,6 +521,21 @@ mod tests {
         // atom_fraction must never renormalise over a silently dropped member.
         let mixed = BTreeMap::from([("Fe".into(), 1.0), ("Pm".into(), 1.0)]);
         assert!(material_atoms_per_gram(&mixed, "atom_fraction", &HashMap::new()).is_err());
+    }
+
+    #[test]
+    fn material_nuclide_names_expand_elements_and_keep_explicit_nuclides() {
+        let composition: BTreeMap<String, f64> = [("Fe", 90.0), ("W182", 5.0), ("Ta", 5.0)]
+            .into_iter()
+            .map(|(key, value)| (key.to_owned(), value))
+            .collect();
+        let names = super::material_nuclide_names(&composition).unwrap();
+        for expected in ["Fe54", "Fe56", "Fe57", "Fe58", "W182", "Ta180m1", "Ta181"] {
+            assert!(names.contains(expected), "{expected}");
+        }
+        assert!(!names.contains("W184"));
+        let unknown = BTreeMap::from([("Qq".to_owned(), 1.0)]);
+        assert!(super::material_nuclide_names(&unknown).is_err());
     }
 }
 

@@ -35,6 +35,7 @@ pub mod inspect;
 pub mod maintenance;
 pub mod optimize;
 pub mod output_guard;
+mod pointwise;
 pub mod report;
 pub mod surrogate;
 pub mod twin;
@@ -110,6 +111,7 @@ pub fn resolve_catalog_json(text: &str) -> Result<String, String> {
     let mut value: serde_json::Value =
         serde_json::from_str(text).map_err(|error| format!("invalid problem JSON: {error}"))?;
     let root = data_root()?.join(format!("v{}", catalog.catalog_version));
+    pointwise::expand_pointwise_references(&mut value, &catalog, &root)?;
     let mut resolved = 0usize;
     resolve_catalog_value(&mut value, &catalog, &root, &mut resolved)?;
     serde_json::to_string(&value).map_err(|error| format!("cannot re-encode problem JSON: {error}"))
@@ -407,6 +409,11 @@ enum ExistingFile {
 }
 
 fn existing_file(path: &Path, artifact: &DataArtifact) -> Result<ExistingFile, String> {
+    existing_identity(path, artifact.bytes, &artifact.sha256)
+}
+
+/// Whether the file at `path` is the file of the given size and SHA-256.
+fn existing_identity(path: &Path, bytes: u64, sha256: &str) -> Result<ExistingFile, String> {
     let metadata = match std::fs::symlink_metadata(path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -420,18 +427,16 @@ fn existing_file(path: &Path, artifact: &DataArtifact) -> Result<ExistingFile, S
             path.display()
         ));
     }
-    if metadata.len() != artifact.bytes {
+    if metadata.len() != bytes {
         return Ok(ExistingFile::Invalid(format!(
-            "has {} bytes, expected {}",
-            metadata.len(),
-            artifact.bytes
+            "has {} bytes, expected {bytes}",
+            metadata.len()
         )));
     }
     let hash = sha256_file(path)?;
-    if hash != artifact.sha256 {
+    if hash != sha256 {
         return Ok(ExistingFile::Invalid(format!(
-            "has SHA-256 {hash}, expected {}",
-            artifact.sha256
+            "has SHA-256 {hash}, expected {sha256}"
         )));
     }
     Ok(ExistingFile::Valid)

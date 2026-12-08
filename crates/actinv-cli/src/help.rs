@@ -157,10 +157,15 @@ uses.\n\n\
   actinv doctor problem.json\n\n\
 Exit: 0 ready, 1 a file is missing or unreadable, 2 an invalid problem.",
         "data" => "actinv data: install and check nuclear data\n\n\
-usage: actinv data list\n       actinv data fetch [BUNDLE] [--output DIR] [--force]\n       actinv data verify [BUNDLE] [--output DIR]\n       actinv data manifest\n\n\
+usage: actinv data list\n       actinv data fetch [BUNDLE] [--output DIR] [--force]\n       actinv data fetch [BUNDLE] --pointwise LIST [--output DIR] [--force]\n       actinv data verify [BUNDLE] [--output DIR]\n       actinv data manifest\n\n\
   list       the bundles in this release's data catalog, with sizes\n\
   fetch      download, verify and install a bundle (default: the standard\n\
              neutron data) into DIR/v<catalog>/; DIR defaults to ./actinv-data\n\
+  fetch --pointwise LIST\n\
+             install per-nuclide self-shielding tables for\n\
+             self_shielding.mixture.pointwise_files; LIST is all, or element\n\
+             symbols and nuclide names (Fe,Cr,Ni or W182,W184); a run that\n\
+             names \"catalog:<id>\" there fetches its material's tables itself\n\
   verify     check an installed bundle's sizes and SHA-256\n\
   manifest   print the embedded catalog as JSON\n\n\
   actinv data fetch\n\

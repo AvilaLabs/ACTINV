@@ -63,6 +63,8 @@ actinv data verify [BUNDLE] [--output DIR]
 
 See [Data setup](data.md) for bundle names and library/covariance pairing. `fetch` copies a file that an older version directory already holds with the same SHA-256 instead of downloading it again, and reports it as `copied`; neutron bundles include the shipped damage table.
 
+`data fetch --pointwise LIST` installs per-nuclide self-shielding tables for `self_shielding.mixture.pointwise_files` from a bundle that carries a pointwise index (it takes the same `[BUNDLE] [--output DIR] [--force]` options; a bundle without one is an error). `LIST` is `all`, or comma-separated element symbols and nuclide names, for example `Fe,Cr,Ni,Mn` or `W182,W184`; an element stands for its naturally occurring nuclides, and isomers use the result names (`Ta180m1`). The index is installed first, then each table is downloaded beside it and checked against the size and SHA-256 the index gives; a table that already verifies is skipped, and `--force` replaces one that does not. Nuclides the index has no table for (for example H1 and He4) are listed on standard error and in the `no_table` field of the JSON summary on standard output; an unknown element or nuclide name is an error. A problem can also name the index as `"pointwise_files": "catalog:<id>"` and the run fetches its material's tables itself ([Mixture self-shielding](specification.md#mixture-self-shielding-pointwise-cross-sections)).
+
 ## Query data files
 
 ```text
