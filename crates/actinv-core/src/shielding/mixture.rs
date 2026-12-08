@@ -242,6 +242,129 @@ fn memoized<K: Ord, T: Clone, E>(
     Ok(value)
 }
 
+/// One checked evaluation of a tape: its (ZA, LISO) key, nuclide name, error context and the evaluation.
+type CheckedEvaluation = ((i32, i32), String, String, Evaluation);
+
+/// The evaluations of one tape, normalized with `profile` and checked as mixture mode needs: a raw 0 K
+/// single-nuclide neutron evaluation with MF=2/MT=151 resonance parameters (resolved ranges are the caller's
+/// concern). `scope` names the input in errors, followed by `label`.
+fn read_tape(
+    scope: &str,
+    label: &str,
+    text: &str,
+    profile: NormalizeProfile,
+) -> Result<Vec<CheckedEvaluation>, String> {
+    // The same tape normalization as `build-library --profile`; `none` returns the text unchanged.
+    let normalized = normalize_tape(text, profile);
+    let parsed =
+        parse_evaluations(&normalized.text, Some(Projectile::Neutron)).map_err(|error| {
+            let hint = if profile == NormalizeProfile::None {
+                "; ENDF/B-VIII.1 evaluations may need \"profile\": \"endfb8\""
+            } else {
+                ""
+            };
+            format!("{scope} {label}: {error}{hint}")
+        })?;
+    let mut checked = Vec::with_capacity(parsed.len());
+    for evaluation in parsed {
+        let key = (evaluation.metadata.za, evaluation.metadata.liso);
+        let name = name_of(key.0, key.1);
+        let context = format!("{scope} {label}: {name}");
+        let Some(resonance) = &evaluation.resonance else {
+            return Err(format!(
+                "{context} has no MF=2/MT=151 resonance parameters; mixture self-shielding needs resolved resonance data"
+            ));
+        };
+        if evaluation.metadata.evaluation_temperature_k != 0.0 {
+            return Err(format!(
+                "{context} is evaluated at {} K; mixture self-shielding reconstructs raw 0 K evaluations",
+                evaluation.metadata.evaluation_temperature_k
+            ));
+        }
+        if evaluation.mf2_sections != BTreeSet::from([151]) {
+            return Err(format!(
+                "{context} has unsupported MF=2 sections {:?}; expected only MT=151",
+                evaluation.mf2_sections
+            ));
+        }
+        if resonance.isotopes.len() != 1 || resonance.isotopes[0].zai != key.0 {
+            return Err(format!(
+                "{context} is not a single-nuclide evaluation (MF=2 lists {} isotope(s)); supply one file per nuclide",
+                resonance.isotopes.len()
+            ));
+        }
+        for range in &resonance.isotopes[0].ranges {
+            if matches!(range.data, RangeData::RMatrixLimited(_)) {
+                validate_rmatrix_limited(range)
+                    .map_err(|error| format!("{context}: RML validation: {error}"))?;
+            }
+        }
+        checked.push((key, name, context, evaluation));
+    }
+    Ok(checked)
+}
+
+/// One `actinv-pointwise-1` table written by [`build_pointwise_tables`].
+pub struct PointwiseTableFile {
+    pub nuclide: String,
+    /// Energy points of the table.
+    pub points: usize,
+    /// The table as compact JSON with a trailing newline.
+    pub json: String,
+}
+
+/// The `actinv-pointwise-1` table of every evaluation on one tape, at `temperature_K` on the group structure
+/// `boundaries_ev`: exactly what `self_shielding.mixture.evaluation_files` reconstructs at run time, so a run
+/// from the tables shields as the run from the tape does. A nuclide with only unresolved ranges gets a table
+/// with no resolved ranges. `scope` + `label` name the tape in errors; `source` is the provenance each table
+/// records.
+pub fn build_pointwise_tables(
+    scope: &str,
+    label: &str,
+    text: &str,
+    profile: NormalizeProfile,
+    boundaries_ev: &[f64],
+    temperature_K: f64,
+    source: &serde_json::Value,
+) -> Result<Vec<PointwiseTableFile>, String> {
+    if boundaries_ev.len() < 2
+        || boundaries_ev
+            .iter()
+            .any(|boundary| !boundary.is_finite() || *boundary <= 0.0)
+        || boundaries_ev.windows(2).any(|w| w[1] <= w[0])
+    {
+        return Err(
+            "the library's group boundaries must be positive and strictly ascending".into(),
+        );
+    }
+    if !temperature_K.is_finite() || temperature_K <= 0.0 {
+        return Err("the temperature must be positive".into());
+    }
+    let groups = GroupStructure {
+        name: "self-shielding run groups".into(),
+        boundaries_ev: boundaries_ev.to_vec(),
+    };
+    let mut tables = Vec::new();
+    for (_, name, context, evaluation) in read_tape(scope, label, text, profile)? {
+        let resonance = evaluation
+            .resonance
+            .as_ref()
+            .expect("a checked evaluation carries resonance parameters");
+        let xs = PointwiseXs::from_evaluation(&evaluation, resonance, &groups, temperature_K)
+            .map_err(|error| format!("{context}: {error}"))?;
+        let wire = xs.to_wire(name.clone(), temperature_K, Some(source.clone()));
+        let mut json =
+            serde_json::to_string(&wire).map_err(|error| format!("{context}: {error}"))?;
+        json.push('\n');
+        tables.push(PointwiseTableFile {
+            nuclide: name,
+            points: xs.energy.len(),
+            json,
+        });
+    }
+    Ok(tables)
+}
+
 impl PreparedMixture {
     /// `files` holds (label, ENDF-6 text) per declared evaluation file; the caller has already verified each
     /// file's hash. Every evaluation must be a raw 0 K single-nuclide neutron evaluation (the input of
@@ -253,51 +376,12 @@ impl PreparedMixture {
         let profile = mixture.normalize_profile()?;
         let mut evaluations = BTreeMap::new();
         for (label, text) in files {
-            // The same tape normalization as `build-library --profile`; `none` returns the text unchanged.
-            let normalized = normalize_tape(text, profile);
-            let parsed = parse_evaluations(&normalized.text, Some(Projectile::Neutron)).map_err(
-                |error| {
-                    let hint = if profile == NormalizeProfile::None {
-                        "; ENDF/B-VIII.1 evaluations may need \"profile\": \"endfb8\""
-                    } else {
-                        ""
-                    };
-                    format!("self_shielding.mixture evaluation file {label}: {error}{hint}")
-                },
-            )?;
-            for evaluation in parsed {
-                let key = (evaluation.metadata.za, evaluation.metadata.liso);
-                let name = name_of(key.0, key.1);
-                let context = format!("self_shielding.mixture evaluation file {label}: {name}");
-                let Some(resonance) = &evaluation.resonance else {
-                    return Err(format!(
-                        "{context} has no MF=2/MT=151 resonance parameters; mixture self-shielding needs resolved resonance data"
-                    ));
-                };
-                if evaluation.metadata.evaluation_temperature_k != 0.0 {
-                    return Err(format!(
-                        "{context} is evaluated at {} K; mixture self-shielding reconstructs raw 0 K evaluations",
-                        evaluation.metadata.evaluation_temperature_k
-                    ));
-                }
-                if evaluation.mf2_sections != BTreeSet::from([151]) {
-                    return Err(format!(
-                        "{context} has unsupported MF=2 sections {:?}; expected only MT=151",
-                        evaluation.mf2_sections
-                    ));
-                }
-                if resonance.isotopes.len() != 1 || resonance.isotopes[0].zai != key.0 {
-                    return Err(format!(
-                        "{context} is not a single-nuclide evaluation (MF=2 lists {} isotope(s)); supply one file per nuclide",
-                        resonance.isotopes.len()
-                    ));
-                }
-                for range in &resonance.isotopes[0].ranges {
-                    if matches!(range.data, RangeData::RMatrixLimited(_)) {
-                        validate_rmatrix_limited(range)
-                            .map_err(|error| format!("{context}: RML validation: {error}"))?;
-                    }
-                }
+            let scope = "self_shielding.mixture evaluation file";
+            for (key, name, context, evaluation) in read_tape(scope, label, text, profile)? {
+                let resonance = evaluation
+                    .resonance
+                    .as_ref()
+                    .expect("a checked evaluation carries resonance parameters");
                 if resolved_ranges(resonance).is_empty() {
                     return Err(format!("{context} has no usable resolved (LRU=1) range"));
                 }

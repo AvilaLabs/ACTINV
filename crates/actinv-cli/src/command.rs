@@ -361,6 +361,7 @@ pub fn main_from(a: Vec<String>) {
         "build-covariance" => build_covariance(&a[2..]),
         "build-damage" => build_damage(&a[2..]),
         "build-library" => build_library(&a[2..]),
+        "build-pointwise" => build_pointwise(&a[2..]),
         "build-shielding" => build_shielding(&a[2..]),
         "data" => data_command(&a[2..]),
         "import-fispact" => {

@@ -8,7 +8,9 @@ use super::pointwise::{interpolate_ascending, interpolate_clamped, PointwiseXs};
 use super::table::analytic_sigma_p_b;
 use super::*;
 use actinv_data::groups::{GroupStructure, Tabulated};
+use actinv_data::normalize::NormalizeProfile;
 use actinv_data::resonance::{RangeData, ResonanceEvaluation, K_WAVE};
+use std::sync::Arc;
 
 fn table_json(factors: serde_json::Value) -> String {
     serde_json::json!({
@@ -1820,4 +1822,186 @@ fn from_evaluations_gives_the_isomer_number_only_to_the_mats_own_isotope() {
             .unwrap();
     let keys: Vec<(i32, i32)> = geometry.lines.keys().copied().collect();
     assert_eq!(keys, vec![(40090, 1), (40091, 0)]);
+}
+
+fn p140_w186_tape() -> String {
+    p140_tape(
+        7437,
+        74186,
+        183.0,
+        &[(74186, vec![(1e-5, 1e4, vec![[10.0, 0.5, 1e-3, 5e-2]])])],
+    )
+}
+
+fn bits(values: &[f64]) -> Vec<u64> {
+    values.iter().map(|value| value.to_bits()).collect()
+}
+
+fn wire_table(text: &str) -> Result<PointwiseXs, String> {
+    let wire: super::pointwise::PointwiseWire =
+        serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let (_, (_, xs)) = wire.into_table()?;
+    Ok(Arc::try_unwrap(xs).expect("a fresh table has one owner"))
+}
+
+#[test]
+fn built_pointwise_table_reads_back_as_the_evaluation_reconstruction() {
+    let boundaries = [1.0, 5.0, 20.0, 100.0];
+    let groups = GroupStructure {
+        name: "test".into(),
+        boundaries_ev: boundaries.to_vec(),
+    };
+    let evaluated = p140_w186_mixture(&p140_mixture_spec()).unwrap();
+    let expected = evaluated.pointwise((74186, 0), &groups, 293.6).unwrap();
+    let source = serde_json::json!({"tape": "w186.endf"});
+    let tables = build_pointwise_tables(
+        "evaluation tape",
+        "w186.endf",
+        &p140_w186_tape(),
+        NormalizeProfile::None,
+        &boundaries,
+        293.6,
+        &source,
+    )
+    .unwrap();
+    assert_eq!(tables.len(), 1);
+    assert_eq!(tables[0].nuclide, "W186");
+    assert_eq!(tables[0].points, expected.energy.len());
+    assert!(tables[0].json.ends_with('\n'));
+    let read = wire_table(&tables[0].json).unwrap();
+    assert_eq!(bits(&read.energy), bits(&expected.energy));
+    for channel in 0..4 {
+        assert_eq!(bits(&read.sigma[channel]), bits(&expected.sigma[channel]));
+    }
+    assert_eq!(read.ranges, expected.ranges);
+    assert_eq!(read.ranges, vec![(1e-5, 1e4)]);
+    assert_eq!(read.clips, expected.clips);
+    let written: serde_json::Value = serde_json::from_str(&tables[0].json).unwrap();
+    assert_eq!(written["source"], source);
+    assert_eq!(written["nuclide"], "W186");
+
+    // The mixture factors from the table and from the tape are identical.
+    let spec: crate::spec::SelfShieldingMixture = serde_json::from_value(serde_json::json!({
+        "pointwise_files": [{"path": "W186.json", "sha256": "0".repeat(64)}],
+    }))
+    .unwrap();
+    let pointwise =
+        PreparedMixture::from_files(&spec, &[("W186.json".into(), tables[0].json.clone())])
+            .unwrap();
+    for diluent in [0.0, 10.0, 1e4] {
+        let mut composition = BTreeMap::from([((74186, 0), 1.0)]);
+        if diluent > 0.0 {
+            composition.insert((26056, 0), diluent);
+        }
+        let from_tape = evaluated
+            .plan(&composition, &boundaries, 293.6, false)
+            .unwrap();
+        let from_table = pointwise
+            .plan(&composition, &boundaries, 293.6, false)
+            .unwrap();
+        assert_eq!(from_table.applied, from_tape.applied);
+        let (tape_report, table_report) = (
+            from_tape.mixture.as_ref().unwrap(),
+            from_table.mixture.as_ref().unwrap(),
+        );
+        let report_json = |report: &MixtureReport| {
+            (
+                serde_json::to_value(&report.scales).unwrap(),
+                serde_json::to_value(&report.zero_k_clips).unwrap(),
+                report.covered.clone(),
+                report.background_estimated.clone(),
+            )
+        };
+        assert_eq!(report_json(table_report), report_json(tape_report));
+    }
+}
+
+#[test]
+fn built_pointwise_table_refuses_what_the_evaluation_path_refuses() {
+    let boundaries = [1.0, 5.0, 20.0, 100.0];
+    let source = serde_json::json!({});
+    let build = |text: &str, boundaries: &[f64], temperature: f64| {
+        build_pointwise_tables(
+            "evaluation tape",
+            "bad.endf",
+            text,
+            NormalizeProfile::None,
+            boundaries,
+            temperature,
+            &source,
+        )
+        .err()
+        .expect("refused")
+    };
+    let tape = p140_w186_tape();
+    assert!(build("not a tape", &boundaries, 293.6).contains("evaluation tape bad.endf"));
+    assert!(build(&tape, &[5.0, 1.0], 293.6).contains("boundaries"));
+    assert!(build(&tape, &boundaries, 0.0).contains("temperature"));
+}
+
+#[test]
+fn pointwise_table_clips_and_ranges_survive_the_wire() {
+    let xs = PointwiseXs {
+        energy: vec![1.0, 10.0, 100.0],
+        sigma: [
+            vec![3.0, 2.0, 1.0],
+            vec![1.0, 1.0, 1.0],
+            vec![0.0; 3],
+            vec![0.5, 0.25, 0.125],
+        ],
+        ranges: vec![(2.0, 3.0), (5.0, 50.0)],
+        clips: vec![actinv_data::processing::ZeroKClipRecord {
+            mt: 2,
+            points: 4,
+            min_barn: -0.1 / 3.0,
+            min_energy_ev: 7.5,
+            low_ev: 6.0,
+            high_ev: 9.0,
+        }],
+    };
+    let text = serde_json::to_string(&xs.to_wire("W186".into(), 293.6, None)).unwrap();
+    let read = wire_table(&text).unwrap();
+    assert_eq!(read.ranges, xs.ranges);
+    assert_eq!(read.clips, xs.clips);
+    assert_eq!(bits(&read.sigma[3]), bits(&xs.sigma[3]));
+}
+
+#[test]
+fn pointwise_table_resolved_ranges_default_to_the_whole_range_and_are_validated() {
+    let table = |ranges: Option<serde_json::Value>| {
+        let mut value = serde_json::json!({
+            "format": "actinv-pointwise-1", "nuclide": "W186", "temperature_K": 293.6,
+            "energy_eV": [1.0, 10.0, 100.0], "total_b": [1.0, 1.0, 1.0],
+            "elastic_b": [1.0, 1.0, 1.0], "capture_b": [0.0, 0.0, 0.0],
+        });
+        if let Some(ranges) = ranges {
+            value["resolved_ranges_eV"] = ranges;
+        }
+        value.to_string()
+    };
+    assert_eq!(wire_table(&table(None)).unwrap().ranges, vec![(1.0, 100.0)]);
+    assert_eq!(
+        wire_table(&table(Some(serde_json::json!([[2.0, 3.0], [3.0, 8.0]]))))
+            .unwrap()
+            .ranges,
+        vec![(2.0, 3.0), (3.0, 8.0)]
+    );
+    // No resolved range: the table contributes to the mixture total and shields nothing.
+    assert!(wire_table(&table(Some(serde_json::json!([]))))
+        .unwrap()
+        .ranges
+        .is_empty());
+    for bad in [
+        serde_json::json!([[3.0, 2.0]]),
+        serde_json::json!([[2.0, 2.0]]),
+        serde_json::json!([[0.0, 2.0]]),
+        serde_json::json!([[-1.0, 2.0]]),
+        serde_json::json!([[2.0, 5.0], [4.0, 8.0]]),
+        serde_json::json!([[5.0, 8.0], [2.0, 3.0]]),
+    ] {
+        let error = wire_table(&table(Some(bad.clone()))).unwrap_err();
+        assert!(error.contains("resolved_ranges_eV"), "{bad}: {error}");
+    }
+    assert!(wire_table(&table(Some(serde_json::json!("all")))).is_err());
+    assert!(wire_table(&table(Some(serde_json::json!([[1.0]])))).is_err());
 }

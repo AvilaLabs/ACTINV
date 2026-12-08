@@ -8,7 +8,7 @@ use actinv_data::processing::{
     has_resonance_contribution, process_reaction_clipped, ZeroKClipRecord,
 };
 use actinv_data::resonance::{RangeData, ResonanceEvaluation};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// One nuclide's pointwise cross sections at the run temperature, linear in E between points.
@@ -55,8 +55,46 @@ const POINTWISE_FORMAT: &str = "actinv-pointwise-1";
 /// tables for ACTINV's 293.6 K default and refuses any table broadened for another temperature.
 pub(super) const POINTWISE_TEMPERATURE_TOLERANCE_K: f64 = 1.0;
 
+/// One reaction's clipped negative 0 K values, as a table carries them (`ZeroKClipRecord` on the wire).
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClipWire {
+    mt: i32,
+    points: usize,
+    min_barn: f64,
+    min_energy_ev: f64,
+    low_ev: f64,
+    high_ev: f64,
+}
+
+impl From<&ZeroKClipRecord> for ClipWire {
+    fn from(record: &ZeroKClipRecord) -> Self {
+        Self {
+            mt: record.mt,
+            points: record.points,
+            min_barn: record.min_barn,
+            min_energy_ev: record.min_energy_ev,
+            low_ev: record.low_ev,
+            high_ev: record.high_ev,
+        }
+    }
+}
+
+impl From<ClipWire> for ZeroKClipRecord {
+    fn from(wire: ClipWire) -> Self {
+        Self {
+            mt: wire.mt,
+            points: wire.points,
+            min_barn: wire.min_barn,
+            min_energy_ev: wire.min_energy_ev,
+            low_ev: wire.low_ev,
+            high_ev: wire.high_ev,
+        }
+    }
+}
+
 /// One `actinv-pointwise-1` table: a nuclide's cross sections (barns) at `temperature_K`, linear in E.
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[allow(non_snake_case)]
 pub(super) struct PointwiseWire {
@@ -71,9 +109,15 @@ pub(super) struct PointwiseWire {
     fission_b: Option<Vec<f64>>,
     capture_b: Vec<f64>,
     /// Free-form provenance (the library and file it came from); not read.
-    #[serde(default)]
-    #[allow(dead_code)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     source: Option<serde_json::Value>,
+    /// The resolved resonance ranges (eV) whose groups are shielded; absent shields every group within the
+    /// table's energy range, an empty list shields none. `actinv build-pointwise` writes the evaluation's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    resolved_ranges_eV: Option<Vec<[f64; 2]>>,
+    /// The reactions whose negative 0 K values were set to zero when the table was built, for the ledger.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    zero_k_clips: Option<Vec<ClipWire>>,
 }
 
 impl PointwiseWire {
@@ -127,18 +171,67 @@ impl PointwiseWire {
                 ));
             }
         }
-        let range = (self.energy_eV[0], self.energy_eV[n - 1]);
+        let ranges = match self.resolved_ranges_eV {
+            None => vec![(self.energy_eV[0], self.energy_eV[n - 1])],
+            Some(listed) => {
+                let mut ranges: Vec<(f64, f64)> = Vec::with_capacity(listed.len());
+                for [low, high] in listed {
+                    if !low.is_finite() || !high.is_finite() || low <= 0.0 || high <= low {
+                        return Err(format!(
+                            "resolved_ranges_eV entry [{low}, {high}] must be finite, positive and ascending"
+                        ));
+                    }
+                    if ranges.last().is_some_and(|previous| low < previous.1) {
+                        return Err(
+                            "resolved_ranges_eV must be ascending and non-overlapping".into()
+                        );
+                    }
+                    ranges.push((low, high));
+                }
+                ranges
+            }
+        };
+        let clips = self
+            .zero_k_clips
+            .unwrap_or_default()
+            .into_iter()
+            .map(ZeroKClipRecord::from)
+            .collect();
         let xs = PointwiseXs {
             energy: self.energy_eV,
             sigma,
-            ranges: vec![range],
-            clips: Vec::new(),
+            ranges,
+            clips,
         };
         Ok((key, (self.temperature_K, Arc::new(xs))))
     }
 }
 
 impl PointwiseXs {
+    /// The `actinv-pointwise-1` table of these cross sections for `nuclide` at `temperature_K`, carrying the
+    /// resolved ranges and clips, so reading it back gives the same `PointwiseXs`.
+    pub(super) fn to_wire(
+        &self,
+        nuclide: String,
+        temperature_K: f64,
+        source: Option<serde_json::Value>,
+    ) -> PointwiseWire {
+        PointwiseWire {
+            format: POINTWISE_FORMAT.to_owned(),
+            nuclide,
+            temperature_K,
+            energy_eV: self.energy.clone(),
+            total_b: self.sigma[0].clone(),
+            elastic_b: self.sigma[1].clone(),
+            fission_b: Some(self.sigma[2].clone()),
+            capture_b: self.sigma[3].clone(),
+            source,
+            resolved_ranges_eV: Some(self.ranges.iter().map(|&(low, high)| [low, high]).collect()),
+            zero_k_clips: (!self.clips.is_empty())
+                .then(|| self.clips.iter().map(ClipWire::from).collect()),
+        }
+    }
+
     /// Reconstruct MT 2, 18 and 102 (resonance + MF=3 background, Doppler broadened to `temperature_K`) with
     /// the `build-library` processor on the run's group structure, and the total as the MF=3 MT 1 background
     /// plus the resonance contribution of those three channels. Without an MT 1 section the total is the sum

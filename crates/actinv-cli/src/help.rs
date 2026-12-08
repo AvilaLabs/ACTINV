@@ -31,6 +31,7 @@ Check and inspect
 
 Build nuclear data
   build-library  build-damage  build-shielding  build-covariance
+  build-pointwise
 
 Advanced
   mesh  reverse  reverse-qualified  unfold  assimilate  twin  maintenance
@@ -78,6 +79,7 @@ pub const COMMANDS: &[&str] = &[
     "build-damage",
     "build-shielding",
     "build-covariance",
+    "build-pointwise",
     "mesh",
     "reverse",
     "reverse-qualified",
@@ -356,6 +358,17 @@ appends the resonance-range capture covariances that NJOY ERRORR processed\n\
 from MF=32 (read from FILE.npz and the FILE.json report beside it); both must\n\
 match the activation library's evaluations and groups.\n\n\
   actinv build-covariance tendl/ library.npz library.cov.npz\n\n\
+Exit: 0 built, 1 the build failed, 2 bad usage.",
+        "build-pointwise" => "actinv build-pointwise: build pointwise cross-section tables\n\n\
+usage: actinv build-pointwise LIBRARY.npz OUT_DIR TAPE [TAPE ...] [--profile none|endfb8|tendl] [--temperature-K K]\n\n\
+Writes one actinv-pointwise-1 table per nuclide on the TAPEs (raw 0 K ENDF-6\n\
+neutron evaluations) to OUT_DIR/NUCLIDE.json, for the problem's\n\
+`self_shielding.mixture.pointwise_files`. The tables are what\n\
+`evaluation_files` reconstructs at run time, on LIBRARY.npz's group\n\
+boundaries at --temperature-K (default 293.6), so a run from them gives the\n\
+same shielding factors in seconds. --profile normalizes the tapes as\n\
+build-library --profile does. Progress goes to stderr.\n\n\
+  actinv build-pointwise library.npz tables/ n_Fe056.endf n_Cu063.endf --profile endfb8\n\n\
 Exit: 0 built, 1 the build failed, 2 bad usage.",
         "mesh" => "actinv mesh: solve every cell of a flux mesh\n\n\
 usage: actinv mesh MESH_SPEC.json OUT.ndjson\n\n\

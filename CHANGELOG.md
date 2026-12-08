@@ -3,6 +3,12 @@
 ## Unreleased
 
 **Added**
+- `actinv build-pointwise LIBRARY.npz OUT_DIR TAPE...` writes `actinv-pointwise-1` tables for
+  `self_shielding.mixture.pointwise_files` from ENDF-6 evaluations, with the reconstruction `evaluation_files` uses.
+  A table now records the evaluation's resolved ranges (`resolved_ranges_eV`) and its zero-clipped reactions, so a
+  run from the tables gives the same shielding factors and results as the run from the evaluations, in seconds instead
+  of minutes (an iron-chromium-tungsten-tantalum mixture on TENDL-2025: 2.7 s instead of 125 s). Tables without the
+  new fields are read as before.
 
 - Data catalog 1.4.0 (data-v1.4.0): the default covariance data include TENDL-2025's resonance-range capture
   covariances (MF=32), processed with NJOY's ERRORR, for 2,780 of its 2,850 evaluations; IRDFF-II's capture covariance

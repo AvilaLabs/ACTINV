@@ -365,3 +365,132 @@ pub(super) fn build_covariance(args: &[String]) {
     eprintln!("sidecar -> {}", summary.output.display());
     eprintln!("index -> {}", summary.index.display());
 }
+
+/// The leading words of `args` (the tapes) and the options after them.
+fn split_tapes(args: &[String]) -> (&[String], &[String]) {
+    let end = args
+        .iter()
+        .position(|arg| arg.starts_with("--"))
+        .unwrap_or(args.len());
+    args.split_at(end)
+}
+
+pub(super) fn build_pointwise(args: &[String]) {
+    if args.len() < 3 {
+        die(
+            "build-pointwise needs LIBRARY.npz OUT_DIR TAPE [TAPE ...]",
+            2,
+        );
+    }
+    let library = &args[0];
+    let out_dir = &args[1];
+    reject_dash_output("OUT_DIR", out_dir, "it names a directory");
+    let (tapes, rest) = split_tapes(&args[2..]);
+    if tapes.is_empty() {
+        die("build-pointwise needs at least one TAPE after OUT_DIR", 2);
+    }
+    let options = valued_options(rest);
+    reject_unknown(&options, &["--profile", "--temperature-K"]);
+    let profile = NormalizeProfile::parse(options.get("--profile").copied().unwrap_or("none"))
+        .unwrap_or_else(|error| die(error, 2));
+    let temperature_k: f64 = parsed_option(&options, "--temperature-K").unwrap_or(293.6);
+    if !temperature_k.is_finite() || temperature_k <= 0.0 {
+        die("--temperature-K must be positive", 2);
+    }
+    let structure = actinv_data::library::read_npz_structure(library)
+        .unwrap_or_else(|error| die(format!("cannot read library {library}: {error}"), 1));
+    let library_sha =
+        crate::sha256_file(std::path::Path::new(library)).unwrap_or_else(|error| die(error, 1));
+    let file_name = |path: &str| {
+        std::path::Path::new(path).file_name().map_or_else(
+            || path.to_owned(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+    };
+    let mut built: Vec<(String, String)> = Vec::new();
+    for tape in tapes {
+        let started = std::time::Instant::now();
+        let sha =
+            crate::sha256_file(std::path::Path::new(tape)).unwrap_or_else(|error| die(error, 1));
+        let text = std::fs::read_to_string(tape).unwrap_or_else(|error| {
+            die(format!("cannot read tape {tape}: {}", io_reason(&error)), 1)
+        });
+        let source = serde_json::json!({
+            "tool": "actinv build-pointwise",
+            "version": env!("CARGO_PKG_VERSION"),
+            "tape": {"file": file_name(tape), "sha256": sha},
+            "profile": profile.name(),
+            "library": {"file": file_name(library), "sha256": library_sha},
+        });
+        let tables = actinv_core::pointwise_build::build_pointwise_tables(
+            "tape",
+            tape,
+            &text,
+            profile,
+            &structure.bounds,
+            temperature_k,
+            &source,
+        )
+        .unwrap_or_else(|error| die(error, 1));
+        let seconds = started.elapsed().as_secs_f64();
+        for table in tables {
+            eprintln!(
+                "{}: {} points, {seconds:.1} s (tape {tape})",
+                table.nuclide, table.points
+            );
+            if built.iter().any(|(nuclide, _)| *nuclide == table.nuclide) {
+                die(
+                    format!(
+                        "tape {tape}: {} is already built from an earlier tape",
+                        table.nuclide
+                    ),
+                    1,
+                );
+            }
+            built.push((table.nuclide, table.json));
+        }
+    }
+    std::fs::create_dir_all(out_dir)
+        .unwrap_or_else(|error| die(format!("cannot create {out_dir}: {}", io_reason(&error)), 1));
+    for (nuclide, json) in &built {
+        let path = std::path::Path::new(out_dir).join(format!("{nuclide}.json"));
+        std::fs::write(&path, json).unwrap_or_else(|error| {
+            die(
+                format!("cannot write {}: {}", path.display(), io_reason(&error)),
+                1,
+            )
+        });
+    }
+    eprintln!("{} tables -> {out_dir}", built.len());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn strings(items: &[&str]) -> Vec<String> {
+        items.iter().map(|item| (*item).to_owned()).collect()
+    }
+
+    #[test]
+    fn tapes_are_the_words_before_the_first_option() {
+        let args = strings(&["a.endf", "b.endf", "--profile", "endfb8"]);
+        let (tapes, rest) = split_tapes(&args);
+        assert_eq!(tapes, &args[..2]);
+        assert_eq!(rest, &args[2..]);
+        let args = strings(&["a.endf"]);
+        let (tapes, rest) = split_tapes(&args);
+        assert_eq!((tapes.len(), rest.len()), (1, 0));
+        let args = strings(&["--profile", "none"]);
+        assert!(split_tapes(&args).0.is_empty());
+    }
+
+    #[test]
+    fn a_mistyped_option_is_suggested() {
+        let allowed = ["--profile", "--temperature-K"];
+        assert_eq!(
+            crate::flags::unknown_option("--profil", &allowed),
+            "unknown option --profil; did you mean --profile?"
+        );
+    }
+}

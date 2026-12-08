@@ -1162,7 +1162,12 @@ With `pointwise_files`, nothing is reconstructed: each table is used as given, a
 energy range is shielded, since where the cross sections are smooth the factor is 1. A table is a JSON object with
 `format` `"actinv-pointwise-1"`, `nuclide` (for example `"Cu63"`), `temperature_K`, and `energy_eV`, `total_b`,
 `elastic_b`, `capture_b` and optional `fission_b` (barns, linear in energy, energies ascending). Its temperature must
-be within 1 K of the run's `temperature_K`; ACTINV does not re-broaden it. `actinv.openmc.export_pointwise` writes
+be within 1 K of the run's `temperature_K`; ACTINV does not re-broaden it. A table may also carry
+`resolved_ranges_eV`, a list of `[low, high]` energies (eV, positive, ascending, non-overlapping): only library groups
+overlapping those ranges are shielded, and an empty list shields none (the nuclide still enters the mixture total).
+Without it every group within the table's energy range is shielded. A table may carry `zero_k_clips` as well, the
+ledger's record of negative 0 K values set to zero. `actinv build-pointwise` writes both from ENDF-6 evaluations;
+its tables give the same shielding factors as the same run with `evaluation_files`, in seconds. `actinv.openmc.export_pointwise` writes
 these tables from an OpenMC HDF5 library at one of its stored temperatures (OpenMC's 294 K set serves ACTINV's
 293.6 K default), and `ActinvR2SManager` uses it for every material by default. A run then takes seconds rather
 than minutes. Protocol P190 compared this mode with OpenMC's continuous-energy rates:

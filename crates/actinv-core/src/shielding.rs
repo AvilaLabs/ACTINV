@@ -20,7 +20,9 @@ mod table;
 mod tests;
 
 pub use self::geometry::{GeometryBackground, GeometryReport, GeometryShape, PreparedGeometry};
-pub use self::mixture::{MixtureReport, PreparedMixture};
+pub use self::mixture::{
+    build_pointwise_tables, MixtureReport, PointwiseTableFile, PreparedMixture,
+};
 pub use self::table::PreparedShieldTable;
 
 /// Reaction-channel order inside each group row's factor matrix.

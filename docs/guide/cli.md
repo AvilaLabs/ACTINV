@@ -196,6 +196,7 @@ actinv build-library INPUT OUTPUT.npz [OPTIONS]
 actinv build-covariance INPUT ACTIVATION.npz OUTPUT.cov.npz [OPTIONS]
 actinv build-damage EVALUATION_DIR OUT.json [OPTIONS]
 actinv build-shielding EVALUATION_DIR OUT.json [OPTIONS]
+actinv build-pointwise LIBRARY.npz OUT_DIR TAPE [TAPE ...] [--profile none|endfb8|tendl] [--temperature-K K]
 ```
 
 `build-damage` takes `--method default|kinematic`. The default reads MT=444 from the evaluations. `--method kinematic`
@@ -209,6 +210,12 @@ It is implemented for neutron evaluations. See [damage observables](specificatio
 the profile would repair (for example an ENDF/B-VIII.1 Breit-Wigner total width below its component sum) is refused.
 `--workers N` (default 1) processes N evaluation files in parallel; the table is byte-identical for any N.
 The table does not depend on where the evaluation directory lives: identical input files and options give a byte-identical table, and `files` lists each input by name and SHA-256.
+
+`build-pointwise` writes one `actinv-pointwise-1` table per nuclide on its ENDF-6 tapes to `OUT_DIR/NUCLIDE.json`
+(for example `Fe56.json`), on the group boundaries of `LIBRARY.npz` at `--temperature-K` (default 293.6). It runs the
+reconstruction that `self_shielding.mixture.evaluation_files` runs at run time, so `pointwise_files` pointing at these
+tables give the same shielding factors, without repeating the reconstruction. Each table records its tape's SHA-256,
+the profile and the library's SHA-256. One line per table goes to standard error.
 
 The [specification reference](specification.md#build-an-activation-library) describes builder parameters. Activation libraries, covariance, shielding, and damage tables are distinct inputs.
 

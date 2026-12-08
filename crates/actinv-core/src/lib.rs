@@ -50,6 +50,7 @@ pub mod overrides;
 pub mod pack;
 pub mod pathways;
 pub mod photon;
+pub mod pointwise_build;
 pub mod power;
 pub mod presets;
 pub mod prune;
