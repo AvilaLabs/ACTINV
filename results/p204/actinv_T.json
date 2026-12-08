@@ -1,0 +1,244 @@
+{
+ "bounds_match_groups": true,
+ "environment": {
+  "cgroup": {
+   "cpus": 4,
+   "github_actions": "true",
+   "job": "model",
+   "kind": "github-actions-runner",
+   "mem_total_kib": 16366636,
+   "repository": "AvilaLabs/ACTINV",
+   "run_attempt": "1",
+   "run_id": "48179467514",
+   "runner_arch": "X64",
+   "runner_environment": "github-hosted",
+   "runner_name": "GitHub Actions 1000065396",
+   "runner_os": "Linux",
+   "sha": "cf38e998b234bc7e3e2e2ec0965b290b7cca5ae7"
+  },
+  "clean_tree": true,
+  "constants_sha256": "7d5eaccbf965d1ed465c1fe4633569336b0f99e8fce348efee0dc791d572cce6",
+  "crates_tree": "cfae634111bfffb8db6d9bde28767d65e64f37de",
+  "git_head": "cf38e998b234bc7e3e2e2ec0965b290b7cca5ae7",
+  "groups_sha256": "ce4bf523498ffbb38d42aa9415fc014882b8bc7a7ecfb89f859ba3259d8fb34f",
+  "harness_sha256": "82acbf564d9b6d565efde0fbb6e670e30a6a51fe54e3c10f63c2414c086e8799",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.12.16"
+ },
+ "index_sha256": "8bd19b4001c246758e739cd0067a0087e1ce5c2157438dae97bd52e1d3beb3fb",
+ "library_sha256": "ec4c72bf598dc8ad3d533d9cfafdcf493e2d1f949a3e4db6251495659b68cc44",
+ "model": "T",
+ "regions": {
+  "T:1-2": {
+   "Ta181|102": {
+    "R_actinv": 0.15307806291923223,
+    "R_actinv_se_bound": 0.004748977358896719,
+    "R_omg": 0.1530778142056599,
+    "R_omg_se_bound": 0.004748894127339122,
+    "product_zaps": [
+     73182
+    ],
+    "rows": [
+     138971,
+     138972,
+     138973
+    ],
+    "se_r_proc": 1.0546334115032189e-06,
+    "status": "ok",
+    "total_row_R_actinv": 0.1530780632002568,
+    "used_total_row": false
+   },
+   "Ta181|103": {
+    "R_actinv": 0.0030616920675635055,
+    "R_actinv_se_bound": 1.9244092200957792e-06,
+    "R_omg": 0.003061691891601482,
+    "R_omg_se_bound": 1.9244091823985855e-06,
+    "product_zaps": [
+     72181
+    ],
+    "rows": [
+     138975
+    ],
+    "se_r_proc": 3.334817757482341e-11,
+    "status": "ok",
+    "total_row_R_actinv": 0.0030616920675635055,
+    "used_total_row": false
+   },
+   "Ta181|107": {
+    "R_actinv": 0.0005878862518893139,
+    "R_actinv_se_bound": 3.230728251663462e-07,
+    "R_omg": 0.0005878863131289435,
+    "R_omg_se_bound": 3.230728478136524e-07,
+    "product_zaps": [
+     71178
+    ],
+    "rows": [
+     138986,
+     138987
+    ],
+    "se_r_proc": 3.1729213605614884e-11,
+    "status": "ok",
+    "total_row_R_actinv": 0.0005878863091042333,
+    "used_total_row": false
+   },
+   "Ta181|16": {
+    "R_actinv": 2.1366385440511877,
+    "R_actinv_se_bound": 0.001917510269329506,
+    "R_omg": 2.136638661783843,
+    "R_omg_se_bound": 0.001917515664346237,
+    "product_zaps": [
+     73180
+    ],
+    "rows": [
+     138925,
+     138926
+    ],
+    "se_r_proc": 2.575905058189588e-09,
+    "status": "ok",
+    "total_row_R_actinv": 2.136638651490289,
+    "used_total_row": false
+   }
+  },
+  "T:4-6": {
+   "Ta181|102": {
+    "R_actinv": 1.3980303049930047,
+    "R_actinv_se_bound": 0.01960660564319531,
+    "R_omg": 1.3980250686735303,
+    "R_omg_se_bound": 0.019606118149093594,
+    "product_zaps": [
+     73182
+    ],
+    "rows": [
+     138971,
+     138972,
+     138973
+    ],
+    "se_r_proc": 6.597072211460444e-07,
+    "status": "ok",
+    "total_row_R_actinv": 1.3980302956604684,
+    "used_total_row": false
+   },
+   "Ta181|103": {
+    "R_actinv": 0.00394221668481495,
+    "R_actinv_se_bound": 7.120611096026238e-06,
+    "R_omg": 0.00394221647250894,
+    "R_omg_se_bound": 7.120610953176445e-06,
+    "product_zaps": [
+     72181
+    ],
+    "rows": [
+     138975
+    ],
+    "se_r_proc": 8.394704582366561e-11,
+    "status": "ok",
+    "total_row_R_actinv": 0.00394221668481495,
+    "used_total_row": false
+   },
+   "Ta181|107": {
+    "R_actinv": 0.0007529758502011258,
+    "R_actinv_se_bound": 1.2361350247875754e-06,
+    "R_omg": 0.0007529759290544647,
+    "R_omg_se_bound": 1.2361351383637607e-06,
+    "product_zaps": [
+     71178
+    ],
+    "rows": [
+     138986,
+     138987
+    ],
+    "se_r_proc": 6.883204078543078e-11,
+    "status": "ok",
+    "total_row_R_actinv": 0.0007529759242600386,
+    "used_total_row": false
+   },
+   "Ta181|16": {
+    "R_actinv": 2.7860755054661825,
+    "R_actinv_se_bound": 0.006599652482672179,
+    "R_omg": 2.7860760460580702,
+    "R_omg_se_bound": 0.006599675787982247,
+    "product_zaps": [
+     73180
+    ],
+    "rows": [
+     138925,
+     138926
+    ],
+    "se_r_proc": 8.71432386876303e-09,
+    "status": "ok",
+    "total_row_R_actinv": 2.786076034402806,
+    "used_total_row": false
+   }
+  },
+  "T:8-10": {
+   "Ta181|102": {
+    "R_actinv": 1.7084544799527654,
+    "R_actinv_se_bound": 0.0220995650120733,
+    "R_omg": 1.7084503556091177,
+    "R_omg_se_bound": 0.022098868163928937,
+    "product_zaps": [
+     73182
+    ],
+    "rows": [
+     138971,
+     138972,
+     138973
+    ],
+    "se_r_proc": 6.203877689927216e-07,
+    "status": "ok",
+    "total_row_R_actinv": 1.7084544624307079,
+    "used_total_row": false
+   },
+   "Ta181|103": {
+    "R_actinv": 0.002305300450502955,
+    "R_actinv_se_bound": 6.388707778492774e-06,
+    "R_omg": 0.0023053003333926886,
+    "R_omg_se_bound": 6.388707636074587e-06,
+    "product_zaps": [
+     72181
+    ],
+    "rows": [
+     138975
+    ],
+    "se_r_proc": 1.27199141526643e-10,
+    "status": "ok",
+    "total_row_R_actinv": 0.002305300450502955,
+    "used_total_row": false
+   },
+   "Ta181|107": {
+    "R_actinv": 0.00043837255810580964,
+    "R_actinv_se_bound": 1.1020728632153712e-06,
+    "R_omg": 0.0004383726042292608,
+    "R_omg_se_bound": 1.1020729556726427e-06,
+    "product_zaps": [
+     71178
+    ],
+    "rows": [
+     138986,
+     138987
+    ],
+    "se_r_proc": 1.0891024977995596e-10,
+    "status": "ok",
+    "total_row_R_actinv": 0.0004383726016116831,
+    "used_total_row": false
+   },
+   "Ta181|16": {
+    "R_actinv": 1.6463798054745462,
+    "R_actinv_se_bound": 0.0060354929285933445,
+    "R_omg": 1.6463802887424361,
+    "R_omg_se_bound": 0.006035510067037465,
+    "product_zaps": [
+     73180
+    ],
+    "rows": [
+     138925,
+     138926
+    ],
+    "se_r_proc": 1.1287647706994136e-08,
+    "status": "ok",
+    "total_row_R_actinv": 1.646380282710664,
+    "used_total_row": false
+   }
+  }
+ },
+ "schema": "actinv-p204-ce-rates-1-actinv"
+}

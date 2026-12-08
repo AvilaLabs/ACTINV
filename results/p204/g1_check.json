@@ -1,0 +1,279 @@
+{
+ "actinv_bin": "/home/runner/work/ACTINV/ACTINV/bin/actinv",
+ "actinv_bin_sha256": "69a71d6c0aec21ee592c83f55ac96327358eb610eb39fddebe9dd00d2635b311",
+ "actinv_version": "actinv 1.7.2",
+ "checks": [
+  {
+   "max_rel_diff": 6.149074868648251e-16,
+   "model": "V",
+   "reactions": [
+    {
+     "actinv_rate_per_atom": 4.6671398807803164e-26,
+     "harness_rate_per_atom": 4.667139880780319e-26,
+     "mt": 102,
+     "rel_diff": 6.149074868648251e-16,
+     "target": "Cr50"
+    },
+    {
+     "actinv_rate_per_atom": 5.771729921541261e-25,
+     "harness_rate_per_atom": 5.77172992154126e-25,
+     "mt": 16,
+     "rel_diff": 1.5911260125884026e-16,
+     "target": "Cr52"
+    },
+    {
+     "actinv_rate_per_atom": 5.125902995178072e-25,
+     "harness_rate_per_atom": 5.125902995178072e-25,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "Ti46"
+    },
+    {
+     "actinv_rate_per_atom": 2.7484195721271095e-25,
+     "harness_rate_per_atom": 2.7484195721271095e-25,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "Ti47"
+    },
+    {
+     "actinv_rate_per_atom": 1.193348880275494e-25,
+     "harness_rate_per_atom": 1.193348880275494e-25,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "Ti48"
+    },
+    {
+     "actinv_rate_per_atom": 4.790913647357735e-27,
+     "harness_rate_per_atom": 4.790913647357734e-27,
+     "mt": 102,
+     "rel_diff": 1.4975532154080874e-16,
+     "target": "Ti50"
+    },
+    {
+     "actinv_rate_per_atom": 2.5568954393913812e-26,
+     "harness_rate_per_atom": 2.5568954393913812e-26,
+     "mt": 102,
+     "rel_diff": 0.0,
+     "target": "V51"
+    },
+    {
+     "actinv_rate_per_atom": 6.133097926191207e-26,
+     "harness_rate_per_atom": 6.133097926191207e-26,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "V51"
+    },
+    {
+     "actinv_rate_per_atom": 2.870019532405157e-26,
+     "harness_rate_per_atom": 2.870019532405157e-26,
+     "mt": 107,
+     "rel_diff": 0.0,
+     "target": "V51"
+    },
+    {
+     "actinv_rate_per_atom": 9.764278247185063e-25,
+     "harness_rate_per_atom": 9.764278247185065e-25,
+     "mt": 16,
+     "rel_diff": 1.881050372247767e-16,
+     "target": "V51"
+    }
+   ],
+   "region": "V:3-5"
+  },
+  {
+   "max_rel_diff": 2.1337778527234691e-16,
+   "model": "L",
+   "reactions": [
+    {
+     "actinv_rate_per_atom": 9.253153042025627e-26,
+     "harness_rate_per_atom": 9.253153042025626e-26,
+     "mt": 102,
+     "rel_diff": 1.2405973366712968e-16,
+     "target": "Pb204"
+    },
+    {
+     "actinv_rate_per_atom": 4.257976214292834e-24,
+     "harness_rate_per_atom": 4.257976214292835e-24,
+     "mt": 16,
+     "rel_diff": 1.725429951435147e-16,
+     "target": "Pb206"
+    },
+    {
+     "actinv_rate_per_atom": 2.6064644544104784e-27,
+     "harness_rate_per_atom": 2.6064644544104787e-27,
+     "mt": 103,
+     "rel_diff": 1.3763180474613073e-16,
+     "target": "Pb207"
+    },
+    {
+     "actinv_rate_per_atom": 6.724831385971718e-27,
+     "harness_rate_per_atom": 6.72483138597172e-27,
+     "mt": 102,
+     "rel_diff": 2.1337778527234691e-16,
+     "target": "Pb208"
+    },
+    {
+     "actinv_rate_per_atom": 3.9286547431207207e-28,
+     "harness_rate_per_atom": 3.9286547431207207e-28,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "Pb208"
+    },
+    {
+     "actinv_rate_per_atom": 6.974993311439882e-29,
+     "harness_rate_per_atom": 6.974993311439882e-29,
+     "mt": 107,
+     "rel_diff": 0.0,
+     "target": "Pb208"
+    }
+   ],
+   "region": "L:3-5"
+  },
+  {
+   "max_rel_diff": 8.167991032912932e-16,
+   "model": "Z",
+   "reactions": [
+    {
+     "actinv_rate_per_atom": 3.257305497953554e-26,
+     "harness_rate_per_atom": 3.257305497953553e-26,
+     "mt": 102,
+     "rel_diff": 3.5242125821360667e-16,
+     "target": "Cr50"
+    },
+    {
+     "actinv_rate_per_atom": 7.181351832138866e-25,
+     "harness_rate_per_atom": 7.181351832138865e-25,
+     "mt": 103,
+     "rel_diff": 1.2788051373140882e-16,
+     "target": "Fe54"
+    },
+    {
+     "actinv_rate_per_atom": 1.4764008726989653e-26,
+     "harness_rate_per_atom": 1.4764008726989656e-26,
+     "mt": 102,
+     "rel_diff": 1.9438211586064148e-16,
+     "target": "Fe58"
+    },
+    {
+     "actinv_rate_per_atom": 8.177861234446594e-26,
+     "harness_rate_per_atom": 8.177861234446594e-26,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "O16"
+    },
+    {
+     "actinv_rate_per_atom": 2.4944142687112294e-26,
+     "harness_rate_per_atom": 2.4944142687112282e-26,
+     "mt": 102,
+     "rel_diff": 4.602057149745177e-16,
+     "target": "Sn124"
+    },
+    {
+     "actinv_rate_per_atom": 1.1746733519673344e-24,
+     "harness_rate_per_atom": 1.1746733519673346e-24,
+     "mt": 16,
+     "rel_diff": 1.563592057386605e-16,
+     "target": "Zr90"
+    },
+    {
+     "actinv_rate_per_atom": 7.749560731478985e-26,
+     "harness_rate_per_atom": 7.749560731478985e-26,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "Zr90"
+    },
+    {
+     "actinv_rate_per_atom": 6.341016224713093e-26,
+     "harness_rate_per_atom": 6.341016224713093e-26,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "Zr91"
+    },
+    {
+     "actinv_rate_per_atom": 3.628237291269262e-26,
+     "harness_rate_per_atom": 3.628237291269259e-26,
+     "mt": 102,
+     "rel_diff": 7.909789312410892e-16,
+     "target": "Zr92"
+    },
+    {
+     "actinv_rate_per_atom": 2.810834873224636e-26,
+     "harness_rate_per_atom": 2.810834873224638e-26,
+     "mt": 102,
+     "rel_diff": 8.167991032912932e-16,
+     "target": "Zr94"
+    },
+    {
+     "actinv_rate_per_atom": 2.019986302771283e-26,
+     "harness_rate_per_atom": 2.0199863027712832e-26,
+     "mt": 102,
+     "rel_diff": 1.4207320371430116e-16,
+     "target": "Zr96"
+    }
+   ],
+   "region": "Z:3-5"
+  },
+  {
+   "max_rel_diff": 1.4998147743489196e-16,
+   "model": "T",
+   "reactions": [
+    {
+     "actinv_rate_per_atom": 1.5307806291923223e-25,
+     "harness_rate_per_atom": 1.530780629192322e-25,
+     "mt": 102,
+     "rel_diff": 1.4998147743489196e-16,
+     "target": "Ta181"
+    },
+    {
+     "actinv_rate_per_atom": 2.1366385440511874e-24,
+     "harness_rate_per_atom": 2.1366385440511874e-24,
+     "mt": 16,
+     "rel_diff": 0.0,
+     "target": "Ta181"
+    },
+    {
+     "actinv_rate_per_atom": 3.0616920675635053e-27,
+     "harness_rate_per_atom": 3.0616920675635053e-27,
+     "mt": 103,
+     "rel_diff": 0.0,
+     "target": "Ta181"
+    },
+    {
+     "actinv_rate_per_atom": 5.878862518893138e-28,
+     "harness_rate_per_atom": 5.878862518893138e-28,
+     "mt": 107,
+     "rel_diff": 0.0,
+     "target": "Ta181"
+    }
+   ],
+   "region": "T:1-2"
+  }
+ ],
+ "environment": {
+  "cgroup": {
+   "cpus": 4,
+   "github_actions": "true",
+   "job": "assemble",
+   "kind": "github-actions-runner",
+   "mem_total_kib": 16365620,
+   "repository": "AvilaLabs/ACTINV",
+   "run_attempt": "1",
+   "run_id": "48179467514",
+   "runner_arch": "X64",
+   "runner_environment": "github-hosted",
+   "runner_name": "GitHub Actions 1000065404",
+   "runner_os": "Linux",
+   "sha": "cf38e998b234bc7e3e2e2ec0965b290b7cca5ae7"
+  },
+  "clean_tree": true,
+  "constants_sha256": "7d5eaccbf965d1ed465c1fe4633569336b0f99e8fce348efee0dc791d572cce6",
+  "crates_tree": "cfae634111bfffb8db6d9bde28767d65e64f37de",
+  "git_head": "cf38e998b234bc7e3e2e2ec0965b290b7cca5ae7",
+  "groups_sha256": "ce4bf523498ffbb38d42aa9415fc014882b8bc7a7ecfb89f859ba3259d8fb34f",
+  "harness_sha256": "82acbf564d9b6d565efde0fbb6e670e30a6a51fe54e3c10f63c2414c086e8799",
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.12.16"
+ },
+ "schema": "actinv-p204-ce-rates-1-g1",
+ "tolerance": 1e-09
+}

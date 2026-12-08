@@ -7229,3 +7229,20 @@ and the workflow `.github/workflows/p204.yml`, sealed in `protocols/protocol_has
 - **Consequences.** QUALIFIED or IMPROVES: `actinv new --material` and the browser app's new-problem flow write a
   mixture section with the catalog's tables for library materials; `actinv run`'s default stays unshielded, since a
   run's material has no geometry and a thin foil would be over-shielded. NOT IMPROVED: the handbook says so.
+
+## Entry 413 — P204 evidence: G0–G3 pass on cf38e998; outcome QUALIFIED; P204-PASS pending G4 (2026-12-08)
+
+Workflow run 48179467514 at the registration commit `cf38e998`: one build, the TENDL-2025 HDF5 library (40 nuclides,
+none missing), the four model jobs and the assembly, all on GitHub runners. The record is
+`results/p204_ce_rates.json` with the per-model records in `results/p204/`; `controls/check_p204.py` passes G0–G3 and
+writes `results/p204_verdict.json`.
+- **Outcome: QUALIFIED.** The threshold controls hold, all 36 listed capture rows are used, and none is material with
+  the catalog's pointwise tables; 11 are material unshielded.
+- **Largest capture |r| unshielded → with the tables:** Zircaloy-4 0.198 → 0.017, V-4Cr-4Ti 0.143 → 0.016,
+  Pb-16Li 0.098 → 0.015, tantalum 0.011 → 0.007. Every listed target had a table.
+- **Allowed sentence.** "On four materials held out from its development and from P178's (V-4Cr-4Ti, Pb-16Li,
+  Zircaloy-4 and tantalum), ACTINV's mixture self-shielding with pointwise tables brought every listed
+  resonance-capture rate within 1.8% of OpenMC's continuous-energy rate on the same TENDL-2025 data, where the
+  unshielded rates differed by up to 21.9%."
+
+G4 is CI green on this commit.
