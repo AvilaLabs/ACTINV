@@ -1,0 +1,98 @@
+# Pointwise self-shielding tables (actinv build-pointwise) for the naturally occurring nuclides, from the
+# patched TENDL-2025 tapes, on the 709 group boundaries of the catalog's patched activation library.
+# About 2.5 CPU-hours: too long for the workstation, so it runs here, by hand.
+#
+# The tapes live only as an asset of a draft release, which is never public. Workflow artifacts of a public
+# repository can be downloaded by any signed-in GitHub user, so neither the tapes nor the tables pass through
+# them: every job reads the tapes from the draft, and the tables go back to the draft as assets. Publishing them
+# is a separate, deliberate release step.
+name: Pointwise tables
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: "Draft release holding the tape archive"
+        default: "474343920"
+      shards:
+        description: "Number of runner jobs"
+        default: "6"
+
+permissions:
+  contents: read
+
+env:
+  TAPES: tendl-2025-stable.tar.zst
+  TAPES_SHA256: 565a97d115524405852cc7f6d6636a1979fd380995a60ae29bf77365420e2fd0
+  LIBRARY_URL: https://github.com/AvilaLabs/ACTINV/releases/download/data-v1.1.0/tendl-2025-patched-neutron-709g.npz
+  LIBRARY_SHA256: fb13c16c703c71a862ff82c78bc7fbd0761902264cf45efb97aa1a7e5e43b48d
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - run: cargo build --release -p actinv-cli
+      # The binary is the repository's own open-source build: a public artifact is fine.
+      - uses: actions/upload-artifact@v7
+        with: { name: actinv-bin, path: target/release/actinv, retention-days: 3 }
+      - id: plan
+        env:
+          SHARDS: ${{ inputs.shards }}
+        run: echo "shards=$(python3 -c "import json; print(json.dumps(list(range(int('$SHARDS')))))")" >> "$GITHUB_OUTPUT"
+
+  tables:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write # a draft release is visible only with push access
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_ID: ${{ inputs.release_id }}
+      SHARD: ${{ matrix.shard }}
+      SHARDS: ${{ inputs.shards }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: actinv-bin }
+      - name: Fetch tapes and library
+        run: |
+          set -euo pipefail
+          asset=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq ".assets[] | select(.name == \"$TAPES\") | .id")
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > "$TAPES"
+          echo "$TAPES_SHA256  $TAPES" | sha256sum -c -
+          curl -fsSL --retry 5 -o library.npz "$LIBRARY_URL"
+          echo "$LIBRARY_SHA256  library.npz" | sha256sum -c -
+          mkdir tapes && tar -C tapes --zstd -xf "$TAPES"
+      - name: Build this shard's tables
+        run: |
+          set -euo pipefail
+          chmod +x actinv
+          # Round-robin over the sorted tape names, one process per tape so a failure names its tape.
+          ls tapes | sort | awk -v n="$SHARDS" -v s="$SHARD" 'NR % n == s' > mine.txt
+          mkdir -p out logs
+          : > failed.txt
+          < mine.txt xargs -P "$(nproc)" -I{} sh -c \
+            './actinv build-pointwise library.npz out "tapes/$1" --profile tendl > "logs/$1.log" 2>&1 || echo "$1" >> failed.txt' _ {}
+          echo "$(ls out | wc -l) tables from $(wc -l < mine.txt) tapes; $(wc -l < failed.txt) failed"
+          for f in $(cat failed.txt); do echo "== $f"; tail -5 "logs/$f.log"; done
+          cp failed.txt out/failed-$SHARD.txt
+          tar --sort=name --owner=0 --group=0 --mtime=1980-01-01 -C out -cf "pointwise-shard-$SHARD.tar" .
+      - name: Upload to the draft
+        run: |
+          set -euo pipefail
+          name="pointwise-shard-$SHARD.tar"
+          old=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq ".assets[] | select(.name == \"$name\") | .id")
+          if [ -n "$old" ]; then gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old"; fi
+          curl -fsS --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/x-tar" \
+            --data-binary @"$name" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=$name" > /dev/null

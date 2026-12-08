@@ -7,6 +7,7 @@ f05f89bed6f52d32a271c939a34d3711781324fe788f4663f538b5b16191bf60  ./.github/work
 821e965e85b24c6b53d0aa61e35fbf3bdb8295f19de6dee2be264fc57255035d  ./.github/workflows/mf32.yml
 e92c97fc43f625538a6df0e655c623f925644c6405a159f1fcf981ec04b37978  ./.github/workflows/mutants.yml
 faa1fa28b34846674c968fd05ddf79634cf3dc0f16ce7a517c368db2b01e590b  ./.github/workflows/openmc.yml
+8f303e0e7668ccdfe192309023b7813f1ddfc70ae13aedec5edf3c2166b961ea  ./.github/workflows/pointwise.yml
 35f32079ded01135a8956b457daaaf1de373be5c652e4d5701db47af21127df5  ./.github/workflows/publish-crates.yml
 a5fdde37c08ded4e5cb97be9c642ae0d170af19f6b1b826792a31f4d5acbcefb  ./.github/workflows/publish-pypi.yml
 00eb86d1c7810b8525e1ceb7e10c2be90a384f23c11efe164c3ac3f2e07e6217  ./.github/workflows/release-artifacts.yml
